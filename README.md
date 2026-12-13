@@ -63,6 +63,9 @@ Stage 3 发布准备（v0 维护验收 / 根入口收敛 / v1 收敛 / 生产离
 Stage 4 产品与 UI 改造（功能裁剪 / 普通用户流程 / 字符集与必含统一 / Revision / 旧数据保护）见
 [`docs/Stage4_产品与UI改造总结.md`](docs/Stage4_产品与UI改造总结.md)。
 
+Stage 4 的界面现状、用户反馈与待外部审阅的问题见
+[`docs/Stage4_UI现状与外部审阅.md`](docs/Stage4_UI现状与外部审阅.md)（当前 UI 未按新方案改动）。
+
 安全提示：本阶段未冻结任何候选参数，未向远端推送；v1 主密码不落盘、导出不包含主密码。
 
 **发布状态**：v1 为 **Beta**。协议为 `onepass-modern-v1`（DRAFT 标识 `onepass-modern-v1-draft`，Argon2id
