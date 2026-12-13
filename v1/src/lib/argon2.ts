@@ -90,7 +90,22 @@ export function derivePassword(input: DeriveInput, kdf: KdfParams, timeoutMs = D
       reject(new DeriveError("TIMEOUT", "派生超时，已终止 Worker"));
     }, timeoutMs);
     pending.set(id, { resolve, reject, timer, startedAt });
-    instance.postMessage({ id, op: "derive", payload: { ...input, kdf } });
+    // 必须复制成纯数据再结构化克隆：kdf 可能来自 Vue reactive 代理，代理不可 postMessage。
+    instance.postMessage({
+      id,
+      op: "derive",
+      payload: {
+        masterPassword: String(input.masterPassword),
+        profileSalt: String(input.profileSalt),
+        siteId: String(input.siteId),
+        accountId: String(input.accountId),
+        revision: Number(input.revision),
+        length: Number(input.length),
+        charset: String(input.charset),
+        requiredMask: Number(input.requiredMask),
+        kdf: { m_kib: Number(kdf.m_kib), t: Number(kdf.t), p: Number(kdf.p) },
+      },
+    });
   });
 }
 

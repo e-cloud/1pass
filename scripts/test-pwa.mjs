@@ -148,11 +148,20 @@ try {
   const v0Title = await v0Page.title();
   report.observations.v0Title = v0Title;
   check("v0 页面可加载", v0Title.length > 0, v0Title);
-  const v0Scope = await v0Page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration();
-    return registration?.scope ?? "";
+  const v0Sw = await v0Page.evaluate(async () => {
+    // v0 页面的 SW 注册发生在 load 之后；等待 active worker 就绪
+    const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 8000));
+    const ready = navigator.serviceWorker.ready.then((registration) => registration);
+    const registration = await Promise.race([ready, timeout]);
+    if (registration) {
+      const active = registration.active;
+      return { scope: registration.scope, script: active?.scriptURL ?? "", state: active?.state ?? "" };
+    }
+    return { scope: "", script: "", state: "timeout" };
   });
-  check("v0 SW 作用域 /v0/", v0Scope.endsWith("/v0/"), v0Scope);
+  report.observations.v0ServiceWorker = v0Sw;
+  check("v0 SW 作用域 /v0/", v0Sw.scope.endsWith("/v0/"), v0Sw.scope);
+  check("v0 SW 脚本 /v0/sw.js", v0Sw.script.endsWith("/v0/sw.js"), v0Sw.script);
   check("v0 页面不请求 v1 资源", v0Requests.every((u) => !u.includes("/v1/")), v0Requests.filter((u) => u.includes("/v1/")).join(","));
 
   const v1StillThere = await rootPage.evaluate(async () => (await caches.keys()).slice());

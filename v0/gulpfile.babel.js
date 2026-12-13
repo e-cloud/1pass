@@ -102,7 +102,26 @@ gulp.task('mobile', function () {
 })
 
 gulp.task('mobile:pwa:index', function () {
+  const passOutRange = state.passLenRange
+    .map((value) => `<option value="${value}">${value}</option>`)
+    .join('\n          ')
+  const tokens = {
+    '$VERSION$': String(state.version),
+    '$PASS_OUT_RANGE$': passOutRange,
+    '$IT_COUNT$': String(state.iteration),
+    '$SALT$': state.salt
+  }
   return gulp.src('./src/pwa/index.html')
+    .pipe(through.obj(function (file, encoding, cb) {
+      if (file.isBuffer()) {
+        let content = file.contents.toString(encoding)
+        Object.keys(tokens).forEach((token) => {
+          content = content.split(token).join(tokens[token])
+        })
+        file.contents = Buffer.from(content)
+      }
+      cb(null, file)
+    }))
     .pipe(rename({
       basename: 'pwa'
     }))
