@@ -1,0 +1,41 @@
+{
+  "schema": "onepass.v1.export",
+  "exportedAt": "2026-01-01T00:00:00.000Z",
+  "app": {
+    "protocol": "onepass-kdf-argon2id-v1",
+    "domainRule": "modern-domain-v1",
+    "version": "1.0.0"
+  },
+  "profiles": [
+    {
+      "id": "e2e-root-profile",
+      "name": "E2E 站点",
+      "siteInput": "https://e2e.example/login",
+      "siteId": "e2e.example",
+      "domainSource": "auto",
+      "saltB64": "AAECAwQFBgcICQoLDA0ODw",
+      "accounts": [
+        {
+          "accountId": ""
+        }
+      ],
+      "revision": 0,
+      "length": 16,
+      "charsetId": "common72",
+      "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+      "mask": 15,
+      "kdf": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "kdfPreset": "recommended",
+      "fingerprint": "",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "preferences": {
+    "rememberMasterInSession": false
+  }
+}

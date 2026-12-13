@@ -90,7 +90,7 @@ function toggleRemember(event: Event): void {
   <SettingsView v-else :sw-state="swState" :build-id="buildId" />
 
   <footer class="foot">
-    协议 <code>{{ PROTOCOL_ID }}</code>（Stage 1 实证基线，候选参数尚未冻结） ·
+    <strong>Beta</strong> · 协议 <code>{{ PROTOCOL_ID }}</code>（DRAFT，候选参数尚未冻结，发布前需 V06 冻结与真机证据） ·
     域名规则 <code>{{ DOMAIN_RULE_ID }}</code><br />
     主密码只在本机内存/本标签页内使用，不上传、不写入 localStorage；生成结果不落盘。 ·
     <a href="../">返回入口</a>

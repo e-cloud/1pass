@@ -39,11 +39,21 @@ async function ensureNodeModules() {
 
 async function build() {
   console.log(`[v0] 使用 Node ${NODE10} 执行 gulp build（NODE_ENV=Production）`);
-  await run(
-    "npx",
-    ["-y", `node@${NODE10}`, path.join("node_modules", "gulp", "bin", "gulp.js"), "build"],
-    { cwd: V0_DIR, env: { ...process.env, NODE_ENV: "Production" } },
+  console.log(
+    `[v0] 警告：该构建会通过 npx 运行时下载 Node ${NODE10}（2021 年已 EOL），离线环境将失败；`,
   );
+  try {
+    await run(
+      "npx",
+      ["-y", `node@${NODE10}`, path.join("node_modules", "gulp", "bin", "gulp.js"), "build"],
+      { cwd: V0_DIR, env: { ...process.env, NODE_ENV: "Production" } },
+    );
+  } catch (error) {
+    throw new Error(
+      `${error.message}\n[v0] 构建失败。若为网络/registry 问题：请确认 npx 可访问 registry，` +
+        `或改为预置 Node ${NODE10} 的 tarball/容器（见 docs/DEPLOY_STRUCTURE.md §6）。`,
+    );
+  }
   const version = JSON.parse(readFileSync(path.join(V0_DIR, "package.json"), "utf8")).version;
   for (const required of ["index.html", "sw.js", "app.js", "pwa.html"]) {
     if (!existsSync(path.join(V0_DIST, required))) {

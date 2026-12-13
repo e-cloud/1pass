@@ -1,23 +1,24 @@
 {
   "browser": "Chrome/159.0.8154.58",
   "meta": {
-    "buildId": "mxlvbnp5",
-    "v1BuildId": "mxlvbnp5",
+    "schemaVersion": 1,
+    "buildId": "mxlywmgn",
+    "v1BuildId": "mxlywmgn",
     "v0Version": "0.5.1",
-    "builtAt": "2026-12-13T13:17:18.978Z",
+    "builtAt": "2026-12-13T14:57:35.784Z",
     "caches": {
-      "root": "onepass-root-mxlvbnp5",
-      "v1": "onepass-v1-mxlvbnp5",
+      "root": "onepass-root-mxlywmgn",
+      "v1": "onepass-v1-mxlywmgn",
       "v0": "onepass-v0-*"
     },
     "sizes": {
       "rootIndexBytes": 3389,
-      "rootAppBytes": 5151,
-      "v1AssetsBytes": 413380,
+      "rootAppBytes": 5308,
+      "v1AssetsBytes": 421507,
       "v0TotalBytes": 353955
     }
   },
-  "startedAt": "2026-12-13T13:17:35.945Z",
+  "startedAt": "2026-12-13T14:57:36.670Z",
   "checks": [
     {
       "name": "入口标题",
@@ -52,7 +53,7 @@
     {
       "name": "入口 SW 缓存已建立",
       "ok": true,
-      "detail": "onepass-root-mxlvbnp5"
+      "detail": "onepass-root-mxlywmgn"
     },
     {
       "name": "v1 生成页渲染",
@@ -72,7 +73,7 @@
     {
       "name": "存在生成按钮",
       "ok": true,
-      "detail": "生成|配置|设置|生成密码"
+      "detail": "生成|配置|设置|生成密码|解析并生成"
     },
     {
       "name": "GV-001 密码一致",
@@ -80,9 +81,19 @@
       "detail": "YFyzkdYua9m$Z6_p"
     },
     {
+      "name": "默认遮蔽显示",
+      "ok": true,
+      "detail": "••••••••••••••••"
+    },
+    {
       "name": "GV-001 attempts=1",
       "ok": true,
-      "detail": "E2E example.com · example.com · 无账号 · 尝试 1 次 · 派生 215 ms · 120 秒后自动隐藏   生成结果只显示在内存中，不写入任何存储；复制后请留意剪贴板可能被其它应用读取。 "
+      "detail": " 粘贴自包含的例外 JSON（protocol / profileSalt / siteId / accountId / revision / length / charset / requiredMask，可选 kdf）。 该操作只替换本次临时表单，不保存、不改变默认 Profile。  E2E example.com · example.com · 无账号 · 尝试 1 次 · 派生 230 ms · 120 秒后自动隐藏   生成结果只显示在内存中，不写入任何存储；复制后请留意剪贴板可能被其它应用读取。 "
+    },
+    {
+      "name": "例外 JSON 直出 GV-001",
+      "ok": true,
+      "detail": "YFyzkdYua9m$Z6_p"
     },
     {
       "name": "v1 由 /v1/sw.js 控制",
@@ -92,10 +103,20 @@
     {
       "name": "v1 缓存命名空间",
       "ok": true,
-      "detail": "onepass-root-mxlvbnp5,onepass-v1-mxlvbnp5"
+      "detail": "onepass-root-mxlywmgn,onepass-v1-mxlywmgn"
     },
     {
       "name": "v1 SW 不删除入口缓存",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "v1 设置页将 onepass-v0-* 归类为 v0",
+      "ok": true,
+      "detail": "onepass-v0-e2e-probe\tv0\t1\t0"
+    },
+    {
+      "name": "v1 设置页清理 v0 缓存",
       "ok": true,
       "detail": ""
     },
@@ -127,7 +148,7 @@
     {
       "name": "加载 v0 后 v1 缓存仍在",
       "ok": true,
-      "detail": "onepass-root-mxlvbnp5,onepass-v1-mxlvbnp5,onepass-v0-precache-http://127.0.0.1:48101/v0/-temp"
+      "detail": "onepass-root-mxlywmgn,onepass-v1-mxlywmgn,onepass-v0-precache-http://127.0.0.1:48101/v0/-temp"
     },
     {
       "name": "断网后入口可加载",
@@ -137,11 +158,11 @@
   ],
   "observations": {
     "rootCaches": [
-      "onepass-root-mxlvbnp5"
+      "onepass-root-mxlywmgn"
     ],
     "v1Caches": [
-      "onepass-root-mxlvbnp5",
-      "onepass-v1-mxlvbnp5"
+      "onepass-root-mxlywmgn",
+      "onepass-v1-mxlywmgn"
     ],
     "v0Title": "OnePass - Mobile Version",
     "v0ServiceWorker": {
@@ -151,5 +172,5 @@
     }
   },
   "result": "PASS",
-  "finishedAt": "2026-12-13T13:17:40.912Z"
+  "finishedAt": "2026-12-13T14:57:42.105Z"
 }

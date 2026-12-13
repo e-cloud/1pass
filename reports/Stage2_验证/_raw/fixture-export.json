@@ -1,8 +1,8 @@
 {
   "schema": "onepass.v1.export",
-  "exportedAt": "2026-12-13T13:17:48.592Z",
+  "exportedAt": "2026-01-01T00:00:00.000Z",
   "app": {
-    "protocol": "onepass-kdf-argon2id-v1",
+    "protocol": "onepass-modern-v1",
     "domainRule": "modern-domain-v1",
     "version": "1.0.0"
   },

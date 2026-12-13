@@ -20,6 +20,8 @@ import type { KdfParams } from "./argon2";
 export const STORE_KEY = "onepass.v1.store";
 export const STORE_SCHEMA = "onepass.v1.store";
 export const EXPORT_SCHEMA = "onepass.v1.export";
+/** §6.2/§6.2 建议上限：原始导入 JSON 不超过 16 KiB。 */
+export const MAX_IMPORT_BYTES = 16 * 1024;
 export const PROTOCOL_ID = "onepass-modern-v1";
 export const DOMAIN_RULE_ID = "modern-domain-v1";
 export const APP_VERSION = "1.0.0";
@@ -39,9 +41,11 @@ export const CHARSET_PRESETS: readonly CharsetPreset[] = Object.freeze([
 ]);
 
 export const KDF_PRESETS = Object.freeze({
-  low: { label: "低内存 19 MiB / t=2 / p=1", m_kib: 19456, t: 2, p: 1 },
-  recommended: { label: "推荐 64 MiB / t=3 / p=1", m_kib: 65536, t: 3, p: 1 },
-  high: { label: "高强度 256 MiB / t=3 / p=2", m_kib: 262144, t: 3, p: 2 },
+  // 只保留 V02 已实测的候选矩阵（设计文档 §6.3）：B / A / D。
+  // 未实测的参数不得作为“可选预设”暴露（Stage 3 冻结时再决定最终值）。
+  low: { label: "低内存 64 MiB / t=3 / p=1（矩阵 B）", m_kib: 65536, t: 3, p: 1 },
+  recommended: { label: "推荐 64 MiB / t=3 / p=4（矩阵 A）", m_kib: 65536, t: 3, p: 4 },
+  high: { label: "高强度 256 MiB / t=2 / p=1（矩阵 D）", m_kib: 262144, t: 2, p: 1 },
 });
 
 export type KdfPresetId = keyof typeof KDF_PRESETS;
@@ -360,6 +364,9 @@ export interface ImportOutcome {
 }
 
 export async function importDocument(text: string, existing: Profile[]): Promise<ImportOutcome> {
+  if (new TextEncoder().encode(text).length > MAX_IMPORT_BYTES) {
+    throw new OnePassError("INVALID_INPUT", `导入文件超过 ${MAX_IMPORT_BYTES} 字节上限`);
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -370,6 +377,22 @@ export async function importDocument(text: string, existing: Profile[]): Promise
   if (!parsed || typeof parsed !== "object") throw new OnePassError("INVALID_INPUT", "导入文件根节点不是对象");
   const doc = parsed as { schema?: string; profiles?: unknown };
   if (doc.schema !== EXPORT_SCHEMA) throw new OnePassError("INVALID_INPUT", `不支持的导入 schema：${String(doc.schema)}`);
+  const app = (parsed as { app?: unknown }).app;
+  if (!app || typeof app !== "object") throw new OnePassError("UNSUPPORTED_PROTOCOL", "导入文件缺少 app 元数据");
+  const appMeta = app as { protocol?: unknown; domainRule?: unknown; version?: unknown };
+  if (appMeta.protocol !== PROTOCOL_ID) {
+    throw new OnePassError("UNSUPPORTED_PROTOCOL", `不支持的协议：${String(appMeta.protocol)}（本实现只接受 ${PROTOCOL_ID}）`);
+  }
+  if (appMeta.domainRule !== DOMAIN_RULE_ID) {
+    throw new OnePassError("UNSUPPORTED_PROTOCOL", `不支持的域名规则：${String(appMeta.domainRule)}（只接受 ${DOMAIN_RULE_ID}）`);
+  }
+  if (appMeta.version !== APP_VERSION) {
+    throw new OnePassError("UNSUPPORTED_PROTOCOL", `不支持的文档版本：${String(appMeta.version)}（只接受 ${APP_VERSION}）`);
+  }
+  const unknownTopKeys = Object.keys(parsed as Record<string, unknown>).filter(
+    (key) => !["schema", "exportedAt", "app", "profiles", "preferences"].includes(key),
+  );
+  if (unknownTopKeys.length > 0) throw new OnePassError("INVALID_METADATA", `未知顶层字段：${unknownTopKeys.join(", ")}`);
   if (!Array.isArray(doc.profiles)) throw new OnePassError("INVALID_INPUT", "导入文件缺少 profiles 数组");
 
   const usedIds = new Set(existing.map((profile) => profile.id));
@@ -380,6 +403,15 @@ export async function importDocument(text: string, existing: Profile[]): Promise
   for (const raw of doc.profiles) {
     let profile: Profile;
     try {
+      if (!raw || typeof raw !== "object") throw new Error("条目不是对象");
+      const unknownProfileKeys = Object.keys(raw as Record<string, unknown>).filter(
+        (key) =>
+          ![
+            "id", "name", "siteInput", "siteId", "domainSource", "saltB64", "accounts", "revision", "length",
+            "charsetId", "charset", "mask", "kdf", "kdfPreset", "fingerprint", "createdAt", "updatedAt",
+          ].includes(key),
+      );
+      if (unknownProfileKeys.length > 0) throw new Error(`未知字段：${unknownProfileKeys.join(", ")}`);
       profile = sanitizeProfile(raw as Profile);
       validateProfileInput({ siteId: profile.siteId, length: profile.length, charset: profile.charset, mask: profile.mask, kdf: profile.kdf });
       if (b64urlDecodeStrict(profile.saltB64).length !== 16) throw new Error("profileSalt 必须为 16 字节");
@@ -420,7 +452,7 @@ export interface CacheEntry {
 export function classifyCache(name: string): CacheEntry["scope"] {
   if (name.startsWith("onepass-v1-")) return "v1";
   if (name.startsWith("onepass-root-")) return "root";
-  if (name.startsWith("1pass-") || name === "image-cache") return "v0";
+  if (name.startsWith("onepass-v0-") || name.startsWith("1pass-") || name === "image-cache") return "v0";
   return "other";
 }
 

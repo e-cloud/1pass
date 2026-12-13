@@ -10,12 +10,15 @@
 *.css   text eol=lf
 *.html  text eol=lf
 *.js    text eol=lf
+*.mjs   text eol=lf
+*.cjs   text eol=lf
+*.ts    text eol=lf
+*.vue   text eol=lf
+*.py    text eol=lf
 *.json  text eol=lf
 *.md    text eol=lf
 *.sh    text eol=lf
 *.txt   text eol=lf
 *.xml   text eol=lf
-
-# Exclude the `.htaccess` file from GitHub's language statistics
-# https://github.com/github/linguist#using-gitattributes
-dist/.htaccess linguist-vendored
+*.yml   text eol=lf
+*.yaml  text eol=lf

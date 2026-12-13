@@ -38,7 +38,22 @@ npm run test:pwa    # v1 E2E 23 项
 npm run test:root   # 根入口 E2E 21 项
 ```
 
+CI 门禁（GitHub Actions，见 `.github/workflows/ci.yml`）：
+
+| Job | 内容 |
+| --- | --- |
+| `static` | v1 类型检查；`npm run ci:integrity`（文档/依赖锁定/WASM/向量哈希/敏感串）；三处 `npm audit --omit=dev` |
+| `vectors` | Stage 1 双实现黄金向量 660 项、域名规则 55 例、Python KAT 与边界向量 |
+| `build` | v1 + v0 + 根入口全量构建；`npm run ci:dist` 校验产物结构与 `build-meta` 尺寸 |
+| `e2e` | 真实 Chrome 内核运行 `test:pwa`（23 项）与 `test:root`（21 项） |
+
+本地等价命令与固定哈希清单见 [`docs/CI.md`](docs/CI.md)。
+
 安全提示：本阶段未冻结任何候选参数，未向远端推送；v1 主密码不落盘、导出不包含主密码。
+
+**发布状态**：v1 为 **Beta**。协议为 `onepass-modern-kdf-v1` DRAFT（Argon2id
+m=64 MiB/t=3/p=1 仅为候选参数），`v1/src/crypto/protocol.mjs` 与 Stage 1 参考实现逐字节一致；
+在 V06 冻结（含 Android 真机证据）前不得称 1.0、不得用于真实账户的长期密码管理。
 
 Difference with 1pass4all
 ------------

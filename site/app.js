@@ -28,7 +28,7 @@
   function classify(name) {
     if (name.indexOf("onepass-v1-") === 0) return "v1（请到 v1 设置页清理）";
     if (name.indexOf("onepass-root-") === 0) return "入口";
-    if (name.indexOf("1pass-") === 0 || name === "image-cache") return "v0";
+    if (name.indexOf("onepass-v0-") === 0 || name.indexOf("1pass-") === 0 || name === "image-cache") return "v0";
     return "其它";
   }
 
@@ -127,7 +127,8 @@
     if (!("caches" in window)) return;
     caches.keys().then(function (names) {
       var targets = names.filter(function (name) {
-        return name.indexOf("1pass-") === 0 || name === "image-cache";
+        // v0 0.5.1 用 onepass-v0-* 前缀；更早的 0.4.x/0.5.0 用 1pass-*。
+        return name.indexOf("onepass-v0-") === 0 || name.indexOf("1pass-") === 0 || name === "image-cache";
       });
       if (targets.length === 0) {
         setNote("没有 v0 缓存。");

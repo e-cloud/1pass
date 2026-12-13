@@ -1,0 +1,70 @@
+# CI 门禁说明
+
+> 状态：**已实现**（`.github/workflows/ci.yml`）· 适用：所有 push / PR / 手动触发
+> 原则：CI 只验证“已声明的契约”，不冻结任何候选参数；产物与证据必须可追溯。
+
+## 1. 四个 Job
+
+| Job | 依赖 | 做什么 | 失败意味着 |
+| --- | --- | --- | --- |
+| `static` | — | 安装根/v1 依赖；`vue-tsc` 类型检查；`scripts/ci/check-integrity.mjs`；三处生产依赖 `npm audit --omit=dev` | 类型回归、依赖漂移、WASM/向量被改、文档/证据缺失、提交了敏感文件 |
+| `vectors` | `static` | `wasm-poc` 双实现复跑 660 项黄金向量；域名规则 55 例；Python `kat.py` 与 `boundary_v11.py` | 协议实现与已记录向量不一致（在冻结前必须解释并更新证据，而不是改断言） |
+| `build` | `static` | 三处 `npm ci` → `node scripts/build.mjs` → `scripts/ci/verify-dist.mjs`；上传 `dist` artifact | 构建失败，或产物结构/`build-meta` 尺寸/token 替换/缓存命名/重定向页不符合约定 |
+| `e2e` | `build` | 下载 `dist`，在 ubuntu 真实 Chrome 内核跑 `test:pwa`（27 项）与 `test:root`（29 项） | 浏览器侧行为回归（SW、离线、隔离、黄金向量 GV-001、例外直出、CSP、根入口） |
+
+## 2. 本地等价命令
+
+```powershell
+# 与 static 对应
+npm ci; npm ci --prefix v1
+npm --prefix v1 run typecheck
+npm run ci:integrity
+npm audit --omit=dev --audit-level=high
+npm audit --prefix v1 --omit=dev --audit-level=high
+npm audit --prefix v0 --omit=dev --audit-level=high
+
+# 与 vectors 对应（首次需安装 Stage 1 验证依赖）
+npm test:vectors
+node validation/stage1/wasm-poc/scripts/v05-domains.mjs
+cd validation/stage1/reference; python kat.py; python boundary_v11.py
+
+# 与 build 对应
+npm ci --prefix v0 --ignore-scripts
+npm run build
+npm run ci:dist
+
+# 与 e2e 对应（本地用 Edge/Chrome，CI 用 ubuntu 的 google-chrome）
+npm run test:pwa
+npm run test:root
+```
+
+## 3. 固定哈希（`scripts/ci/check-integrity.mjs`）
+
+| 文件 | SHA-256 |
+| --- | --- |
+| `v1/node_modules/argon2id/dist/simd.wasm` | `50647e10fc8e0adba4f60726f3f0d77db0e3c73516b05a83ad10390b3a8b4b0e` |
+| `v1/node_modules/argon2id/dist/no-simd.wasm` | `1f16d8de5a6d8a3a4fad5885c4784f57713d3626fd7d55f852fd79ecadbc4f8e` |
+| `validation/stage1/reference/vectors/golden_vectors.json` | `9f11d585655981d761868d22f9572651daa9ccaa3aeb691ddba752886f969819` |
+| `validation/stage1/reference/vectors/error_vectors.json` | `b963f238e43588a69dca7feeef2b752bed5a6881518a379278c45042ec651db8` |
+| `validation/stage1/reference/vectors/kdf_cross.json` | `d89b006e70a3d9b5171b30e20eede91cd814a2aae40876f89c92b067235895eb` |
+| `validation/stage1/reference/vectors/v05_domain.json` | `d4463732d1cf8d150e05b51014dab54491d6478e87fffad48ed14ce1275bece3` |
+| `validation/stage1/reference/vectors/v05_domain_inputs.json` | `14400fec6d179dc091bf269f4b903ba27040d8a5957ce1067bc057a66d949f40` |
+
+更新规则：**只有**协议冻结、重新生成向量或升级依赖时才能改哈希；同一次提交必须同时更新本文件、`check-integrity.mjs` 与报告，并在提交信息里写明原因。
+
+## 4. 门禁边界（不做的事）
+
+1. 不跑真机（Android/iOS/Safari/Firefox），相关结论仍为 PARTIAL，不因 CI 变绿而被当作已验证。
+2. 不冻结参数：`DRAFT-NOT-FROZEN` 是 `check-integrity.mjs` 的断言之一；冻结需单独的决策提交。
+3. 不审计 v0 的开发依赖漏洞（2018 年工具链），只审计三处**生产依赖**（`--omit=dev`）；v0 的开发依赖风险登记在 `docs/MIGRATION_v0_to_v1.md`。
+4. 不部署：CI 只产出 `dist` artifact，不推送 `gh-pages`；发布仍需人工确认（见 `docs/DEPLOY_STRUCTURE.md`）。
+
+## 5. 常见失败与处理
+
+| 失败项 | 原因 | 处理 |
+| --- | --- | --- |
+| `哈希固定 …` | WASM 版本变化或向量被重新生成 | 确认是升级/冻结导致，再同步更新 pin 与文档 |
+| `build-meta 尺寸与磁盘一致` | `build.mjs` 改了产物但 meta 未同步 | 修 `scripts/build.mjs` 或重新构建，不要放宽断言 |
+| `未提交 dist/node_modules` | 误把产物加入版本库 | `git rm -r --cached dist`，检查 `.gitignore` |
+| `敏感串扫描` | 误提交 token/私钥 | 立即轮换凭据并从历史移除（不要在后续提交里“删除”了事） |
+| `e2e` 在 CI 失败、本地通过 | ubuntu Chrome 版本/字体差异 | 记录差异；必要时把断言改为“行为等价”而非像素/文案硬编码 |

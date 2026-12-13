@@ -32,8 +32,8 @@ function check(name, ok, detail = "") {
 
 const fixture = {
   schema: "onepass.v1.export",
-  exportedAt: new Date().toISOString(),
-  app: { protocol: "onepass-kdf-argon2id-v1", domainRule: "modern-domain-v1", version: "1.0.0" },
+  exportedAt: "2026-01-01T00:00:00.000Z",
+  app: { protocol: "onepass-modern-v1", domainRule: "modern-domain-v1", version: "1.0.0" },
   profiles: [
     {
       id: "e2e-root-profile",
@@ -59,11 +59,29 @@ const fixture = {
 };
 const fixturePath = path.join(ROOT, "reports", "Stage2_验证", "_raw", "fixture-export.json");
 const secretFixturePath = path.join(ROOT, "reports", "Stage2_验证", "_raw", "fixture-secret.json");
+const wrongProtocolPath = path.join(ROOT, "reports", "Stage2_验证", "_raw", "fixture-wrong-protocol.json");
+const unknownFieldPath = path.join(ROOT, "reports", "Stage2_验证", "_raw", "fixture-unknown-field.json");
+const oversizedPath = path.join(ROOT, "reports", "Stage2_验证", "_raw", "fixture-oversized.json");
 
 try {
   await mkdir(RAW_DIR, { recursive: true });
   await writeFile(fixturePath, JSON.stringify(fixture, null, 2), "utf8");
   await writeFile(secretFixturePath, JSON.stringify({ ...fixture, masterPassword: "should-never-be-accepted" }, null, 2), "utf8");
+  await writeFile(wrongProtocolPath, JSON.stringify({ ...fixture, app: { ...fixture.app, protocol: "onepass-kdf-argon2id-v1" } }, null, 2), "utf8");
+  await writeFile(unknownFieldPath, JSON.stringify({ ...fixture, evil: "unknown" }, null, 2), "utf8");
+  await writeFile(oversizedPath, JSON.stringify({ ...fixture, padding: "A".repeat(17 * 1024) }, null, 2), "utf8");
+
+  // ---- 响应头：v1/入口有 CSP，v0 不受影响 ----
+  const rootHeaders = (await fetch(`${server.url}/`)).headers;
+  const v1Headers = (await fetch(`${server.url}/v1/`)).headers;
+  const v0Headers = (await fetch(`${server.url}/v0/`)).headers;
+  check(
+    "入口/v1 返回 CSP 且含 wasm-unsafe-eval",
+    /wasm-unsafe-eval/.test(rootHeaders.get("content-security-policy") ?? "") &&
+      /wasm-unsafe-eval/.test(v1Headers.get("content-security-policy") ?? ""),
+    `${rootHeaders.get("content-security-policy") ?? "无"} | ${v1Headers.get("content-security-policy") ?? "无"}`,
+  );
+  check("v0 不注入 CSP", !v0Headers.get("content-security-policy"), v0Headers.get("content-security-policy") ?? "无");
 
   // ---- 入口页 ----
   const rootPage = await browser.newPage();
@@ -149,6 +167,23 @@ try {
   const storeAfterSecret = await v1Page.evaluate(() => JSON.parse(localStorage.getItem("onepass.v1.store")));
   check("含主密码的导入被拒绝", storeAfterSecret.profiles.length === 1, String(storeAfterSecret.profiles.length));
 
+  // ---- 导入负例：协议/未知字段/尺寸（B3 回归） ----
+  async function importRejects(filePath, pattern, label) {
+    const input = await v1Page.$('input[type="file"]');
+    await input.uploadFile(filePath);
+    try {
+      await v1Page.waitForFunction((regex) => new RegExp(regex).test(document.body.innerText), { timeout: 8000 }, pattern);
+    } catch {
+      const text = await v1Page.evaluate(() => document.body.innerText);
+      throw new Error(`${label}：页面未出现预期提示（${pattern}）；正文尾部=${text.slice(-200)}`);
+    }
+    const store = await v1Page.evaluate(() => JSON.parse(localStorage.getItem("onepass.v1.store")));
+    check(label, store.profiles.length === 1, String(store.profiles.length));
+  }
+  await importRejects(wrongProtocolPath, "不支持的协议", "错误协议导入被拒绝");
+  await importRejects(unknownFieldPath, "未知顶层字段", "未知字段导入被拒绝");
+  await importRejects(oversizedPath, "16384", "超尺寸导入被拒绝");
+
   // ---- 损坏存储不覆盖 ----
   await v1Page.evaluate(() => localStorage.setItem("onepass.v1.store", "{broken json"));
   await v1Page.reload({ waitUntil: "networkidle0" });
@@ -161,11 +196,20 @@ try {
   await rootPage.evaluate(async () => {
     const cache = await caches.open("onepass-root-old-test");
     await cache.put(new Request(`${location.origin}/__old__`), new Response("old"));
+    const v0Cache = await caches.open("onepass-v0-old-test");
+    await v0Cache.put(new Request(`${location.origin}/__v0_old__`), new Response("v0"));
   });
   await rootPage.reload({ waitUntil: "networkidle0" });
   const cachesAfterReload = await rootPage.evaluate(async () => (await caches.keys()).slice());
   check("旧入口缓存默认保留", cachesAfterReload.includes("onepass-root-old-test"), cachesAfterReload.join(","));
+  const v0Row = await rootPage.evaluate(() => document.querySelector("#caches tbody")?.innerText ?? "");
+  check("入口页把 onepass-v0-* 归类为 v0", /onepass-v0-old-test\s+v0\s+/.test(v0Row), v0Row.replace(/\n/g, " | "));
   rootPage.on("dialog", (dialog) => dialog.accept());
+  await rootPage.evaluate(() => document.querySelector("#purge-v0")?.click());
+  await rootPage.waitForFunction(async () => !(await caches.keys()).includes("onepass-v0-old-test"), { timeout: 8000 });
+  const cachesAfterV0Purge = await rootPage.evaluate(async () => (await caches.keys()).slice());
+  check("入口页清理 v0 缓存", !cachesAfterV0Purge.includes("onepass-v0-old-test"), cachesAfterV0Purge.join(","));
+  check("清理 v0 不影响根缓存", cachesAfterV0Purge.includes("onepass-root-old-test"), cachesAfterV0Purge.join(","));
   await rootPage.evaluate(() => document.querySelector("#purge-root")?.click());
   await rootPage.waitForFunction(async () => !(await caches.keys()).includes("onepass-root-old-test"), { timeout: 8000 });
   const cachesAfterPurge = await rootPage.evaluate(async () => (await caches.keys()).slice());

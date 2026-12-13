@@ -9,7 +9,10 @@
     "build:v0": "node scripts/build-v0.mjs",
     "serve": "node scripts/serve-dist.mjs",
     "test:pwa": "node scripts/test-pwa.mjs",
-    "test:root": "node scripts/test-root.mjs"
+    "test:root": "node scripts/test-root.mjs",
+    "test:vectors": "node validation/stage1/wasm-poc/scripts/verify-vectors.mjs",
+    "ci:integrity": "node scripts/ci/check-integrity.mjs",
+    "ci:dist": "node scripts/ci/verify-dist.mjs"
   },
   "devDependencies": {
     "puppeteer-core": "26.1.0"

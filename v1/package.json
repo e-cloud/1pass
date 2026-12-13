@@ -8,7 +8,7 @@
     "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "test:vectors": "node scripts/verify-vectors.mjs"
+    "test:vectors": "node ../validation/stage1/wasm-poc/scripts/verify-vectors.mjs"
   },
   "dependencies": {
     "argon2id": "1.0.1",

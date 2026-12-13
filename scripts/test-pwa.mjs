@@ -107,10 +107,46 @@ try {
     button.click();
   });
   await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
-  const password = await page.$eval('[data-testid="generated-password"]', (node) => node.textContent.trim());
+  const password = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
   check("GV-001 密码一致", password === GOLDEN_PASSWORD, password);
+  const maskedText = await page.$eval('[data-testid="generated-password"]', (node) => node.textContent.trim());
+  check("默认遮蔽显示", maskedText.length === password.length && !maskedText.includes(password.slice(0, 3)), maskedText);
   const summary = await page.$$eval("p.hint", (nodes) => nodes.map((node) => node.textContent).join(" "));
   check("GV-001 attempts=1", /尝试\s*1\s*次/.test(summary), summary);
+
+  // ---- 例外 JSON 临时表单（不修改 Profile、不保存） ----
+  await page.evaluate(() => {
+    const clear = [...document.querySelectorAll("button")].find((item) => item.textContent.trim() === "清除");
+    clear?.click();
+  });
+  const exception = {
+    protocol: "onepass-modern-v1",
+    profileSalt: "AAECAwQFBgcICQoLDA0ODw",
+    siteId: "example.com",
+    accountId: "",
+    revision: 0,
+    length: 16,
+    charset: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    requiredMask: 15,
+  };
+  await page.$eval("details.exception summary", (node) => node.click());
+  await page.$eval("details.exception textarea", (node, text) => {
+    node.value = text;
+    node.dispatchEvent(new Event("input", { bubbles: true }));
+  }, JSON.stringify(exception, null, 2));
+  await page.type("input.secret-input", GOLDEN_MASTER);
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll("button")].find((item) => item.textContent.trim() === "解析并生成");
+    button?.click();
+  });
+  try {
+    await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
+  } catch (cause) {
+    const detail = await page.$eval(".error", (node) => node.textContent.trim()).catch(() => "无错误提示");
+    throw new Error(`例外生成未出现结果：${detail}`);
+  }
+  const exceptionPassword = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
+  check("例外 JSON 直出 GV-001", exceptionPassword === GOLDEN_PASSWORD, exceptionPassword);
 
   await page.evaluate(async () => {
     const registration = await navigator.serviceWorker.getRegistration();
@@ -125,6 +161,30 @@ try {
   report.observations.v1Caches = v1Caches;
   check("v1 缓存命名空间", v1Caches.includes(`onepass-v1-${meta.v1BuildId}`), v1Caches.join(","));
   check("v1 SW 不删除入口缓存", v1Caches.includes(`onepass-root-${meta.buildId}`));
+
+  // ---- v1 设置页：onepass-v0-* 归类为 v0 并可显式清理 ----
+  await page.evaluate(async () => {
+    const cache = await caches.open("onepass-v0-e2e-probe");
+    await cache.put(new Request(`${location.origin}/__v0_probe__`), new Response("v0"));
+  });
+  await page.evaluate(() => {
+    [...document.querySelectorAll("nav.tabs button")].find((button) => button.textContent?.trim() === "设置")?.click();
+  });
+  await page.waitForFunction(() => document.body.innerText.includes("onepass-v0-e2e-probe"), { timeout: 8000 });
+  const v0ScopeRow = await page.evaluate(() => {
+    const row = [...document.querySelectorAll("tbody tr")].find((tr) => tr.innerText.includes("onepass-v0-e2e-probe"));
+    return row ? row.innerText.replace(/\n/g, " | ") : "";
+  });
+  check("v1 设置页将 onepass-v0-* 归类为 v0", /onepass-v0-e2e-probe\s+v0\s+/.test(v0ScopeRow), v0ScopeRow);
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.evaluate(() =>
+    [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "清理 v0 缓存")?.click(),
+  );
+  await page.waitForFunction(async () => !(await caches.keys()).includes("onepass-v0-e2e-probe"), { timeout: 8000 });
+  check("v1 设置页清理 v0 缓存", !(await page.evaluate(async () => (await caches.keys()).includes("onepass-v0-e2e-probe"))));
+  await page.evaluate(() => {
+    [...document.querySelectorAll("nav.tabs button")].find((button) => button.textContent?.trim() === "生成")?.click();
+  });
 
   // ---- 离线：v1 外壳 ----
   await page.setOfflineMode(true);

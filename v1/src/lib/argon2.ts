@@ -113,3 +113,14 @@ export function derivePassword(input: DeriveInput, kdf: KdfParams, timeoutMs = D
 export function pendingDerivations(): number {
   return pending.size;
 }
+
+/** §9.1：派生完成/取消/卸载后调用，释放 Worker 与其 WASM 堆（含主密码副本）。 */
+export function disposeWorker(): void {
+  for (const [id, entry] of pending) {
+    pending.delete(id);
+    window.clearTimeout(entry.timer);
+    entry.reject(new DeriveError("WORKER_DISPOSED", "Worker 已释放"));
+  }
+  worker?.terminate();
+  worker = null;
+}

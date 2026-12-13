@@ -161,6 +161,29 @@ button:disabled {
   gap: 12px;
 }
 
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.exception {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 12px 0;
+  background: #0b1322;
+}
+
+.exception summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.exception textarea {
+  margin: 10px 0;
+}
+
 .hint {
   color: var(--muted);
   font-size: 12px;

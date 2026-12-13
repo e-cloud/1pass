@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: static（类型检查 / 完整性 / 供应链）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            v1/package-lock.json
+            v0/package-lock.json
+      - name: 安装依赖
+        run: |
+          npm ci
+          npm ci --prefix v1
+      - name: v1 类型检查
+        run: npm --prefix v1 run typecheck
+      - name: 完整性校验（文档 / 依赖锁定 / WASM / 向量哈希 / 敏感串）
+        run: node scripts/ci/check-integrity.mjs
+      - name: 生产依赖审计（三处，--omit=dev）
+        run: |
+          npm audit --omit=dev --audit-level=high
+          npm audit --prefix v1 --omit=dev --audit-level=high
+          npm audit --prefix v0 --omit=dev --audit-level=high
+
+  vectors:
+    name: vectors（参考实现黄金向量 / 边界 / KAT）
+    needs: static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安装 Stage 1 验证依赖
+        run: |
+          npm install --prefix validation/stage1/wasm-poc --no-audit --no-fund
+          python -m pip install -r validation/stage1/reference/requirements.txt
+      - name: Node 双侧实现复核黄金向量
+        run: node validation/stage1/wasm-poc/scripts/verify-vectors.mjs
+      - name: 域名规则参考实现复核
+        run: node validation/stage1/wasm-poc/scripts/v05-domains.mjs
+      - name: Python 参考实现 KAT（RFC 9106）
+        working-directory: validation/stage1/reference
+        run: python kat.py
+      - name: Python 参考实现边界向量
+        working-directory: validation/stage1/reference
+        run: python boundary_v11.py
+
+  build:
+    name: build（v1 + v0 + 根入口）
+    needs: static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            v1/package-lock.json
+            v0/package-lock.json
+      - name: 安装三处依赖
+        run: |
+          npm ci
+          npm ci --prefix v1
+          npm ci --prefix v0 --ignore-scripts
+      - name: 构建统一产物
+        run: node scripts/build.mjs
+      - name: 校验 dist 结构与构建元数据
+        run: node scripts/ci/verify-dist.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 3
+
+  e2e:
+    name: e2e（v1 PWA + 统一入口，真实 Chrome 内核）
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: 安装根依赖
+        run: npm ci
+      - name: 确保 Chrome 可用
+        run: |
+          if ! command -v google-chrome >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y google-chrome-stable
+          fi
+          google-chrome --version
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: v1 PWA E2E
+        run: node scripts/test-pwa.mjs
+      - name: 统一入口 E2E
+        run: node scripts/test-root.mjs

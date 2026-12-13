@@ -72,6 +72,7 @@ const swSource = fillTokens(await readText(path.join(ROOT, "site", "sw.template.
 await writeText(path.join(DIST, "sw.js"), swSource);
 
 const meta = {
+  schemaVersion: 1,
   buildId,
   v1BuildId,
   v0Version,
@@ -91,4 +92,7 @@ const meta = {
 await writeText(path.join(DIST, "build-meta.json"), JSON.stringify(meta, null, 2) + "\n");
 
 console.log(`[site] build ok · cache=onepass-root-${buildId}`);
-console.log(`[site] dist 文件数 ${(await readdir(DIST, { recursive: true })).length} · 见 dist/build-meta.json`);
+const entries = await readdir(DIST, { recursive: true, withFileTypes: true });
+const fileCount = entries.filter((entry) => entry.isFile()).length;
+const dirCount = entries.length - fileCount;
+console.log(`[site] dist ${fileCount} 个文件 / ${dirCount} 个目录 · 见 dist/build-meta.json`);

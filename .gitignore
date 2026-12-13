@@ -48,6 +48,8 @@ dist/
 *.log
 # Stage 2 原始运行日志属于证据，需入库（上面的 *.log 仅用于本地噪声）
 !reports/Stage2_验证/_raw/*.log
+# Stage 1 原始运行日志同样属于证据（reports/_raw 下仅限该目录）
+!validation/stage1/reports/_raw/*.log
 
 # Python 虚拟环境与缓存（Stage 1 验证用）
 validation/stage1/.venv/
@@ -58,4 +60,5 @@ __pycache__/
 .history/
 .DS_Store
 # 自签测试证书不入库（仅本机联调产物）
-validation/stage1/reports/_raw/android-page-cert/
+# 自签测试证书不入库；san.txt（证书主题说明）保持入库以便复现
+validation/stage1/reports/_raw/android-page-cert/*.pem

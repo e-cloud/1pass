@@ -24,6 +24,12 @@ const MIME = {
   ".map": "application/json; charset=utf-8",
 };
 
+// v1/入口 HTML 的保守 CSP：脚本只允许自身与 WASM 编译，不允许内联/外链/被嵌入。
+// v0 是 2018 年的 Legacy 构建（含内联脚本），不做同样约束，保持其可运行。
+const CSP_V1 =
+  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; " +
+  "img-src 'self' data:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+
 export function createHandler({ getRoot, isolation = true }) {
   return async function handler(req, res) {
     const send = (status, headers = {}, body = "") => {
@@ -53,10 +59,17 @@ export function createHandler({ getRoot, isolation = true }) {
       const headers = {
         "content-type": MIME[path.extname(file).toLowerCase()] ?? "application/octet-stream",
         "content-length": String(info.size),
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
         "cross-origin-opener-policy": isolation ? "same-origin" : "unsafe-none",
         "cross-origin-embedder-policy": isolation ? "require-corp" : "unsafe-none",
         "cross-origin-resource-policy": isolation ? "same-origin" : "cross-origin",
       };
+      const normalized = pathname.replace(/\\/g, "/");
+      const isV1Document =
+        (normalized === "/" || normalized.endsWith("/index.html") || normalized === "/v1" || normalized === "/v1/") &&
+        !normalized.startsWith("/v0");
+      if (isV1Document) headers["content-security-policy"] = CSP_V1;
       if (/\.(html|js|mjs|css|json|webmanifest)$/.test(file)) headers["cache-control"] = "no-store";
       res.writeHead(200, headers);
       if (req.method === "HEAD") return res.end();
@@ -90,7 +103,11 @@ export async function startServer({ root = path.join(ROOT, "dist"), port = 48100
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const port = Number(process.env.PORT ?? 48100);
+  // 端口优先级：--port 参数 > PORT 环境变量 > 默认 48100
+  const portArgIndex = process.argv.indexOf("--port");
+  const portArg = portArgIndex >= 0 ? process.argv[portArgIndex + 1] : undefined;
+  const port = Number(portArg ?? process.env.PORT ?? 48100);
+  if (!Number.isInteger(port) || port <= 0) throw new Error(`非法端口：${portArg ?? process.env.PORT}`);
   const { url } = await startServer({ port });
   console.log(`[serve] ${url}/  (dist)`);
 }

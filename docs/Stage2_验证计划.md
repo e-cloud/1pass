@@ -30,8 +30,8 @@
 | T03 | v0 基线修复（SW 前缀、存储白名单、模板占位符、0.5.1） | 完成（Android 真机 PARTIAL） | `f8dd680`、`9390a34`、`5d8d003` |
 | T04 | 根入口壳 + 统一构建 + 版本化目录 | 完成 | `8057a8b`、`scripts/build.mjs`、`dist/` |
 | T05 | v1 页内实现（生成/配置/设置） | 完成 | `2b609f7`、`v1/src/` |
-| T06 | v1 E2E（黄金向量、冻结、域/账号、离线、SW 隔离） | 完成 | `fcede39`、`e2e_v1.json` 23/23 |
-| T07 | 根入口数据路径 E2E（导入/导出/损坏/缓存/旧链接重定向） | 完成 | `5d8d003`、`e2e_root.json` 21/21 |
+| T06 | v1 E2E（黄金向量/例外直出/配置确认/域账号/离线/SW 隔离） | 完成 | `fcede39`、`e2e_v1.json` 27/27 |
+| T07 | 根入口数据路径 E2E（导入/导出/损坏/缓存/CSP/旧链接重定向） | 完成 | `5d8d003`、`e2e_root.json` 29/29 |
 | T08 | 主路径/边界/离线/隔离 | 完成（桌面）；真机 PARTIAL | T06/T07 证据 |
 | T09 | 文档与实现总结 | 完成 | 本文件、`MIGRATION_v0_to_v1.md`、`DEPLOY_STRUCTURE.md`、`Stage2_实现总结.md` |
 | T10 | 最终汇报与待确认决策 | 进行中 | `Stage2_实现总结.md` 末节 |
@@ -49,7 +49,7 @@ npm run serve             # 本地起 dist（默认 48100）
 
 通过标准：
 
-- `test:pwa` 23/23 PASS；`test:root` 21/21 PASS；原始 JSON 落在 `reports/Stage2_验证/_raw/`。
+- `test:pwa` 27/27 PASS；`test:root` 29/29 PASS；原始 JSON 落在 `reports/Stage2_验证/_raw/`。
 - GV-001 在真实浏览器中生成 `YFyzkdYua9m$Z6_p`，attempts=1。
 - 入口页不请求 `/v0/`、`/v1/` 的脚本/样式（图标除外）。
 - 根、v1、v0 三套 SW 的 scope 分别为 `/`、`/v1/`、`/v0/`；旧缓存默认保留，显式清理只删指定命名空间。

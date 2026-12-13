@@ -30,6 +30,9 @@ interface Draft {
   customCharset: string;
   mask: number;
   kdfPreset: string;
+  kdfM: number;
+  kdfT: number;
+  kdfP: number;
 }
 
 const draft = reactive<Draft>(emptyDraft());
@@ -43,6 +46,9 @@ const currentCharset = computed(() => {
 });
 
 const kdf = computed(() => {
+  if (draft.kdfPreset === "custom") {
+    return { m_kib: draft.kdfM, t: draft.kdfT, p: draft.kdfP };
+  }
   const preset = KDF_PRESETS[draft.kdfPreset as KdfPresetId] ?? KDF_PRESETS.recommended;
   return { m_kib: preset.m_kib, t: preset.t, p: preset.p };
 });
@@ -63,6 +69,9 @@ function emptyDraft(): Draft {
     customCharset: "",
     mask: 15,
     kdfPreset: "recommended",
+    kdfM: KDF_PRESETS.recommended.m_kib,
+    kdfT: KDF_PRESETS.recommended.t,
+    kdfP: KDF_PRESETS.recommended.p,
   };
 }
 
@@ -86,7 +95,10 @@ function editProfile(profile: Profile): void {
     charsetId: profile.charsetId,
     customCharset: profile.charsetId === "custom" ? profile.charset : "",
     mask: profile.mask,
-    kdfPreset: profile.kdfPreset === "custom" ? "recommended" : profile.kdfPreset,
+    kdfPreset: profile.kdfPreset,
+    kdfM: profile.kdf.m_kib,
+    kdfT: profile.kdf.t,
+    kdfP: profile.kdf.p,
   });
   suggestion.value = null;
   error.value = "";
@@ -137,6 +149,31 @@ async function save(): Promise<void> {
   notice.value = "";
   try {
     if (!draft.siteId.trim()) throw new OnePassError("INVALID_INPUT", "请先识别或填写 Site ID");
+    // 已投入使用的 Profile 一旦改变派生参数，该 Profile 下所有账户的密码都会变化，必须显式确认。
+    if (draft.id) {
+      const existing = state.store.profiles.find((profile) => profile.id === draft.id);
+      if (existing) {
+        const changes: string[] = [];
+        if (existing.length !== draft.length) changes.push(`长度 ${existing.length}→${draft.length}`);
+        if (existing.charset !== currentCharset.value) changes.push("字符集");
+        if (existing.mask !== draft.mask) changes.push(`必含掩码 ${existing.mask}→${draft.mask}`);
+        const nextKdf = kdf.value;
+        if (existing.kdf.m_kib !== nextKdf.m_kib || existing.kdf.t !== nextKdf.t || existing.kdf.p !== nextKdf.p) {
+          changes.push(`KDF ${existing.kdf.m_kib}/${existing.kdf.t}/${existing.kdf.p}→${nextKdf.m_kib}/${nextKdf.t}/${nextKdf.p}`);
+        }
+        if (changes.length > 0) {
+          const count = existing.accounts.length;
+          const ok = window.confirm(
+            `将改变该 Profile 下全部 ${count} 个账号的密码：${changes.join("、")}。\n\n` +
+              `这会同时使已保存的旧密码失效，且没有自动回退。确认保存？`,
+          );
+          if (!ok) {
+            notice.value = "已取消保存（派生参数未变化）";
+            return;
+          }
+        }
+      }
+    }
     const args = {
       name: draft.name || draft.siteId,
       siteInput: draft.siteInput,
@@ -198,7 +235,16 @@ function remove(profile: Profile): void {
     <label class="field">
       <span>站点输入（粘贴网址或域名）</span>
       <div class="row">
-        <input v-model="draft.siteInput" type="text" style="flex: 1" placeholder="https://example.com/login" />
+        <input
+          v-model="draft.siteInput"
+          type="text"
+          style="flex: 1"
+          placeholder="https://example.com/login"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+        />
         <button class="ghost" type="button" @click="analyze">识别域名</button>
       </div>
     </label>
@@ -215,18 +261,34 @@ function remove(profile: Profile): void {
     <div class="grid-2">
       <label class="field">
         <span>Site ID（派生输入，确认后可手改）</span>
-        <input v-model="draft.siteId" type="text" @input="draft.domainSource = 'manual'" />
+        <input
+          v-model="draft.siteId"
+          type="text"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          @input="draft.domainSource = 'manual'"
+        />
       </label>
       <label class="field">
         <span>显示名称</span>
-        <input v-model="draft.name" type="text" placeholder="留空则使用 Site ID" />
+        <input v-model="draft.name" type="text" placeholder="留空则使用 Site ID" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
       </label>
     </div>
 
     <div class="field">
       <span class="field-title">账号（同一站点多账号；留空表示默认账号）</span>
       <div v-for="(_, index) in draft.accounts" :key="index" class="account-row">
-        <input v-model="draft.accounts[index]" type="text" placeholder="账号 ID（会进入派生输入）" />
+        <input
+          v-model="draft.accounts[index]"
+          type="text"
+          placeholder="账号 ID（会进入派生输入）"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+        />
         <button class="ghost" type="button" @click="removeAccount(index)">移除</button>
       </div>
       <button class="ghost" type="button" @click="addAccount">添加账号</button>
@@ -251,7 +313,15 @@ function remove(profile: Profile): void {
     </label>
     <label v-if="draft.charsetId === 'custom'" class="field">
       <span>自定义字符集（2–94 个可打印 ASCII，不可重复）</span>
-      <input v-model="draft.customCharset" class="secret-input" type="text" spellcheck="false" />
+      <input
+        v-model="draft.customCharset"
+        class="secret-input"
+        type="text"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+      />
     </label>
 
     <div class="field">
@@ -268,8 +338,23 @@ function remove(profile: Profile): void {
       <span>Argon2id 参数（仅允许实测集合）</span>
       <select v-model="draft.kdfPreset">
         <option v-for="(preset, id) in KDF_PRESETS" :key="id" :value="id">{{ preset.label }}</option>
+        <option value="custom">自定义（导入保留；修改会改变密码）</option>
       </select>
     </label>
+    <div v-if="draft.kdfPreset === 'custom'" class="grid-3">
+      <label class="field">
+        <span>内存 m（KiB）</span>
+        <input v-model.number="draft.kdfM" type="number" min="8192" max="1048576" />
+      </label>
+      <label class="field">
+        <span>迭代 t</span>
+        <input v-model.number="draft.kdfT" type="number" min="1" max="16" />
+      </label>
+      <label class="field">
+        <span>并行 p</span>
+        <input v-model.number="draft.kdfP" type="number" min="1" max="8" />
+      </label>
+    </div>
     <p class="hint">
       当前字符集 {{ [...currentCharset].length }} 个字符 · 预计 KDF：{{ kdf.m_kib }} KiB / t={{ kdf.t }} / p={{ kdf.p }}
       <template v-if="draft.charsetId === 'custom'"> · 自定义字符集会在保存时校验</template>
