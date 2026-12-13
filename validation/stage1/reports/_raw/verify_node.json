@@ -1,0 +1,18 @@
+{
+  "generatedAt": "2026-12-13T07:51:30.728Z",
+  "node": "v24.20.0",
+  "backends": [
+    "argon2id@1.0.1",
+    "hash-wasm@4.13.0"
+  ],
+  "vectors": 25,
+  "profileVectors": 5,
+  "checks": 660,
+  "failures": 0,
+  "failureDetails": [],
+  "goldenAggregate": {
+    "vectorCount": 25,
+    "sha256OfCanonicalJson": "2ff9d13ed25674cd0a2331c36db1212df94cc9a0646c8f72a0892590cc346f53"
+  },
+  "status": "PASS"
+}

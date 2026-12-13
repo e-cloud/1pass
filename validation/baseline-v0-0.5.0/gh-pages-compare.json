@@ -1,0 +1,16 @@
+{
+  "baselineFiles": 32,
+  "ghPages": {
+    "bundle.js": "diff",
+    "install.js": "same",
+    "app.js": "diff",
+    "mobile.js": "diff",
+    "mobile-offline.js": "missing-local",
+    "sw.js": "diff",
+    "pwa.html": "same",
+    "index.html": "same",
+    "mobile.html": "diff",
+    "mobile-offline.html": "missing-local",
+    "manifest.json": "same"
+  }
+}

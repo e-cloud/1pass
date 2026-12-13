@@ -1,0 +1,1181 @@
+{
+ "schema": "onepass-modern-stage1/boundary-cases/v1",
+ "note": "m=8/t=1/p=1 仅为测试速度；非生产参数",
+ "cases": [
+  {
+   "caseId": "B-OK-01",
+   "description": "基准：16B salt、默认策略",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": null
+  },
+  {
+   "caseId": "B-OK-02",
+   "description": "Revision=0xFFFFFFFF",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 4294967295,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": null
+  },
+  {
+   "caseId": "B-OK-03",
+   "description": "Length=1 + mask=0 + 2 字符集",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 1,
+    "charset": "01",
+    "requiredMask": 0,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": null
+  },
+  {
+   "caseId": "B-OK-04",
+   "description": "Length=128 + ASCII94 + mask=0",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 128,
+    "charset": "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~",
+    "requiredMask": 0,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": null
+  },
+  {
+   "caseId": "B-OK-05",
+   "description": "主密码 4096 字节（恰好上限）",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "fill",
+     "char": "A",
+     "len": 4096
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": null
+  },
+  {
+   "caseId": "B-OK-06",
+   "description": "Site ID 1024 字节（恰好上限）",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "fill",
+     "char": "b",
+     "len": 1024
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": null
+  },
+  {
+   "caseId": "B-OK-07",
+   "description": "Account ID 1024 字节（恰好上限）",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "fill",
+     "char": "c",
+     "len": 1024
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": null
+  },
+  {
+   "caseId": "B-OK-08",
+   "description": "mask=0 且 length=1、字符集 94 字符",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 1,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 0,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": null
+  },
+  {
+   "caseId": "B-BAD-S15",
+   "description": "Salt 15 字节",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-S17",
+   "description": "Salt 17 字节",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f10",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-S32",
+   "description": "Salt 32 字节",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-S64",
+   "description": "Salt 64 字节",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-S65",
+   "description": "Salt 65 字节",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-SSTR",
+   "description": "Salt 以字符串传入",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "应该被拒绝",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-C1",
+   "description": "字符集长度 1",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 1,
+    "charset": "A",
+    "requiredMask": 0,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_POLICY"
+  },
+  {
+   "caseId": "B-BAD-C95",
+   "description": "字符集长度 95",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~A",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_POLICY"
+  },
+  {
+   "caseId": "B-BAD-DUP",
+   "description": "字符集重复",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "aabc",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_POLICY"
+  },
+  {
+   "caseId": "B-BAD-NONASCII",
+   "description": "字符集含 U+00E9",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "abé",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_POLICY"
+  },
+  {
+   "caseId": "B-BAD-CLS",
+   "description": "mask=8 但字符集无数字",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 2,
+    "charset": "ab",
+    "requiredMask": 8,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_POLICY"
+  },
+  {
+   "caseId": "B-BAD-LEN4",
+   "description": "length=2 但 mask=15 需 4 类",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 2,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_POLICY"
+  },
+  {
+   "caseId": "B-BAD-M16",
+   "description": "requiredMask=16",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 16,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_POLICY"
+  },
+  {
+   "caseId": "B-BAD-MBOOL",
+   "description": "requiredMask=true",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": true,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_POLICY"
+  },
+  {
+   "caseId": "B-BAD-RNEG",
+   "description": "Revision=-1",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": -1,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-RU32",
+   "description": "Revision=2^32",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 4294967296,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-RFRAC",
+   "description": "Revision=1.5",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 1.5,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-L0",
+   "description": "Length=0",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 0,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-L129",
+   "description": "Length=129",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 129,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-LFRAC",
+   "description": "Length=16.5",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16.5,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-M7",
+   "description": "m_kib=7（低于库下限 8）",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 7,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-T0",
+   "description": "t=0",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 0,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-P0",
+   "description": "p=0",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 0
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-MEMPTY",
+   "description": "主密码空串",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": ""
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-MINT",
+   "description": "主密码非字符串",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "int",
+     "value": 1
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-MBYTES",
+   "description": "主密码 4097 字节",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "fill",
+     "char": "A",
+     "len": 4097
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-MUNITS",
+   "description": "主密码 16385 码元",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "fill",
+     "char": "A",
+     "len": 16385
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-SURR",
+   "description": "主密码含孤立代理项",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "surrogate"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-SEMPTY",
+   "description": "Site ID 空串",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": ""
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-SBYTES",
+   "description": "Site ID 1025 字节",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "fill",
+     "char": "b",
+     "len": 1025
+    },
+    "accountId": {
+     "kind": "text",
+     "value": ""
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-BAD-AUNITS",
+   "description": "Account ID 4097 码元",
+   "kind": "generate",
+   "params": {
+    "masterPassword": {
+     "kind": "text",
+     "value": "boundary-master-🔒"
+    },
+    "siteId": {
+     "kind": "text",
+     "value": "example.com"
+    },
+    "accountId": {
+     "kind": "fill",
+     "char": "c",
+     "len": 4097
+    },
+    "revision": 0,
+    "length": 16,
+    "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+    "requiredMask": 15,
+    "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+    "m_kib": 8,
+    "t": 1,
+    "p": 1
+   },
+   "expectedCode": "INVALID_INPUT"
+  },
+  {
+   "caseId": "B-B64-OK1",
+   "description": "规范 16B：AAECAwQFBgcICQoLDA0ODw",
+   "kind": "b64",
+   "value": "AAECAwQFBgcICQoLDA0ODw",
+   "expectedError": null
+  },
+  {
+   "caseId": "B-B64-OK2",
+   "description": "空串解码为空字节",
+   "kind": "b64",
+   "value": "",
+   "expectedError": null
+  },
+  {
+   "caseId": "B-B64-OK3",
+   "description": "2 字节规范编码 AAA",
+   "kind": "b64",
+   "value": "AAA",
+   "expectedError": null
+  },
+  {
+   "caseId": "B-B64-BAD1",
+   "description": "'A' 长度 %4==1",
+   "kind": "b64",
+   "value": "A",
+   "expectedError": "base64url: impossible length"
+  },
+  {
+   "caseId": "B-B64-BAD2",
+   "description": "'AB' 非规范尾比特",
+   "kind": "b64",
+   "value": "AB",
+   "expectedError": "base64url: non-canonical encoding"
+  },
+  {
+   "caseId": "B-B64-BAD3",
+   "description": "带 '=' 填充",
+   "kind": "b64",
+   "value": "AA==",
+   "expectedError": "base64url: illegal character"
+  },
+  {
+   "caseId": "B-B64-BAD4",
+   "description": "含 '+' 字符",
+   "kind": "b64",
+   "value": "AA+A",
+   "expectedError": "base64url: illegal character"
+  },
+  {
+   "caseId": "B-B64-BAD5",
+   "description": "含空格",
+   "kind": "b64",
+   "value": "AAEC AwQF",
+   "expectedError": "base64url: illegal character"
+  },
+  {
+   "caseId": "B-B64-BAD6",
+   "description": "非字符串",
+   "kind": "b64",
+   "value": 123,
+   "expectedError": "base64url: not a string"
+  },
+  {
+   "caseId": "B-OK-NFC",
+   "description": "NFC 等价：é 与 e+组合尖音符",
+   "kind": "nfc",
+   "masters": [
+    "é",
+    "é"
+   ],
+   "saltHex": "000102030405060708090a0b0c0d0e0f",
+   "siteId": "example.com",
+   "length": 8,
+   "charset": "0123456789",
+   "requiredMask": 0
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light dark;
+  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 24px;
+  background: Canvas;
+  color: CanvasText;
+}
+
+main {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+
+.hint {
+  margin: 0 0 16px;
+  opacity: 0.75;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  font-size: 13px;
+  margin: 0 0 16px;
+}
+
+dt {
+  opacity: 0.6;
+}
+
+dd {
+  margin: 0;
+  font-family: Consolas, "Cascadia Mono", monospace;
+}
+
+#status {
+  font-weight: 600;
+}
+
+#out {
+  font-size: 12px;
+  line-height: 1.45;
+  overflow: auto;
+  max-height: 62vh;
+  padding: 12px;
+  border: 1px solid GrayText;
+  border-radius: 6px;
+  background: Canvas;
+}

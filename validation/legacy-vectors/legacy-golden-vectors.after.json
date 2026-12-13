@@ -1,0 +1,173 @@
+{
+  "source": "e-cloud/1pass@0.5.0 src (pre-maintenance)",
+  "cases": [
+    {
+      "id": "V0-001",
+      "note": "默认参数（dummy salt）",
+      "inputs": {
+        "domain": "www.example.com",
+        "username": "",
+        "master": "correct horse battery staple",
+        "passOutLen": 16,
+        "charset": 94,
+        "itCount": 100,
+        "salt": "I am a dummy salt. Do not use me."
+      },
+      "password": "kC!98dW1Q'AE&g[R"
+    },
+    {
+      "id": "V0-002",
+      "note": "安装页默认 salt",
+      "inputs": {
+        "domain": "example.com",
+        "username": "",
+        "master": "correct horse battery staple",
+        "passOutLen": 16,
+        "charset": 94,
+        "itCount": 100,
+        "salt": "9rjixtK35p091K2glFZWDgueRFqmSNfX"
+      },
+      "password": "/2uCQml]M'rCvfc)"
+    },
+    {
+      "id": "V0-003",
+      "note": "自定义 salt",
+      "inputs": {
+        "domain": "login.example.org",
+        "username": "alice",
+        "master": "another master secret",
+        "passOutLen": 24,
+        "charset": 94,
+        "itCount": 50,
+        "salt": "unit-test-salt"
+      },
+      "password": "-4mYDef*3TUDF?}WI2nC_S\\]"
+    },
+    {
+      "id": "V0-004",
+      "note": "长度 32",
+      "inputs": {
+        "domain": "example.net",
+        "username": "",
+        "master": "length-test-master",
+        "passOutLen": 32,
+        "charset": 62,
+        "itCount": 100,
+        "salt": "9rjixtK35p091K2glFZWDgueRFqmSNfX"
+      },
+      "password": "BYWefAAAAAAuabn0BAAAACeK5RBAAAAs"
+    },
+    {
+      "id": "V0-005",
+      "note": "长度 6",
+      "inputs": {
+        "domain": "example.net",
+        "username": "",
+        "master": "length-test-master",
+        "passOutLen": 6,
+        "charset": 94,
+        "itCount": 100,
+        "salt": "9rjixtK35p091K2glFZWDgueRFqmSNfX"
+      },
+      "password": "Q3Pf1Q"
+    },
+    {
+      "id": "V0-006",
+      "note": "字符集 64",
+      "inputs": {
+        "domain": "mail.example.com",
+        "username": "bob",
+        "master": "charset-master",
+        "passOutLen": 20,
+        "charset": 64,
+        "itCount": 100,
+        "salt": "I am a dummy salt. Do not use me."
+      },
+      "password": "YjJmNjE3NWM0MzI2ZmM3"
+    },
+    {
+      "id": "V0-007",
+      "note": "字符集 62",
+      "inputs": {
+        "domain": "mail.example.com",
+        "username": "bob",
+        "master": "charset-master",
+        "passOutLen": 20,
+        "charset": 62,
+        "itCount": 100,
+        "salt": "I am a dummy salt. Do not use me."
+      },
+      "password": "AyC8pABAAAARSzv3AAAA"
+    },
+    {
+      "id": "V0-008",
+      "note": "字符集 10",
+      "inputs": {
+        "domain": "mail.example.com",
+        "username": "bob",
+        "master": "charset-master",
+        "passOutLen": 20,
+        "charset": 10,
+        "itCount": 100,
+        "salt": "I am a dummy salt. Do not use me."
+      },
+      "password": "14470566900000000000"
+    },
+    {
+      "id": "V0-009",
+      "note": "迭代 1",
+      "inputs": {
+        "domain": "example.com",
+        "username": "",
+        "master": "iteration-master",
+        "passOutLen": 16,
+        "charset": 94,
+        "itCount": 1,
+        "salt": "9rjixtK35p091K2glFZWDgueRFqmSNfX"
+      },
+      "password": "lC>#nOOUq8`dd%5*"
+    },
+    {
+      "id": "V0-010",
+      "note": "迭代 1000",
+      "inputs": {
+        "domain": "example.com",
+        "username": "",
+        "master": "iteration-master",
+        "passOutLen": 16,
+        "charset": 94,
+        "itCount": 1000,
+        "salt": "9rjixtK35p091K2glFZWDgueRFqmSNfX"
+      },
+      "password": "g1w80l<U_MyA(kJ,"
+    },
+    {
+      "id": "V0-011",
+      "note": "多级域名 + 用户名",
+      "inputs": {
+        "domain": "sub.deep.example.co.uk",
+        "username": "Carol",
+        "master": "subdomain master",
+        "passOutLen": 18,
+        "charset": 94,
+        "itCount": 100,
+        "salt": "salt with spaces and 中文"
+      },
+      "password": "34lN;R9*kCscV;YR13"
+    },
+    {
+      "id": "V0-012",
+      "note": "Unicode 用户名与主密码（锁定 UTF-8/BaseN 行为）",
+      "inputs": {
+        "domain": "xn--mnchen-3ya.de",
+        "username": "张三",
+        "master": "密码-test-密码",
+        "passOutLen": 16,
+        "charset": 94,
+        "itCount": 100,
+        "salt": "9rjixtK35p091K2glFZWDgueRFqmSNfX"
+      },
+      "password": "G1Ld%U\\U]'7eN;^M"
+    }
+  ]
+}

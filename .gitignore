@@ -55,3 +55,5 @@ __pycache__/
 # 本地与历史工具残留
 .history/
 .DS_Store
+# 自签测试证书不入库（仅本机联调产物）
+validation/stage1/reports/_raw/android-page-cert/

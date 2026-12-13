@@ -1,0 +1,1117 @@
+{
+  "schema": "onepass-modern-stage1/golden-vectors/v1",
+  "status": "DRAFT-NOT-FROZEN",
+  "warning": "K 字段仅为测试向量记录；真实运行不得持久化或记录 K。",
+  "protocol": "onepass-modern-v1-draft",
+  "generator": {
+    "reference": "onepass-modern-stage1/reference/onepass_ref.py",
+    "kdf": "argon2-cffi 25.1.0 (Argon2 官方 C 实现, version=0x13)",
+    "encoding": "LP/U32 大端, UTF-8, NFC, 无填充 Base64url"
+  },
+  "constants": {
+    "labelText": "onepass-modern-v1/password-stream",
+    "streamLbits": 8388608,
+    "maxAttempts": 4096,
+    "streamMaxBytes": 1048576,
+    "lengthMin": 1,
+    "lengthMax": 128,
+    "masks": 15,
+    "maxMasterRawUtf16Units": 16384,
+    "maxMasterBytes": 4096,
+    "maxIdRawUtf16Units": 4096,
+    "maxIdBytes": 1024
+  },
+  "aggregate": {
+    "vectorCount": 25,
+    "sha256OfCanonicalJson": "2ff9d13ed25674cd0a2331c36db1212df94cc9a0646c8f72a0892590cc346f53"
+  },
+  "vectors": [
+    {
+      "vectorId": "GV-001",
+      "description": "默认路径：16 位 common72、mask=15、空 accountId、rev=0、候选参数 B",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d000000000000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "184dffc27b6c65182eaacd26d1a9828e7152174f71f431daa4ddd4a4c9b148b9",
+      "streamConsumedBytes": 17,
+      "streamConsumedSha256": "04d2b0269a66e241b153943de43b4f8b7d66f94bafa1463fb22b822b918969f0",
+      "attempts": 1,
+      "kHex": "e9f0e891345285313368c1aaa6fdc59709b81fc1b77637d0c19176ad3f4fc4d1",
+      "kRecordedForTestOnly": true,
+      "password": "YFyzkdYua9m$Z6_p"
+    },
+    {
+      "vectorId": "GV-002",
+      "description": "异常路径：15 位字母数字、mask=7、多级域名、非空 account、rev=2",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.co.uk",
+        "accountId": "example-user",
+        "revision": 2,
+        "length": 15,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+        "requiredMask": 7,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.co.uk",
+        "accountIdNfc": "example-user",
+        "revision": 2,
+        "length": 15,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+        "requiredMask": 7
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000d6578616d706c652e636f2e756b0000000c6578616d706c652d75736572000000020000000f0000003e4142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383907",
+      "firstBlockHex": "6b137ac1746edb6a3f04696331c6e861640be5dbeee473663a134d25c7c3eb16",
+      "streamConsumedBytes": 15,
+      "streamConsumedSha256": "a3cccac256d6e9680e783387f84d6308bb8cc53604864ac4ba1bd89cd32b4b7c",
+      "attempts": 1,
+      "kHex": "e9f0e891345285313368c1aaa6fdc59709b81fc1b77637d0c19176ad3f4fc4d1",
+      "kRecordedForTestOnly": true,
+      "password": "tT8H2whsBErlxMu"
+    },
+    {
+      "vectorId": "GV-003",
+      "description": "同站点不同账号（alice）必须与空账号不同",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "alice",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "alice",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d00000005616c6963650000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "6dd54f868a59d397072066d079fa7db235acde8c2075412d66f4632e34b1c84c",
+      "streamConsumedBytes": 17,
+      "streamConsumedSha256": "53223937601f8fe0b9c9e4d1a461cbb0a1ec69d916537c34c3deebb981182bba",
+      "attempts": 1,
+      "kHex": "e9f0e891345285313368c1aaa6fdc59709b81fc1b77637d0c19176ad3f4fc4d1",
+      "kRecordedForTestOnly": true,
+      "password": "l*H!%R^HHge#x1i1"
+    },
+    {
+      "vectorId": "GV-004",
+      "description": "同站点不同账号（bob）",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "bob",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "bob",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d00000003626f620000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "fb8ff5d93e8471e7a6cfb67c43c470b283ce5f1a443ab8b3f3a14003d4d552cf",
+      "streamConsumedBytes": 20,
+      "streamConsumedSha256": "d91abc8b304ba26ed01a8eb894e2689eef08aa0c9dc73148a9c6192f4fc8b6d5",
+      "attempts": 1,
+      "kHex": "e9f0e891345285313368c1aaa6fdc59709b81fc1b77637d0c19176ad3f4fc4d1",
+      "kRecordedForTestOnly": true,
+      "password": "-!8pW@m0^0oi7!Xa"
+    },
+    {
+      "vectorId": "GV-005",
+      "description": "Revision=1 必须改变输出",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 1,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 1,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d000000000000000100000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "152c2e4f485c0644546f474580be1b414c8924583f6e4d8f04ff4c76cb540425",
+      "streamConsumedBytes": 16,
+      "streamConsumedSha256": "e486e487f32554ad2d5de427e3bb88cfd5346016d34cb86b2ff79222234e5b6b",
+      "attempts": 1,
+      "kHex": "e9f0e891345285313368c1aaa6fdc59709b81fc1b77637d0c19176ad3f4fc4d1",
+      "kRecordedForTestOnly": true,
+      "password": "VsuHAUG&Mn-*4ub$"
+    },
+    {
+      "vectorId": "GV-006",
+      "description": "Revision=0xFFFFFFFF（U32 极值）",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 4294967295,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 4294967295,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d00000000ffffffff00000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "5345b0560508dc6c49262d1b7d2de3b05bb27aee5eaeef96644ea2db546a67be",
+      "streamConsumedBytes": 18,
+      "streamConsumedSha256": "a06c3679250daa154093769b5c4cf87c4e5449c617ed5022af4b3abbb0f10bf7",
+      "attempts": 1,
+      "kHex": "e9f0e891345285313368c1aaa6fdc59709b81fc1b77637d0c19176ad3f4fc4d1",
+      "kRecordedForTestOnly": true,
+      "password": "L*gOFIkBmtb1tgTi"
+    },
+    {
+      "vectorId": "GV-007",
+      "description": "长度 1、digits（N=10，limit=250）、mask=0",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 1,
+        "charset": "0123456789",
+        "requiredMask": 0,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 1,
+        "charset": "0123456789",
+        "requiredMask": 0
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d0000000000000000000000010000000a3031323334353637383900",
+      "firstBlockHex": "c54b83245ae8ef57349327d5d6d705b1ae215a021e470e19614222fb88379092",
+      "streamConsumedBytes": 1,
+      "streamConsumedSha256": "5a0ec31daa84fa27666da56af259b9351086bba0b9ab4aa6007e3e6fb1866b47",
+      "attempts": 1,
+      "kHex": "e9f0e891345285313368c1aaa6fdc59709b81fc1b77637d0c19176ad3f4fc4d1",
+      "kRecordedForTestOnly": true,
+      "password": "7"
+    },
+    {
+      "vectorId": "GV-008",
+      "description": "长度 128 上限、ascii94、mask=15",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 128,
+        "charset": "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 128,
+        "charset": "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d0000000000000000000000800000005e2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e0f",
+      "firstBlockHex": "89d8f6822c0b784630b181f45f4b7b6f89400afe0a6257cfb82624db83f4bd56",
+      "streamConsumedBytes": 192,
+      "streamConsumedSha256": "0916bef7e50a341e04ed235cf49a3a781bce6d2b6e5e353a02ffb2a2cffedf08",
+      "attempts": 1,
+      "kHex": "e9f0e891345285313368c1aaa6fdc59709b81fc1b77637d0c19176ad3f4fc4d1",
+      "kRecordedForTestOnly": true,
+      "password": "LEM,;gQtD\"l>2La++%x{GEFwc5(=sxbQPfP'2LwO*<5.bz*$~Pb.RB#+YQ$@:L`MXD@PgZ7zz(Y6.ju2-Ccl;Y>0;NLD'Qc\"gE[]2i'0dt,Auqh6?)e,,m]p</1c7\\\\f"
+    },
+    {
+      "vectorId": "GV-009",
+      "description": "长度 4 = 必含类别数，common72、mask=15（可能出现整串重采样）",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 4,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 4,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d000000000000000000000004000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "822a6b5a3c90b4a60ca3d952cedd63d14af3958f5292a354ec5b627991fbce66",
+      "streamConsumedBytes": 69,
+      "streamConsumedSha256": "4e85f842c8c45fc1b03162bb48502e905ba0f117190a63be5a4fbaa0a7b614e3",
+      "attempts": 14,
+      "kHex": "e9f0e891345285313368c1aaa6fdc59709b81fc1b77637d0c19176ad3f4fc4d1",
+      "kRecordedForTestOnly": true,
+      "password": "z8^C"
+    },
+    {
+      "vectorId": "GV-010",
+      "description": "mask=0、字母数字、长度 8",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 8,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+        "requiredMask": 0,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 8,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+        "requiredMask": 0
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d0000000000000000000000080000003e4142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383900",
+      "firstBlockHex": "d0b5e48735babb84c5d28e6d2df1b096ef8ba64b3f245952f3942f38446cb717",
+      "streamConsumedBytes": 8,
+      "streamConsumedSha256": "c5f928b77f15303482722f5668cf7c31f81cdd87043fe22d4610b61f924d441a",
+      "attempts": 1,
+      "kHex": "e9f0e891345285313368c1aaa6fdc59709b81fc1b77637d0c19176ad3f4fc4d1",
+      "kRecordedForTestOnly": true,
+      "password": "W5qL1ABI"
+    },
+    {
+      "vectorId": "GV-011",
+      "description": "仅必含小写（mask=1）、字母数字、长度 6",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 6,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+        "requiredMask": 1,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 6,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+        "requiredMask": 1
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d0000000000000000000000060000003e4142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383901",
+      "firstBlockHex": "1af541e6eed40a81c520aaefdcee3d1a45ee438bb55168ef7cb89ad72b227c41",
+      "streamConsumedBytes": 6,
+      "streamConsumedSha256": "7ddf9df8cd99bcf0284eb9fa0fa45be0ea3d6e436d4d7e5343d9dd1e98ad8bf2",
+      "attempts": 1,
+      "kHex": "e9f0e891345285313368c1aaa6fdc59709b81fc1b77637d0c19176ad3f4fc4d1",
+      "kRecordedForTestOnly": true,
+      "password": "a7Ds0a"
+    },
+    {
+      "vectorId": "GV-012",
+      "description": "仅必含符号（mask=8）、长度 20、common72",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 20,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 8,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 20,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 8
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d000000000000000000000014000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d08",
+      "firstBlockHex": "e933fbe0960254fae5f74d8dcae0e793766621bc1132ce38f96aad944b946b60",
+      "streamConsumedBytes": 29,
+      "streamConsumedSha256": "31881eb766111e8cd9e4283f63a6a17892469fe85ec0fa5084804cea0b8801fe",
+      "attempts": 1,
+      "kHex": "e9f0e891345285313368c1aaa6fdc59709b81fc1b77637d0c19176ad3f4fc4d1",
+      "kRecordedForTestOnly": true,
+      "password": "zGCMF*6DuehsRy!4idED"
+    },
+    {
+      "vectorId": "GV-013",
+      "description": "组合字符 NFC 基准：master/site 正常形式",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-café-master",
+        "siteId": "café.example",
+        "accountId": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d636166c3a92d6d6173746572"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-café-master",
+        "siteIdNfc": "café.example",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d636166c3a92d6d6173746572",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000d636166c3a92e6578616d706c65000000000000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "2ad6463379577db426e9ae685ac90e4817dad5e29d8662fead46231483f6421e",
+      "streamConsumedBytes": 17,
+      "streamConsumedSha256": "9c50f83e2285c315df0b9ccb1852b68f52935f8248ba97a9fde90e673822cb7f",
+      "attempts": 1,
+      "kHex": "0e4e435c895a79ac9f8b0ce2650079bb2d1726b0b4963114ac0e45df0f445696",
+      "kRecordedForTestOnly": true,
+      "password": "q__zxP1kmegS5OAX"
+    },
+    {
+      "vectorId": "GV-014",
+      "description": "组合字符 NFD 形式；必须与 GV-013 得到相同 K 与密码",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-café-master",
+        "siteId": "café.example",
+        "accountId": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d636166c3a92d6d6173746572"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-café-master",
+        "siteIdNfc": "café.example",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d636166c3a92d6d6173746572",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000d636166c3a92e6578616d706c65000000000000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "2ad6463379577db426e9ae685ac90e4817dad5e29d8662fead46231483f6421e",
+      "streamConsumedBytes": 17,
+      "streamConsumedSha256": "9c50f83e2285c315df0b9ccb1852b68f52935f8248ba97a9fde90e673822cb7f",
+      "attempts": 1,
+      "kHex": "0e4e435c895a79ac9f8b0ce2650079bb2d1726b0b4963114ac0e45df0f445696",
+      "kRecordedForTestOnly": true,
+      "password": "q__zxP1kmegS5OAX"
+    },
+    {
+      "vectorId": "GV-015",
+      "description": "不做 trim/大小写折叠：站点与账号含空格、斜杠、冒号",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "  Example.COM  ",
+        "accountId": "user name/with:sep",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "  Example.COM  ",
+        "accountIdNfc": "user name/with:sep",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000f20204578616d706c652e434f4d20200000001275736572206e616d652f776974683a7365700000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "89cc29c90f7a92b0490d7f8270e9f061afbea2cf896c773884c4ef1ab1426964",
+      "streamConsumedBytes": 18,
+      "streamConsumedSha256": "eb25098758e605a2f94e5e16658ec85f54b97d92607bbb46da80b5779cc0e4e9",
+      "attempts": 1,
+      "kHex": "e9f0e891345285313368c1aaa6fdc59709b81fc1b77637d0c19176ad3f4fc4d1",
+      "kRecordedForTestOnly": true,
+      "password": "$8p5PyCgBN36oZfu"
+    },
+    {
+      "vectorId": "GV-016",
+      "description": "CJK 站点 + emoji 主密码（星面字符按 2 个 UTF-16 码元）",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "密码-测试-🔒",
+        "siteId": "例子.中国",
+        "accountId": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "e5af86e7a0812de6b58be8af952df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "密码-测试-🔒",
+        "siteIdNfc": "例子.中国",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "e5af86e7a0812de6b58be8af952df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000de4be8be5ad902ee4b8ade59bbd000000000000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "36c127c46e0fe72af0dad47c75bf9a843432263e6238c72c1bcdf7d3139cbc4f",
+      "streamConsumedBytes": 19,
+      "streamConsumedSha256": "9eae44e3a5a03c4f159e08f826672a9756b38921e66d0b5640cc583b14ed945f",
+      "attempts": 1,
+      "kHex": "481f187dca700bf48ad28f19602f76347d6cb74376795b8eccee129a5ee491cd",
+      "kRecordedForTestOnly": true,
+      "password": "2xn0mPq&0tvK80ym"
+    },
+    {
+      "vectorId": "GV-017",
+      "description": "候选参数 A（p=4）同输入必须产生不同 K/密码",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 4,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d000000000000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "0b621e3a441e58720a6eb8f60d8eb0529e5a78b64fd2b4a1ed469fcc77d57742",
+      "streamConsumedBytes": 17,
+      "streamConsumedSha256": "756d3c14f3e6e31b820f46e08d836653c5406bc31d9cc6290b743a4637d354c0",
+      "attempts": 1,
+      "kHex": "4be7b52c15a69f75aa0c5bed9abfcbc523ef9cc19256af37364fb94bcb127ee6",
+      "kRecordedForTestOnly": true,
+      "password": "Lae6&eQqKmoN_gKO"
+    },
+    {
+      "vectorId": "GV-018",
+      "description": "候选参数 C（128 MiB）",
+      "params": {
+        "m_kib": 131072,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d000000000000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "a59decf7e121fd3b46f9379769d3f2649acb88ea4ce6896ba8c98d42abca6792",
+      "streamConsumedBytes": 24,
+      "streamConsumedSha256": "fca25a2b91f685e16fa9c54a7473a503ddf798c056eee32019cb77b4a787d171",
+      "attempts": 1,
+      "kHex": "afcec16abd13751ad19b34fb5625bc452a5b6a5a0ea66bb06c79dff207c18d08",
+      "kRecordedForTestOnly": true,
+      "password": "VNh7_3Hh^cK7#E$j"
+    },
+    {
+      "vectorId": "GV-019",
+      "description": "候选参数 D（256 MiB、t=2）",
+      "params": {
+        "m_kib": 262144,
+        "t": 2,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d000000000000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "e2ae9374c3c30179e026ed1511d2104b166fbeda4177f387ae1975f4f964b4fa",
+      "streamConsumedBytes": 42,
+      "streamConsumedSha256": "2220391c41792b69766c1511b18fc38948dc59c87f2dad9c9702b6d01228ad15",
+      "attempts": 2,
+      "kHex": "3ccc5fc2f135b9d545dd1a330ad8165b5af16006048e9121ee9da11f3f50476b",
+      "kRecordedForTestOnly": true,
+      "password": "$v@eZtckNIT6cqjQ"
+    },
+    {
+      "vectorId": "GV-020",
+      "description": "CI 快速回归参数（1024 KiB/t=1），不进入候选集",
+      "params": {
+        "m_kib": 1024,
+        "t": 1,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d000000000000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "1028663b346c775acffed0504bf91676272e92faf76d494a0513eb43613911e9",
+      "streamConsumedBytes": 18,
+      "streamConsumedSha256": "0ab1b69328c3d1b9d542fe7cacea200d46777e24cec5e889bb7212513409de23",
+      "attempts": 1,
+      "kHex": "bd4119726dfb8b82e8e1a8ef5c9b358c1daad285fb906475d7ea42c67274d836",
+      "kRecordedForTestOnly": true,
+      "password": "Qoe70kvS@#IDWunu"
+    },
+    {
+      "vectorId": "GV-021",
+      "description": "全零 Profile Salt",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "00000000000000000000000000000000",
+        "profileSaltBase64url": "AAAAAAAAAAAAAAAAAAAAAA",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d000000000000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "44faf8ac83e92c1c5c49fe8fa112f28f34cc4abae29c7a64add9189f28c85b75",
+      "streamConsumedBytes": 22,
+      "streamConsumedSha256": "8c379119c9fd4de2b0edd05593e1161b440df9ca9b3a9345849594463b7ff2bc",
+      "attempts": 1,
+      "kHex": "e897fafc95f35b8a7fa47649032884aac3c46ead97a5b6bb03ce44610a293dac",
+      "kRecordedForTestOnly": true,
+      "password": "&c7scUB-RS-08CqM"
+    },
+    {
+      "vectorId": "GV-022",
+      "description": "全 FF Profile Salt",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "test-only-master-🔒",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "ffffffffffffffffffffffffffffffff",
+        "profileSaltBase64url": "_____________________w",
+        "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492"
+      },
+      "normalized": {
+        "masterPasswordNfc": "test-only-master-🔒",
+        "siteIdNfc": "example.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "746573742d6f6e6c792d6d61737465722df09f9492",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000b6578616d706c652e636f6d000000000000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "671f7a4d3ea95443d3e532b38594a7eb19be4bdaed503a21db93e976374cd124",
+      "streamConsumedBytes": 18,
+      "streamConsumedSha256": "71316bed1536b6842846d7ca506ee2743355c3bf17389b46b3031f155b1a2227",
+      "attempts": 1,
+      "kHex": "64e99d19c4812b7192689c93acd5be32da60a19e9ad6bf880ecef9f5e709771f",
+      "kRecordedForTestOnly": true,
+      "password": "ffyF!ZM^^yj9EXZu"
+    },
+    {
+      "vectorId": "GV-023",
+      "description": "主密码 NFC 后恰好 4096 UTF-8 字节（上限边界）",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "siteId": "边界.example",
+        "accountId": "",
+        "revision": 0,
+        "length": 12,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+      },
+      "normalized": {
+        "masterPasswordNfc": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "siteIdNfc": "边界.example",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 12,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000ee8beb9e7958c2e6578616d706c6500000000000000000000000c000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "22e9c1381d97cd40c11e6fb918ec0b6bb20f25399bbcc8f740da11856c3e6484",
+      "streamConsumedBytes": 13,
+      "streamConsumedSha256": "285e3af0491ba82a276fb52fdd5d1d212c66268321d29a0270899a738bed929e",
+      "attempts": 1,
+      "kHex": "898bedc187c339885721afd7720cb28f95be618f77ae264bc84f87d4e4066387",
+      "kRecordedForTestOnly": true,
+      "password": "ix4dH9#xenpY"
+    },
+    {
+      "vectorId": "GV-024",
+      "description": "原始 4096 码元经 NFC 收缩为 4096 字节；顺序应为先码元限额再 NFC",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaééé",
+        "siteId": "边界.example",
+        "accountId": "",
+        "revision": 0,
+        "length": 12,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161c3a9c3a9c3a9"
+      },
+      "normalized": {
+        "masterPasswordNfc": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaééé",
+        "siteIdNfc": "边界.example",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 12,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161c3a9c3a9c3a9",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000ee8beb9e7958c2e6578616d706c6500000000000000000000000c000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "d3f5fbe5ba2d315b2490df92ff2c2a4e83e0acf4526f1d80300297fe5b67d14f",
+      "streamConsumedBytes": 17,
+      "streamConsumedSha256": "5c1f36a94002588877a99724c2c5d834b5fef65f217c2bb7cb271046800f2821",
+      "attempts": 1,
+      "kHex": "d067592cfddc169c31058d9de0bbbb50f1f1996ccf57d3bfe46d7559439bf031",
+      "kRecordedForTestOnly": true,
+      "password": "^qtxTkACsqG7"
+    },
+    {
+      "vectorId": "GV-025",
+      "description": "零宽连接符不被规范化移除；站点内含空格",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1,
+        "hash_len": 32
+      },
+      "rawInputs": {
+        "masterPassword": "pass‍word",
+        "siteId": "exa mple.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "profileSaltHex": "000102030405060708090a0b0c0d0e0f",
+        "profileSaltBase64url": "AAECAwQFBgcICQoLDA0ODw",
+        "masterPasswordUtf8Hex": "70617373e2808d776f7264"
+      },
+      "normalized": {
+        "masterPasswordNfc": "pass‍word",
+        "siteIdNfc": "exa mple.com",
+        "accountIdNfc": "",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15
+      },
+      "masterPasswordUtf8Hex": "70617373e2808d776f7264",
+      "labelHex": "6f6e65706173732d6d6f6465726e2d76312f70617373776f72642d73747265616d",
+      "contextHex": "0000000c657861206d706c652e636f6d000000000000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "firstBlockHex": "9dabfec438c13db1f71563f397dc07f3727f64a3e983e67ea86b5709b58655aa",
+      "streamConsumedBytes": 40,
+      "streamConsumedSha256": "748a636edb162da41033b1e4c63db59a62418bb0f83407d55e614bb51033174c",
+      "attempts": 2,
+      "kHex": "c862bdddcdf10332a31293cbb21c3ae8a4056047b0b526120fb5c962c5c8f178",
+      "kRecordedForTestOnly": true,
+      "password": "2YjPJl!Na71fJRf_"
+    }
+  ],
+  "profileFingerprintVectors": [
+    {
+      "vectorId": "PF-001",
+      "description": "默认 Profile",
+      "protocol": "onepass-modern-v1-draft",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "domainRule": "modern-domain-v1",
+      "length": 16,
+      "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+      "requiredMask": 15,
+      "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d7631000000176f6e65706173732d6d6f6465726e2d76312d647261667400000010000102030405060708090a0b0c0d0e0f000000106d6f6465726e2d646f6d61696e2d763100000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "fingerprint": "11DA-DEFB-BDA1"
+    },
+    {
+      "vectorId": "PF-002",
+      "description": "ascii94/128/mask15",
+      "protocol": "onepass-modern-v1-draft",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "domainRule": "modern-domain-v1",
+      "length": 128,
+      "charset": "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~",
+      "requiredMask": 15,
+      "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d7631000000176f6e65706173732d6d6f6465726e2d76312d647261667400000010000102030405060708090a0b0c0d0e0f000000106d6f6465726e2d646f6d61696e2d7631000000800000005e2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e0f",
+      "fingerprint": "B5DE-0E8E-1CC3"
+    },
+    {
+      "vectorId": "PF-003",
+      "description": "mask 7 与 mask 15 必须不同",
+      "protocol": "onepass-modern-v1-draft",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "domainRule": "modern-domain-v1",
+      "length": 16,
+      "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+      "requiredMask": 7,
+      "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d7631000000176f6e65706173732d6d6f6465726e2d76312d647261667400000010000102030405060708090a0b0c0d0e0f000000106d6f6465726e2d646f6d61696e2d763100000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d07",
+      "fingerprint": "275B-C48A-8909"
+    },
+    {
+      "vectorId": "PF-004",
+      "description": "域名规则名变化必须改变指纹",
+      "protocol": "onepass-modern-v1-draft",
+      "saltHex": "00000000000000000000000000000000",
+      "domainRule": "modern-domain-v1-experimental",
+      "length": 16,
+      "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+      "requiredMask": 15,
+      "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d7631000000176f6e65706173732d6d6f6465726e2d76312d647261667400000010000000000000000000000000000000000000001d6d6f6465726e2d646f6d61696e2d76312d6578706572696d656e74616c00000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "fingerprint": "8DF1-710F-86E6"
+    },
+    {
+      "vectorId": "PF-005",
+      "description": "协议 ID 变化必须改变指纹",
+      "protocol": "onepass-modern-v1",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "domainRule": "modern-domain-v1",
+      "length": 16,
+      "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+      "requiredMask": 15,
+      "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d7631000000116f6e65706173732d6d6f6465726e2d763100000010000102030405060708090a0b0c0d0e0f000000106d6f6465726e2d646f6d61696e2d763100000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "fingerprint": "F5C5-70C8-9E20"
+    }
+  ]
+}

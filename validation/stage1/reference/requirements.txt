@@ -1,0 +1,6 @@
+# V01/V02 + V04/V05 验证侧依赖（仅测试，不进入产品）
+# 安装：.\.venv\Scripts\python.exe -m pip install -r reference\requirements.txt
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
+idna==3.22
+tldextract==5.4.0

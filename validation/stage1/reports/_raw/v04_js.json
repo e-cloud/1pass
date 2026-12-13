@@ -1,0 +1,2710 @@
+{
+  "generatedAt": "2026-12-12T15:23:17.351Z",
+  "impl": "js",
+  "nodeVersion": "v24.20.0",
+  "script": "wasm-poc/scripts/test-boundaries.mjs",
+  "constants": {
+    "maxAttempts": 4096,
+    "streamMaxBytes": 1048576,
+    "lengthMin": 1,
+    "lengthMax": 128
+  },
+  "summary": {
+    "total": 84,
+    "passed": 84,
+    "failed": 0,
+    "byCategory": {
+      "accept_reject_boundary": {
+        "total": 32,
+        "passed": 32,
+        "failed": 0
+      },
+      "exact_length": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0
+      },
+      "retry_no_reset": {
+        "total": 2,
+        "passed": 2,
+        "failed": 0
+      },
+      "attempt_limit": {
+        "total": 2,
+        "passed": 2,
+        "failed": 0
+      },
+      "byte_budget": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0
+      },
+      "hmac_stream": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0
+      },
+      "exhaustive_mapping": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0
+      },
+      "invalid_input": {
+        "total": 28,
+        "passed": 28,
+        "failed": 0
+      },
+      "repeatability": {
+        "total": 2,
+        "passed": 2,
+        "failed": 0
+      }
+    }
+  },
+  "crossCheck": {
+    "compared": 84,
+    "pythonCaseCount": 84,
+    "jsCaseCount": 84,
+    "mismatches": []
+  },
+  "cases": [
+    {
+      "caseId": "A0-charset64-shape",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "custom64",
+        "expectedSize": 64
+      },
+      "expected": {
+        "size": 64,
+        "unique": 64,
+        "valid": true
+      },
+      "actual": {
+        "size": 64,
+        "unique": 64,
+        "valid": true
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-digits-limit",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "digits",
+        "n": 10,
+        "formula": "floor(256/N)*N"
+      },
+      "expected": {
+        "limit": 250,
+        "n": 10
+      },
+      "actual": {
+        "limit": 250,
+        "n": 10
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-digits-b0",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "digits",
+        "n": 10,
+        "byte": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "0",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "0",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-digits-bLimitMinus1",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "digits",
+        "n": 10,
+        "byte": 249,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "9",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "9",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-digits-rLimit",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "digits",
+        "n": 10,
+        "byte": 250,
+        "sentinel": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "0",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "0",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-digits-rLimitPlus1",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "digits",
+        "n": 10,
+        "byte": 251,
+        "sentinel": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "0",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "0",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-digits-r255",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "digits",
+        "n": 10,
+        "byte": 255,
+        "sentinel": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "0",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "0",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-alnum62-limit",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "formula": "floor(256/N)*N"
+      },
+      "expected": {
+        "limit": 248,
+        "n": 62
+      },
+      "actual": {
+        "limit": 248,
+        "n": 62
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-alnum62-b0",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "byte": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-alnum62-bLimitMinus1",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "byte": 247,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "9",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "9",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-alnum62-rLimit",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "byte": 248,
+        "sentinel": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-alnum62-rLimitPlus1",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "byte": 249,
+        "sentinel": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-alnum62-r255",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "byte": 255,
+        "sentinel": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-custom64-limit",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "custom64",
+        "n": 64,
+        "formula": "floor(256/N)*N"
+      },
+      "expected": {
+        "limit": 256,
+        "n": 64
+      },
+      "actual": {
+        "limit": 256,
+        "n": 64
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-custom64-b0",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "custom64",
+        "n": 64,
+        "byte": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "0",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "0",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-custom64-bLimitMinus1",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "custom64",
+        "n": 64,
+        "byte": 255,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "_",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "_",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-custom64-rLimit",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "custom64",
+        "n": 64,
+        "byte": 256,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "applicable": false,
+        "reason": "超出单字节取值域 0..255"
+      },
+      "actual": {
+        "applicable": false,
+        "reason": "超出单字节取值域 0..255"
+      },
+      "pass": true,
+      "checks": [],
+      "note": "N=64 时 limit=256，不存在拒绝区间；由 A2-N64-all256 全量覆盖"
+    },
+    {
+      "caseId": "A1-custom64-rLimitPlus1",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "custom64",
+        "n": 64,
+        "byte": 257,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "applicable": false,
+        "reason": "超出单字节取值域 0..255"
+      },
+      "actual": {
+        "applicable": false,
+        "reason": "超出单字节取值域 0..255"
+      },
+      "pass": true,
+      "checks": [],
+      "note": "N=64 时 limit=256，不存在拒绝区间；由 A2-N64-all256 全量覆盖"
+    },
+    {
+      "caseId": "A1-custom64-r255-accepted",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "custom64",
+        "n": 64,
+        "byte": 255,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "_",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "_",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "pass": true,
+      "checks": [],
+      "note": "limit=256 时 b=255 属接受域"
+    },
+    {
+      "caseId": "A1-common72-limit",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "common72",
+        "n": 72,
+        "formula": "floor(256/N)*N"
+      },
+      "expected": {
+        "limit": 216,
+        "n": 72
+      },
+      "actual": {
+        "limit": 216,
+        "n": 72
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-common72-b0",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "common72",
+        "n": 72,
+        "byte": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-common72-bLimitMinus1",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "common72",
+        "n": 72,
+        "byte": 215,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "-",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "-",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-common72-rLimit",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "common72",
+        "n": 72,
+        "byte": 216,
+        "sentinel": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-common72-rLimitPlus1",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "common72",
+        "n": 72,
+        "byte": 217,
+        "sentinel": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-common72-r255",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "common72",
+        "n": 72,
+        "byte": 255,
+        "sentinel": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-ascii94-limit",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "ascii94",
+        "n": 94,
+        "formula": "floor(256/N)*N"
+      },
+      "expected": {
+        "limit": 188,
+        "n": 94
+      },
+      "actual": {
+        "limit": 188,
+        "n": 94
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-ascii94-b0",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "ascii94",
+        "n": 94,
+        "byte": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "!",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "!",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-ascii94-bLimitMinus1",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "ascii94",
+        "n": 94,
+        "byte": 187,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "~",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "~",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-ascii94-rLimit",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "ascii94",
+        "n": 94,
+        "byte": 188,
+        "sentinel": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "!",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "!",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-ascii94-rLimitPlus1",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "ascii94",
+        "n": 94,
+        "byte": 189,
+        "sentinel": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "!",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "!",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A1-ascii94-r255",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "ascii94",
+        "n": 94,
+        "byte": 255,
+        "sentinel": 0,
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "!",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "!",
+        "attempts": 1,
+        "bytesConsumed": 4
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "A2-N64-all256",
+      "impl": "js",
+      "category": "accept_reject_boundary",
+      "input": {
+        "charset": "custom64",
+        "n": 64,
+        "bytes": "0..255",
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "limit": 256,
+        "rejectableBytes": 0,
+        "checks": 256,
+        "mismatches": 0
+      },
+      "actual": {
+        "limit": 256,
+        "rejectableBytes": 0,
+        "checks": 256,
+        "mismatches": 0
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "mismatchSamples",
+          "expected": [],
+          "actual": [],
+          "pass": true
+        }
+      ],
+      "note": "N=64 整除 256，因此任务书假设的 b=limit 拒绝边界在数学上不存在"
+    },
+    {
+      "caseId": "B-L1",
+      "impl": "js",
+      "category": "exact_length",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "length": 1,
+        "mask": 0,
+        "sourceByte": 247
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "9",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "9",
+        "attempts": 1,
+        "bytesConsumed": 1
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "B-L6",
+      "impl": "js",
+      "category": "exact_length",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "length": 6,
+        "mask": 0,
+        "sourceByte": 247
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "999999",
+        "attempts": 1,
+        "bytesConsumed": 6
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "999999",
+        "attempts": 1,
+        "bytesConsumed": 6
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "B-L11",
+      "impl": "js",
+      "category": "exact_length",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "length": 11,
+        "mask": 0,
+        "sourceByte": 247
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "99999999999",
+        "attempts": 1,
+        "bytesConsumed": 11
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "99999999999",
+        "attempts": 1,
+        "bytesConsumed": 11
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "B-L15",
+      "impl": "js",
+      "category": "exact_length",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "length": 15,
+        "mask": 0,
+        "sourceByte": 247
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "999999999999999",
+        "attempts": 1,
+        "bytesConsumed": 15
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "999999999999999",
+        "attempts": 1,
+        "bytesConsumed": 15
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "B-L16",
+      "impl": "js",
+      "category": "exact_length",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "length": 16,
+        "mask": 0,
+        "sourceByte": 247
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "9999999999999999",
+        "attempts": 1,
+        "bytesConsumed": 16
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "9999999999999999",
+        "attempts": 1,
+        "bytesConsumed": 16
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "B-L24",
+      "impl": "js",
+      "category": "exact_length",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "length": 24,
+        "mask": 0,
+        "sourceByte": 247
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "999999999999999999999999",
+        "attempts": 1,
+        "bytesConsumed": 24
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "999999999999999999999999",
+        "attempts": 1,
+        "bytesConsumed": 24
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "B-L32",
+      "impl": "js",
+      "category": "exact_length",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "length": 32,
+        "mask": 0,
+        "sourceByte": 247
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "99999999999999999999999999999999",
+        "attempts": 1,
+        "bytesConsumed": 32
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "99999999999999999999999999999999",
+        "attempts": 1,
+        "bytesConsumed": 32
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "B-L128",
+      "impl": "js",
+      "category": "exact_length",
+      "input": {
+        "charset": "alnum62",
+        "n": 62,
+        "length": 128,
+        "mask": 0,
+        "sourceByte": 247
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+        "attempts": 1,
+        "bytesConsumed": 128
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+        "attempts": 1,
+        "bytesConsumed": 128
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "C-retry-L1",
+      "impl": "js",
+      "category": "retry_no_reset",
+      "input": {
+        "charset": "alnum62",
+        "length": 1,
+        "mask": 2,
+        "bytes": "26×L（映射 a）后接 0×L（映射 A）"
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 2,
+        "bytesConsumed": 2
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 2,
+        "bytesConsumed": 2
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "firstCandidateRejected",
+          "expected": "a",
+          "actual": "a",
+          "pass": true
+        }
+      ],
+      "note": "第一段字节被真实消费且未回滚，第二段从同一流继续"
+    },
+    {
+      "caseId": "C-retry-L16",
+      "impl": "js",
+      "category": "retry_no_reset",
+      "input": {
+        "charset": "alnum62",
+        "length": 16,
+        "mask": 2,
+        "bytes": "26×L（映射 a）后接 0×L（映射 A）"
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "AAAAAAAAAAAAAAAA",
+        "attempts": 2,
+        "bytesConsumed": 32
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "AAAAAAAAAAAAAAAA",
+        "attempts": 2,
+        "bytesConsumed": 32
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "firstCandidateRejected",
+          "expected": "aaaaaaaaaaaaaaaa",
+          "actual": "aaaaaaaaaaaaaaaa",
+          "pass": true
+        }
+      ],
+      "note": "第一段字节被真实消费且未回滚，第二段从同一流继续"
+    },
+    {
+      "caseId": "D1-last-candidate-success",
+      "impl": "js",
+      "category": "attempt_limit",
+      "input": {
+        "charset": "alnum62",
+        "length": 1,
+        "mask": 2,
+        "bytes": "26×4095 + 0×1"
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 4096,
+        "bytesConsumed": 4096
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "A",
+        "attempts": 4096,
+        "bytesConsumed": 4096
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "D2-attempt-exhausted",
+      "impl": "js",
+      "category": "attempt_limit",
+      "input": {
+        "charset": "alnum62",
+        "length": 1,
+        "mask": 2,
+        "bytes": "26×4096"
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "POLICY_EXHAUSTED",
+        "reason": "attempt_limit",
+        "attempts": 4096,
+        "bytesConsumed": 4096
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "POLICY_EXHAUSTED",
+        "reason": "attempt_limit",
+        "attempts": 4096,
+        "bytesConsumed": 4096
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "E1-byte-budget",
+      "impl": "js",
+      "category": "byte_budget",
+      "input": {
+        "charset": "ascii94",
+        "length": 1,
+        "mask": 0,
+        "sourceByte": 255,
+        "maxBytes": 1048576
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "POLICY_EXHAUSTED",
+        "reason": "byte_limit",
+        "attempts": null,
+        "bytesConsumed": 1048576
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "POLICY_EXHAUSTED",
+        "reason": "byte_limit",
+        "attempts": null,
+        "bytesConsumed": 1048576
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "deliveredBytes",
+          "expected": 1048576,
+          "actual": 1048576,
+          "pass": true
+        },
+        {
+          "name": "readAttempts",
+          "expected": 1048577,
+          "actual": 1048577,
+          "pass": true
+        },
+        {
+          "name": "hmacBlocks",
+          "expected": 32768,
+          "actual": 32768,
+          "pass": true
+        }
+      ],
+      "note": "进程内临时替换 crypto.subtle.sign 返回全 0xFF；断言未产生第 1,048,577 个字节"
+    },
+    {
+      "caseId": "F1-context-rebuild",
+      "impl": "js",
+      "category": "hmac_stream",
+      "input": {
+        "vector": "GV-001",
+        "fields": "rawInputs -> Context"
+      },
+      "expected": {
+        "contextHex": "0000000b6578616d706c652e636f6d000000000000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f"
+      },
+      "actual": {
+        "contextHex": "0000000b6578616d706c652e636f6d000000000000000000000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f"
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "F2-stream40",
+      "impl": "js",
+      "category": "hmac_stream",
+      "input": {
+        "vector": "GV-001",
+        "take": 40
+      },
+      "expected": {
+        "stream40Hex": "184dffc27b6c65182eaacd26d1a9828e7152174f71f431daa4ddd4a4c9b148b96aa20f06a255bcbc"
+      },
+      "actual": {
+        "stream40Hex": "184dffc27b6c65182eaacd26d1a9828e7152174f71f431daa4ddd4a4c9b148b96aa20f06a255bcbc"
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "firstBlockMatchesVector",
+          "expected": "184dffc27b6c65182eaacd26d1a9828e7152174f71f431daa4ddd4a4c9b148b9",
+          "actual": "184dffc27b6c65182eaacd26d1a9828e7152174f71f431daa4ddd4a4c9b148b9",
+          "pass": true
+        }
+      ],
+      "note": ""
+    },
+    {
+      "caseId": "F3-first-block",
+      "impl": "js",
+      "category": "hmac_stream",
+      "input": {
+        "vector": "GV-001",
+        "field": "firstBlockHex"
+      },
+      "expected": {
+        "firstBlockHex": "184dffc27b6c65182eaacd26d1a9828e7152174f71f431daa4ddd4a4c9b148b9"
+      },
+      "actual": {
+        "firstBlockHex": "184dffc27b6c65182eaacd26d1a9828e7152174f71f431daa4ddd4a4c9b148b9"
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "F4-gv001-replay",
+      "impl": "js",
+      "category": "hmac_stream",
+      "input": {
+        "vector": "GV-001",
+        "note": "从向量 K/Context 重放采样"
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "YFyzkdYua9m$Z6_p",
+        "attempts": 1,
+        "bytesConsumed": 17
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "YFyzkdYua9m$Z6_p",
+        "attempts": 1,
+        "bytesConsumed": 17
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "streamDigest",
+          "expected": "04d2b0269a66e241b153943de43b4f8b7d66f94bafa1463fb22b822b918969f0",
+          "actual": "04d2b0269a66e241b153943de43b4f8b7d66f94bafa1463fb22b822b918969f0",
+          "pass": true
+        },
+        {
+          "name": "recordedConsumedLength",
+          "expected": 17,
+          "actual": 17,
+          "pass": true
+        }
+      ],
+      "note": ""
+    },
+    {
+      "caseId": "G-a!-all256",
+      "impl": "js",
+      "category": "exhaustive_mapping",
+      "input": {
+        "charset": "a!",
+        "n": 2,
+        "limit": 256,
+        "bytes": "0..255",
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "checks": 256,
+        "mismatches": 0
+      },
+      "actual": {
+        "checks": 256,
+        "mismatches": 0
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "mismatchSamples",
+          "expected": [],
+          "actual": [],
+          "pass": true
+        }
+      ],
+      "note": ""
+    },
+    {
+      "caseId": "G-aA!-all256",
+      "impl": "js",
+      "category": "exhaustive_mapping",
+      "input": {
+        "charset": "aA!",
+        "n": 3,
+        "limit": 255,
+        "bytes": "0..255",
+        "length": 1,
+        "mask": 0
+      },
+      "expected": {
+        "checks": 256,
+        "mismatches": 0
+      },
+      "actual": {
+        "checks": 256,
+        "mismatches": 0
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "mismatchSamples",
+          "expected": [],
+          "actual": [],
+          "pass": true
+        }
+      ],
+      "note": ""
+    },
+    {
+      "caseId": "G-aA-mask3",
+      "impl": "js",
+      "category": "exhaustive_mapping",
+      "input": {
+        "charset": "aA",
+        "n": 2,
+        "length": 2,
+        "mask": 3,
+        "bytes": [
+          0,
+          1
+        ]
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "aA",
+        "attempts": 1,
+        "bytesConsumed": 2
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "aA",
+        "attempts": 1,
+        "bytesConsumed": 2
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "G-aA!-mask3",
+      "impl": "js",
+      "category": "exhaustive_mapping",
+      "input": {
+        "charset": "aA!",
+        "n": 3,
+        "length": 2,
+        "mask": 3,
+        "bytes": [
+          0,
+          1
+        ]
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "aA",
+        "attempts": 1,
+        "bytesConsumed": 2
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "aA",
+        "attempts": 1,
+        "bytesConsumed": 2
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    },
+    {
+      "caseId": "G-a!-mask3-invalid",
+      "impl": "js",
+      "category": "exhaustive_mapping",
+      "input": {
+        "charset": "a!",
+        "n": 2,
+        "length": 2,
+        "mask": 3
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [],
+      "note": "任务书示例字符集 a! 不含大写类，mask=3 不可满足"
+    },
+    {
+      "caseId": "H01-charset-empty",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "charset": ""
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=charset"
+    },
+    {
+      "caseId": "H02-charset-single",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "charset": "a"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=charset"
+    },
+    {
+      "caseId": "H03-charset-duplicate",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "charset": "aa"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=charset"
+    },
+    {
+      "caseId": "H04-charset-space",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "charset": "a b"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=charset"
+    },
+    {
+      "caseId": "H05-charset-nonascii",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "charset": "aé"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=charset"
+    },
+    {
+      "caseId": "H06-charset-95",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "charset": "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~a"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=charset"
+    },
+    {
+      "caseId": "H07-charset-type",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "charset": 123
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=charset"
+    },
+    {
+      "caseId": "H08-length-0",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "length": 0
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=length"
+    },
+    {
+      "caseId": "H09-length-129",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "length": 129
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=length"
+    },
+    {
+      "caseId": "H10-mask-16",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "requiredMask": 16
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=requiredMask out of range"
+    },
+    {
+      "caseId": "H11-mask-neg1",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "requiredMask": -1
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=requiredMask out of range"
+    },
+    {
+      "caseId": "H12-mask-float",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "requiredMask": 1.5
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=requiredMask out of range"
+    },
+    {
+      "caseId": "H13-revision-neg1",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "revision": -1
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=revision"
+    },
+    {
+      "caseId": "H14-revision-2p32",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "revision": 4294967296
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=revision"
+    },
+    {
+      "caseId": "H15-revision-float",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "revision": 1.5
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=revision"
+    },
+    {
+      "caseId": "H16-salt-empty",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "profileSalt": {
+            "bytesHex": "",
+            "length": 0
+          }
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=profileSalt"
+    },
+    {
+      "caseId": "H17-salt-15",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "profileSalt": {
+            "bytesHex": "000000000000000000000000000000",
+            "length": 15
+          }
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=profileSalt"
+    },
+    {
+      "caseId": "H18-salt-17",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "profileSalt": {
+            "bytesHex": "0000000000000000000000000000000000",
+            "length": 17
+          }
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=profileSalt"
+    },
+    {
+      "caseId": "H19-salt-string",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "profileSalt": "AAECAwQFBgcICQoLDA0ODw"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=profileSalt"
+    },
+    {
+      "caseId": "H20-master-empty",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "masterPassword": ""
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=masterPassword"
+    },
+    {
+      "caseId": "H21-master-type",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "masterPassword": 123
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=masterPassword"
+    },
+    {
+      "caseId": "H22-site-empty",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "siteId": ""
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=siteId"
+    },
+    {
+      "caseId": "H23-m-kib-7",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "m_kib": 7
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=m_kib"
+    },
+    {
+      "caseId": "H24-t-0",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "t": 0
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=t"
+    },
+    {
+      "caseId": "H25-p-0",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "p": 0
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_INPUT",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=p"
+    },
+    {
+      "caseId": "H26-length-lt-classes",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "length": 2,
+          "requiredMask": 15,
+          "charset": "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=length 2 < required classes 4"
+    },
+    {
+      "caseId": "H27-charset-lacks-class",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "override": {
+          "charset": "0123456789",
+          "requiredMask": 1
+        }
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "INVALID_POLICY",
+        "reason": null,
+        "attempts": null,
+        "bytesConsumed": null
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 0,
+          "actual": 0,
+          "pass": true
+        },
+        {
+          "name": "kdfNotReached",
+          "expected": true,
+          "actual": true,
+          "pass": true
+        }
+      ],
+      "note": "错误阶段=charset lacks class bit0 required by mask 1"
+    },
+    {
+      "caseId": "H99-kdf-ordering-control",
+      "impl": "js",
+      "category": "invalid_input",
+      "input": {
+        "purpose": "阳性对照：合法输入应调用 KDF"
+      },
+      "expected": {
+        "outcome": "success"
+      },
+      "actual": {
+        "outcome": "success"
+      },
+      "pass": true,
+      "checks": [
+        {
+          "name": "kdfCalls",
+          "expected": 1,
+          "actual": 1,
+          "pass": true
+        }
+      ],
+      "note": ""
+    },
+    {
+      "caseId": "I1-repeat-exhaustion",
+      "impl": "js",
+      "category": "repeatability",
+      "input": {
+        "repeatOf": "D2-attempt-exhausted",
+        "runs": 2
+      },
+      "expected": {
+        "outcome": "error",
+        "code": "POLICY_EXHAUSTED",
+        "reason": "attempt_limit",
+        "attempts": 4096,
+        "bytesConsumed": 4096
+      },
+      "actual": {
+        "outcome": "error",
+        "code": "POLICY_EXHAUSTED",
+        "reason": "attempt_limit",
+        "attempts": 4096,
+        "bytesConsumed": 4096
+      },
+      "pass": true,
+      "checks": [],
+      "note": "两次独立重建假源，结果完全一致"
+    },
+    {
+      "caseId": "I2-repeat-retry",
+      "impl": "js",
+      "category": "repeatability",
+      "input": {
+        "repeatOf": "C-retry-L16",
+        "runs": 2
+      },
+      "expected": {
+        "outcome": "success",
+        "password": "AAAAAAAAAAAAAAAA",
+        "attempts": 2,
+        "bytesConsumed": 32
+      },
+      "actual": {
+        "outcome": "success",
+        "password": "AAAAAAAAAAAAAAAA",
+        "attempts": 2,
+        "bytesConsumed": 32
+      },
+      "pass": true,
+      "checks": [],
+      "note": ""
+    }
+  ]
+}

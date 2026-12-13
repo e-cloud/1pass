@@ -1,0 +1,171 @@
+{
+  "packages": {
+    "argon2id": {
+      "version": "1.0.1",
+      "license": "MIT",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/openpgpjs/argon2id.git"
+      },
+      "description": "Argon2id implementation in pure Javascript",
+      "hasExports": false,
+      "hasTypes": true,
+      "scripts": [
+        "test",
+        "lint",
+        "build",
+        "test-browser",
+        "preversion"
+      ]
+    },
+    "hash-wasm": {
+      "version": "4.13.0",
+      "license": "MIT",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Daninet/hash-wasm.git"
+      },
+      "description": "Lightning fast hash functions for browsers and Node.js using hand-tuned WebAssembly binaries (MD4, MD5, SHA-1, SHA-2, SHA-3, Keccak, BLAKE2, BLAKE3, PBKDF2, Argon2, bcrypt, scrypt, Adler-32, CRC32, CRC32C, RIPEMD-160, HMAC, xxHash, SM3, Whirlpool)",
+      "hasExports": false,
+      "hasTypes": true,
+      "scripts": [
+        "build",
+        "lint",
+        "prepublishOnly",
+        "test"
+      ]
+    },
+    "tldts": {
+      "version": "7.6.7",
+      "license": "MIT",
+      "repository": {
+        "type": "git",
+        "url": "git+ssh://git@github.com/remusao/tldts.git"
+      },
+      "description": "Library to work against complex domain names, subdomains and URIs.",
+      "hasExports": false,
+      "hasTypes": true,
+      "scripts": [
+        "clean",
+        "build",
+        "bundle",
+        "prepack",
+        "test"
+      ]
+    },
+    "vite": {
+      "version": "8.4.2",
+      "license": "MIT",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/vitejs/vite.git",
+        "directory": "packages/vite"
+      },
+      "description": "Native-ESM powered web dev build tool",
+      "hasExports": true,
+      "hasTypes": false,
+      "scripts": [
+        "dev",
+        "build",
+        "build-bundle",
+        "build-types",
+        "build-types-roll",
+        "build-types-check",
+        "typecheck",
+        "lint",
+        "format",
+        "generate-target"
+      ]
+    },
+    "puppeteer-core": {
+      "version": "26.1.0",
+      "license": "Apache-2.0",
+      "repository": {
+        "type": "git",
+        "url": "https://github.com/puppeteer/puppeteer/tree/main/packages/puppeteer-core"
+      },
+      "description": "A high-level API to control headless Chrome over the DevTools Protocol",
+      "hasExports": true,
+      "hasTypes": true,
+      "scripts": [
+        "build:docs",
+        "build",
+        "check",
+        "clean",
+        "prepack",
+        "unit",
+        "unit:only"
+      ]
+    }
+  },
+  "integrity": {
+    "argon2id": {
+      "version": "1.0.1",
+      "resolved": "https://registry.npmjs.org/argon2id/-/argon2id-1.0.1.tgz",
+      "integrity": "sha512-rsiD3lX+0L0CsiZARp3bf9EGxprtuWAT7PpiJd+Fk53URV0/USOQkBIP1dLTV8t6aui0ECbymQ9W9YCcTd6XgA=="
+    },
+    "hash-wasm": {
+      "version": "4.13.0",
+      "resolved": "https://registry.npmjs.org/hash-wasm/-/hash-wasm-4.13.0.tgz",
+      "integrity": "sha512-GrWl7wsV46fKIXQZB5ebskLZLAmKL6d9RS0fspCxDeQyjoNu1AfTJTMLPOJyfzaQm0ldFiwFN21/w+sE/kgEFQ=="
+    },
+    "tldts": {
+      "version": "7.6.7",
+      "resolved": "https://registry.npmjs.org/tldts/-/tldts-7.6.7.tgz",
+      "integrity": "sha512-NXpO45vQGNakb48p6aosE8msUBe6DxBZQd3bRObCe5EXCYwRRrQLWQ26/cwaQbvMHvh6dsZn/c2QEzeBjPDRhw=="
+    },
+    "vite": {
+      "version": "8.4.2",
+      "resolved": "https://registry.npmjs.org/vite/-/vite-8.4.2.tgz",
+      "integrity": "sha512-d4dCHvfwICKgIMhjM/z7jeDck0b8i/Wx+gXXKNPeJ/kWiwssd8b0euHVSV1AXPJfnT/WcTIaxsueWBemexUpzw=="
+    },
+    "puppeteer-core": {
+      "version": "26.1.0",
+      "resolved": "https://registry.npmjs.org/puppeteer-core/-/puppeteer-core-26.1.0.tgz",
+      "integrity": "sha512-zDIIi8ja5hGSg4uujrrUELLe2neNDSwRIdmzRCjVMGyUJyf72cpMxYvVZUW8PG1mjQSaflcBM++4aZe4ZRIOrA=="
+    }
+  },
+  "wasm": {
+    "argon2idDist": {
+      "argon2id/dist/no-simd.wasm": {
+        "bytes": 3667,
+        "sha256": "1f16d8de5a6d8a3a4fad5885c4784f57713d3626fd7d55f852fd79ecadbc4f8e"
+      },
+      "argon2id/dist/simd.wasm": {
+        "bytes": 4416,
+        "sha256": "50647e10fc8e0adba4f60726f3f0d77db0e3c73516b05a83ad10390b3a8b4b0e"
+      }
+    },
+    "argon2idLib": {
+      "argon2id/lib/argon2id.js": {
+        "bytes": 13738,
+        "sha256": "b8bc291837a1379336110f6a30f0f68bce7a88a17299a8980ae4cb9b7dbc20b4"
+      },
+      "argon2id/lib/blake2b.js": {
+        "bytes": 8377,
+        "sha256": "db62f6c855236a248e2dedfd7b9e09c60406377488246e834b2c6747e1ea58f9"
+      },
+      "argon2id/lib/setup.js": {
+        "bytes": 1492,
+        "sha256": "a5f0ed495e7b810ffc3629146d280e69c2ff40bab9e7881ad9a92629c4b4d047"
+      }
+    },
+    "hashWasm": {
+      "hash-wasm/package.json": {
+        "bytes": 2332,
+        "sha256": "9ecddbb4e5f2e6d4f55478273054400f1136626e77da80060556dd6db3ad6e00"
+      }
+    }
+  },
+  "files": {
+    "node_modules/argon2id/lib/setup.js": {
+      "sha256": "a5f0ed495e7b810ffc3629146d280e69c2ff40bab9e7881ad9a92629c4b4d047",
+      "bytes": 1492
+    },
+    "node_modules/argon2id/lib/argon2id.js": {
+      "sha256": "b8bc291837a1379336110f6a30f0f68bce7a88a17299a8980ae4cb9b7dbc20b4",
+      "bytes": 13738
+    }
+  },
+  "securityFiles": {}
+}

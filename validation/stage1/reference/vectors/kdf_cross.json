@@ -1,0 +1,78 @@
+{
+  "status": "DRAFT-NOT-FROZEN",
+  "generator": "reference/onepass_ref.py argon2id_raw",
+  "cases": [
+    {
+      "name": "m64-t2-p1",
+      "passwordHex": "7374616765312d6b64662d70726f6265",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "m_kib": 64,
+      "t": 2,
+      "p": 1,
+      "kHex": "37b509afd50d5f90edee831e33bc5462802bbc032519512ff2837bff55940c66"
+    },
+    {
+      "name": "m1024-t1-p1",
+      "passwordHex": "7374616765312d6b64662d70726f6265",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "m_kib": 1024,
+      "t": 1,
+      "p": 1,
+      "kHex": "6cd08b456d8cd9f55749012c961898d1c1214981700e98451019adf296e8f4bb"
+    },
+    {
+      "name": "b-65536-t3-p1",
+      "passwordHex": "7374616765312d6b64662d70726f6265",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "m_kib": 65536,
+      "t": 3,
+      "p": 1,
+      "kHex": "7e0aafee3cb9ab02b0245911ec0f6853d7179edf691bdeed7cda506f1e133a9b"
+    },
+    {
+      "name": "a-65536-t3-p4",
+      "passwordHex": "7374616765312d6b64662d70726f6265",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "m_kib": 65536,
+      "t": 3,
+      "p": 4,
+      "kHex": "876fb5f43a9de7421f249a6f4d9f43c35551a2f82f507e53ddb596728c92f2cf"
+    },
+    {
+      "name": "p2-65536-t2",
+      "passwordHex": "7374616765312d6b64662d70726f6265",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "m_kib": 65536,
+      "t": 2,
+      "p": 2,
+      "kHex": "e11c57150453400ad41958ff56420596e9de50c401dd3d22065fa78aa52c1fcc"
+    },
+    {
+      "name": "salt-ff-65536-t3-p1",
+      "passwordHex": "7374616765312d6b64662d70726f6265",
+      "saltHex": "ffffffffffffffffffffffffffffffff",
+      "m_kib": 65536,
+      "t": 3,
+      "p": 1,
+      "kHex": "d14521a03db9062c496a4ce4904336d48845b6688dffad3c6a05ee76101a41f2"
+    },
+    {
+      "name": "pw-utf8",
+      "passwordHex": "e6b58be8af952df09f94922d70617373776f7264",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "m_kib": 65536,
+      "t": 3,
+      "p": 1,
+      "kHex": "1ad0ff949bbacef7a6bf1ce6615597975d7e4316b04287c935ba993c86ccdd58"
+    },
+    {
+      "name": "pw-32B",
+      "passwordHex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+      "saltHex": "10101010101010101010101010101010",
+      "m_kib": 65536,
+      "t": 3,
+      "p": 1,
+      "kHex": "5d1e57c0f410537e286484f377005559fdb45898ef2f89f49ac9b555bb340714"
+    }
+  ]
+}

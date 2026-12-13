@@ -1,0 +1,1281 @@
+{
+  "schema": "onepass-modern-stage1/domain-compare/v1",
+  "generatedAt": "2026-12-12T15:32:07.471Z",
+  "ruleId": "modern-domain-v1",
+  "inputs": "E:\\github\\group-e-cloud\\1pass\\onepass-modern-stage1\\reference\\vectors\\v05_domain_inputs.json",
+  "js": {
+    "ruleId": "modern-domain-v1",
+    "steps": [
+      "1. 字符串类型校验；原始上限 16384 UTF-16 码元",
+      "2. 仅裁剪首尾 ASCII 空白（空格、TAB、LF、FF、CR），内部空白拒绝",
+      "3. 形如 <scheme>:// 按 WHATWG URL 解析：仅接受 http/https，拒绝携带用户凭据",
+      "4. 裸主机名：拒绝空白、/ ? # @ \\ %、未配对方括号、非方括号内的冒号（端口/裸 IPv6 歧义）",
+      "5. 裸主机名允许单个末尾根标签点并移除；多个末尾点、空标签、超 63 字节标签拒绝",
+      "6. 借 WHATWG URL 完成 ASCII 小写与 UTS46 到 Punycode 的转换，取 URL.hostname",
+      "7. IPv6 保留方括号；IPv4 采用 WHATWG 规范化后的 4 段十进制形式",
+      "8. localhost（ASCII 小写精确匹配）直接作为 Site ID",
+      "9. 其余交给 tldts(固定版本, allowPrivateDomains:true)：仅当 isIcann 或 isPrivate 命中时取 eTLD+1",
+      "10. 公共后缀本身、未知后缀、内网域名回退为完整规范 Hostname，并标记 needsConfirmation=true"
+    ],
+    "pslDependency": {
+      "name": "tldts",
+      "version": "7.6.7",
+      "bundle": "node_modules/tldts/dist/cjs/index.js",
+      "bundleSha256": "dffd0f7f94e5a78e83fc9ca374feabb03ff622c2b77d28c57555f687950397e0",
+      "snapshotDateInBundle": [
+        "2026-05-24"
+      ],
+      "allowPrivateDomains": true
+    },
+    "runtime": {
+      "node": "v24.20.0",
+      "platform": "win32",
+      "arch": "x64"
+    }
+  },
+  "python": {
+    "implementation": "python-reference (urllib + idna + own PSL matcher)",
+    "pslSnapshot": {
+      "path": "E:\\github\\group-e-cloud\\1pass\\onepass-modern-stage1\\.venv\\Lib\\site-packages\\tldextract\\.tld_set_snapshot",
+      "bytes": 318581,
+      "sha256": "b69315c085d53972724b8f2df111ffc329b0c84fe0a47d62c8c91655cc774a38",
+      "version": ": 2025-04-07_15-51-09_UTC",
+      "commit": ": 5fc8d12c1624ddbc56a80e944aca151a8ee466a1"
+    }
+  },
+  "totals": {
+    "cases": 41,
+    "agree": 39,
+    "diverge": 2,
+    "unexpectedDiverge": 0
+  },
+  "comparisons": [
+    {
+      "id": "V05-001",
+      "input": "https://WWW.Example.com:443/a",
+      "note": "文档示例：URL 形式，含端口/路径，ASCII 大小写",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "example.com",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://WWW.Example.com:443/a",
+        "hostname": "www.example.com",
+        "publicSuffix": "com",
+        "registrableDomain": "example.com",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "example.com",
+        "ok": true,
+        "hostname": "www.example.com",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://WWW.Example.com:443/a",
+        "publicSuffix": "com",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-002",
+      "input": "https://login.example.co.uk",
+      "note": "文档示例：多级 ICANN 后缀",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "example.co.uk",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://login.example.co.uk",
+        "hostname": "login.example.co.uk",
+        "publicSuffix": "co.uk",
+        "registrableDomain": "example.co.uk",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "example.co.uk",
+        "ok": true,
+        "hostname": "login.example.co.uk",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://login.example.co.uk",
+        "publicSuffix": "co.uk",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-003",
+      "input": "https://alice.github.io",
+      "note": "文档示例：私人后缀 allowPrivateDomains",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "alice.github.io",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://alice.github.io",
+        "hostname": "alice.github.io",
+        "publicSuffix": "github.io",
+        "registrableDomain": "alice.github.io",
+        "isIcann": false,
+        "isPrivate": true
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "alice.github.io",
+        "ok": true,
+        "hostname": "alice.github.io",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://alice.github.io",
+        "publicSuffix": "github.io",
+        "isIcann": false,
+        "isPrivate": true
+      }
+    },
+    {
+      "id": "V05-004",
+      "input": "https://bob.github.io",
+      "note": "文档示例：私人后缀下不同用户必须不同 Site ID",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "bob.github.io",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://bob.github.io",
+        "hostname": "bob.github.io",
+        "publicSuffix": "github.io",
+        "registrableDomain": "bob.github.io",
+        "isIcann": false,
+        "isPrivate": true
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "bob.github.io",
+        "ok": true,
+        "hostname": "bob.github.io",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://bob.github.io",
+        "publicSuffix": "github.io",
+        "isIcann": false,
+        "isPrivate": true
+      }
+    },
+    {
+      "id": "V05-005",
+      "input": "https://例子.中国",
+      "note": "文档示例：IDN 精确 Punycode 值",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "xn--fsqu00a.xn--fiqs8s",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://例子.中国",
+        "hostname": "xn--fsqu00a.xn--fiqs8s",
+        "publicSuffix": "xn--fiqs8s",
+        "registrableDomain": "xn--fsqu00a.xn--fiqs8s",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "xn--fsqu00a.xn--fiqs8s",
+        "ok": true,
+        "hostname": "xn--fsqu00a.xn--fiqs8s",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://例子.中国",
+        "publicSuffix": "xn--fiqs8s",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-006",
+      "input": "http://localhost:8080",
+      "note": "文档示例：localhost 保持",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "localhost",
+        "siteId": "localhost",
+        "hostname": "localhost",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "http://localhost:8080",
+        "publicSuffix": null,
+        "registrableDomain": null,
+        "isIcann": false,
+        "isPrivate": false
+      },
+      "py": {
+        "ok": true,
+        "kind": "localhost",
+        "siteId": "localhost",
+        "hostname": "localhost",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "http://localhost:8080",
+        "publicSuffix": null,
+        "isIcann": false,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-007",
+      "input": "http://192.168.1.10:8080",
+      "note": "文档示例：IPv4 不经 PSL",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "ipv4",
+        "siteId": "192.168.1.10",
+        "hostname": "192.168.1.10",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "http://192.168.1.10:8080",
+        "publicSuffix": null,
+        "registrableDomain": null,
+        "isIcann": false,
+        "isPrivate": false
+      },
+      "py": {
+        "ok": true,
+        "kind": "ipv4",
+        "siteId": "192.168.1.10",
+        "hostname": "192.168.1.10",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "http://192.168.1.10:8080",
+        "publicSuffix": null,
+        "isIcann": false,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-008",
+      "input": "http://[::1]:8080",
+      "note": "文档示例：IPv6 保留方括号",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "ipv6",
+        "siteId": "[::1]",
+        "hostname": "[::1]",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "http://[::1]:8080",
+        "publicSuffix": null,
+        "registrableDomain": null,
+        "isIcann": false,
+        "isPrivate": false
+      },
+      "py": {
+        "ok": true,
+        "kind": "ipv6",
+        "siteId": "[::1]",
+        "hostname": "[::1]",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "http://[::1]:8080",
+        "publicSuffix": null,
+        "isIcann": false,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-009",
+      "input": "http://[2001:db8::1]:443",
+      "note": "文档示例：IPv6 保留方括号",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "ipv6",
+        "siteId": "[2001:db8::1]",
+        "hostname": "[2001:db8::1]",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "http://[2001:db8::1]:443",
+        "publicSuffix": null,
+        "registrableDomain": null,
+        "isIcann": false,
+        "isPrivate": false
+      },
+      "py": {
+        "ok": true,
+        "kind": "ipv6",
+        "siteId": "[2001:db8::1]",
+        "hostname": "[2001:db8::1]",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "http://[2001:db8::1]:443",
+        "publicSuffix": null,
+        "isIcann": false,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-010",
+      "input": "https://example.com.",
+      "note": "文档示例：单个末尾根标签点移除",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "example.com",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://example.com.",
+        "hostname": "example.com",
+        "publicSuffix": "com",
+        "registrableDomain": "example.com",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "example.com",
+        "ok": true,
+        "hostname": "example.com",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://example.com.",
+        "publicSuffix": "com",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-011",
+      "input": "http://login.company.internal",
+      "note": "文档示例：内网域名回退并确认",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "fallback",
+        "siteId": "login.company.internal",
+        "needsConfirmation": true,
+        "source": "url",
+        "input": "http://login.company.internal",
+        "hostname": "login.company.internal",
+        "publicSuffix": "internal",
+        "registrableDomain": "company.internal",
+        "isIcann": false,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "fallback",
+        "siteId": "login.company.internal",
+        "ok": true,
+        "hostname": "login.company.internal",
+        "needsConfirmation": true,
+        "source": "url",
+        "input": "http://login.company.internal",
+        "publicSuffix": "internal",
+        "isIcann": false,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-012",
+      "input": "co.uk",
+      "note": "文档示例：仅公共后缀，不自动合并",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "fallback",
+        "siteId": "co.uk",
+        "needsConfirmation": true,
+        "source": "bare",
+        "input": "co.uk",
+        "hostname": "co.uk",
+        "publicSuffix": "co.uk",
+        "registrableDomain": null,
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "fallback",
+        "siteId": "co.uk",
+        "ok": true,
+        "hostname": "co.uk",
+        "needsConfirmation": true,
+        "source": "bare",
+        "input": "co.uk",
+        "publicSuffix": "co.uk",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-013",
+      "input": "https://co.uk",
+      "note": "同一公共后缀的 URL 形式",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "fallback",
+        "siteId": "co.uk",
+        "needsConfirmation": true,
+        "source": "url",
+        "input": "https://co.uk",
+        "hostname": "co.uk",
+        "publicSuffix": "co.uk",
+        "registrableDomain": null,
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "fallback",
+        "siteId": "co.uk",
+        "ok": true,
+        "hostname": "co.uk",
+        "needsConfirmation": true,
+        "source": "url",
+        "input": "https://co.uk",
+        "publicSuffix": "co.uk",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-014",
+      "input": "example.com",
+      "note": "裸主机名基本情形",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "example.com",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "example.com",
+        "hostname": "example.com",
+        "publicSuffix": "com",
+        "registrableDomain": "example.com",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "example.com",
+        "ok": true,
+        "hostname": "example.com",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "example.com",
+        "publicSuffix": "com",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-015",
+      "input": "WWW.Example.COM",
+      "note": "裸主机名 ASCII 大写规范化",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "example.com",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "WWW.Example.COM",
+        "hostname": "www.example.com",
+        "publicSuffix": "com",
+        "registrableDomain": "example.com",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "example.com",
+        "ok": true,
+        "hostname": "www.example.com",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "WWW.Example.COM",
+        "publicSuffix": "com",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-016",
+      "input": "example.com.",
+      "note": "裸主机名单个末尾点",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "example.com",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "example.com.",
+        "hostname": "example.com",
+        "publicSuffix": "com",
+        "registrableDomain": "example.com",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "example.com",
+        "ok": true,
+        "hostname": "example.com",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "example.com.",
+        "publicSuffix": "com",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-017",
+      "input": "example.com..",
+      "note": "拒绝：多个末尾点",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "bare_trailing_multiple_dots"
+      },
+      "py": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "bare_trailing_multiple_dots"
+      }
+    },
+    {
+      "id": "V05-018",
+      "input": "a..example.com",
+      "note": "拒绝：空标签",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "bare_empty_label"
+      },
+      "py": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "bare_empty_label"
+      }
+    },
+    {
+      "id": "V05-019",
+      "input": "example.com:8080",
+      "note": "拒绝：裸主机名带端口（歧义）",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "bare_port_or_ipv6_not_allowed"
+      },
+      "py": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "bare_port_or_ipv6_not_allowed"
+      }
+    },
+    {
+      "id": "V05-020",
+      "input": "https://user:pw@example.com",
+      "note": "拒绝：URL 携带用户凭据",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "url_has_credentials"
+      },
+      "py": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "url_has_credentials"
+      }
+    },
+    {
+      "id": "V05-021",
+      "input": "ftp://example.com",
+      "note": "拒绝：非 http/https 协议",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "unsupported_scheme",
+        "scheme": "ftp:"
+      },
+      "py": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "unsupported_scheme",
+        "scheme": "ftp:"
+      }
+    },
+    {
+      "id": "V05-022",
+      "input": "javascript:alert(1)",
+      "note": "拒绝：伪协议且裸主机名含冒号",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "bare_port_or_ipv6_not_allowed"
+      },
+      "py": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "bare_port_or_ipv6_not_allowed"
+      }
+    },
+    {
+      "id": "V05-023",
+      "input": "https://example.com:notaport/",
+      "note": "拒绝：端口非法（WHATWG 与 urllib 都必须拒绝）",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "invalid_url"
+      },
+      "py": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "invalid_url"
+      }
+    },
+    {
+      "id": "V05-024",
+      "input": "https://example.com:99999/",
+      "note": "拒绝：端口越界",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "invalid_url"
+      },
+      "py": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "invalid_url"
+      }
+    },
+    {
+      "id": "V05-025",
+      "input": "   例子.中国   ",
+      "note": "首尾 ASCII 空白裁剪后为裸 IDN",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "xn--fsqu00a.xn--fiqs8s",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "例子.中国",
+        "hostname": "xn--fsqu00a.xn--fiqs8s",
+        "publicSuffix": "xn--fiqs8s",
+        "registrableDomain": "xn--fsqu00a.xn--fiqs8s",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "xn--fsqu00a.xn--fiqs8s",
+        "ok": true,
+        "hostname": "xn--fsqu00a.xn--fiqs8s",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "例子.中国",
+        "publicSuffix": "xn--fiqs8s",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-026",
+      "input": "http://例子.中国/路径",
+      "note": "URL 形式 IDN，路径不参与 Site ID",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "xn--fsqu00a.xn--fiqs8s",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "http://例子.中国/路径",
+        "hostname": "xn--fsqu00a.xn--fiqs8s",
+        "publicSuffix": "xn--fiqs8s",
+        "registrableDomain": "xn--fsqu00a.xn--fiqs8s",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "xn--fsqu00a.xn--fiqs8s",
+        "ok": true,
+        "hostname": "xn--fsqu00a.xn--fiqs8s",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "http://例子.中国/路径",
+        "publicSuffix": "xn--fiqs8s",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-027",
+      "input": "https://example.com/path?x=1#frag",
+      "note": "去除 path/query/fragment",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "example.com",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://example.com/path?x=1#frag",
+        "hostname": "example.com",
+        "publicSuffix": "com",
+        "registrableDomain": "example.com",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "example.com",
+        "ok": true,
+        "hostname": "example.com",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://example.com/path?x=1#frag",
+        "publicSuffix": "com",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-028",
+      "input": "xn--fsqu00a.xn--fiqs8s",
+      "note": "已是 ASCII Punycode 的幂等性",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "xn--fsqu00a.xn--fiqs8s",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "xn--fsqu00a.xn--fiqs8s",
+        "hostname": "xn--fsqu00a.xn--fiqs8s",
+        "publicSuffix": "xn--fiqs8s",
+        "registrableDomain": "xn--fsqu00a.xn--fiqs8s",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "xn--fsqu00a.xn--fiqs8s",
+        "ok": true,
+        "hostname": "xn--fsqu00a.xn--fiqs8s",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "xn--fsqu00a.xn--fiqs8s",
+        "publicSuffix": "xn--fiqs8s",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-029",
+      "input": "https://EXAMPLE.COM./",
+      "note": "URL 形式的大写与末尾点",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "example.com",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://EXAMPLE.COM./",
+        "hostname": "example.com",
+        "publicSuffix": "com",
+        "registrableDomain": "example.com",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "example.com",
+        "ok": true,
+        "hostname": "example.com",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://EXAMPLE.COM./",
+        "publicSuffix": "com",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-030",
+      "input": "http://[2001:0db8:0000:0000:0000:0000:0000:0001]:8080",
+      "note": "IPv6 压缩形式规范化",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "ipv6",
+        "siteId": "[2001:db8::1]",
+        "hostname": "[2001:db8::1]",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "http://[2001:0db8:0000:0000:0000:0000:0000:0001]:8080",
+        "publicSuffix": null,
+        "registrableDomain": null,
+        "isIcann": false,
+        "isPrivate": false
+      },
+      "py": {
+        "ok": true,
+        "kind": "ipv6",
+        "siteId": "[2001:db8::1]",
+        "hostname": "[2001:db8::1]",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "http://[2001:0db8:0000:0000:0000:0000:0000:0001]:8080",
+        "publicSuffix": null,
+        "isIcann": false,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-031",
+      "input": "localhost",
+      "note": "裸 localhost",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "localhost",
+        "siteId": "localhost",
+        "hostname": "localhost",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "localhost",
+        "publicSuffix": null,
+        "registrableDomain": null,
+        "isIcann": false,
+        "isPrivate": false
+      },
+      "py": {
+        "ok": true,
+        "kind": "localhost",
+        "siteId": "localhost",
+        "hostname": "localhost",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "localhost",
+        "publicSuffix": null,
+        "isIcann": false,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-032",
+      "input": "127.0.0.1",
+      "note": "裸 IPv4",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "ipv4",
+        "siteId": "127.0.0.1",
+        "hostname": "127.0.0.1",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "127.0.0.1",
+        "publicSuffix": null,
+        "registrableDomain": null,
+        "isIcann": false,
+        "isPrivate": false
+      },
+      "py": {
+        "ok": true,
+        "kind": "ipv4",
+        "siteId": "127.0.0.1",
+        "hostname": "127.0.0.1",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "127.0.0.1",
+        "publicSuffix": null,
+        "isIcann": false,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-033",
+      "input": "https://example.com:80/p",
+      "note": "http/https 默认端口仍可解析",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "example.com",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://example.com:80/p",
+        "hostname": "example.com",
+        "publicSuffix": "com",
+        "registrableDomain": "example.com",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "example.com",
+        "ok": true,
+        "hostname": "example.com",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://example.com:80/p",
+        "publicSuffix": "com",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-034",
+      "input": "",
+      "note": "拒绝：空输入",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "empty_input"
+      },
+      "py": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "empty_input"
+      }
+    },
+    {
+      "id": "V05-035",
+      "input": "   ",
+      "note": "拒绝：裁剪后为空",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "empty_input"
+      },
+      "py": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "empty_input"
+      }
+    },
+    {
+      "id": "V05-036",
+      "input": "a_b.example.com",
+      "note": "下划线标签：WHATWG URL 允许，记录行为",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "example.com",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "a_b.example.com",
+        "hostname": "a_b.example.com",
+        "publicSuffix": "com",
+        "registrableDomain": "example.com",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "example.com",
+        "ok": true,
+        "hostname": "a_b.example.com",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "a_b.example.com",
+        "publicSuffix": "com",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-037",
+      "input": "[::1]",
+      "note": "裸 IPv6（带方括号，允许）",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "ipv6",
+        "siteId": "[::1]",
+        "hostname": "[::1]",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "[::1]",
+        "publicSuffix": null,
+        "registrableDomain": null,
+        "isIcann": false,
+        "isPrivate": false
+      },
+      "py": {
+        "ok": true,
+        "kind": "ipv6",
+        "siteId": "[::1]",
+        "hostname": "[::1]",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "[::1]",
+        "publicSuffix": null,
+        "isIcann": false,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-038",
+      "input": "::1",
+      "note": "拒绝：裸 IPv6 未加方括号，歧义",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "bare_port_or_ipv6_not_allowed"
+      },
+      "py": {
+        "ok": false,
+        "kind": "reject",
+        "reason": "bare_port_or_ipv6_not_allowed"
+      }
+    },
+    {
+      "id": "V05-039",
+      "input": "https://example.com./p",
+      "note": "URL 形式末尾根标签点",
+      "status": "AGREE",
+      "allowDivergence": false,
+      "diffs": [],
+      "js": {
+        "ok": true,
+        "kind": "etld1",
+        "siteId": "example.com",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://example.com./p",
+        "hostname": "example.com",
+        "publicSuffix": "com",
+        "registrableDomain": "example.com",
+        "isIcann": true,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "etld1",
+        "siteId": "example.com",
+        "ok": true,
+        "hostname": "example.com",
+        "needsConfirmation": false,
+        "source": "url",
+        "input": "https://example.com./p",
+        "publicSuffix": "com",
+        "isIcann": true,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-040",
+      "input": "1.2.3",
+      "note": "三位 IPv4 简写：WHATWG 按 IPv4 规则解析为 1.2.0.3（与浏览器导航行为一致）；Python 参考实现未实现 WHATWG IPv4 解析，差异登记为参考实现限制",
+      "status": "DIVERGE",
+      "allowDivergence": true,
+      "diffs": [
+        {
+          "field": "kind",
+          "js": "ipv4",
+          "py": "fallback"
+        },
+        {
+          "field": "siteId",
+          "js": "1.2.0.3",
+          "py": "1.2.3"
+        },
+        {
+          "field": "hostname",
+          "js": "1.2.0.3",
+          "py": "1.2.3"
+        },
+        {
+          "field": "needsConfirmation",
+          "js": false,
+          "py": true
+        },
+        {
+          "field": "publicSuffix",
+          "js": null,
+          "py": "3"
+        }
+      ],
+      "js": {
+        "ok": true,
+        "kind": "ipv4",
+        "siteId": "1.2.0.3",
+        "hostname": "1.2.0.3",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "1.2.3",
+        "publicSuffix": null,
+        "registrableDomain": null,
+        "isIcann": false,
+        "isPrivate": false
+      },
+      "py": {
+        "kind": "fallback",
+        "siteId": "1.2.3",
+        "ok": true,
+        "hostname": "1.2.3",
+        "needsConfirmation": true,
+        "source": "bare",
+        "input": "1.2.3",
+        "publicSuffix": "3",
+        "isIcann": false,
+        "isPrivate": false
+      }
+    },
+    {
+      "id": "V05-041",
+      "input": "192.168.1.010",
+      "note": "带前导零的 IPv4：WHATWG 按八进制解释为 192.168.1.8；记录该“静默重解释”风险，供确认是否需要在 UI 提示",
+      "status": "DIVERGE",
+      "allowDivergence": true,
+      "diffs": [
+        {
+          "field": "siteId",
+          "js": "192.168.1.8",
+          "py": "192.168.1.010"
+        },
+        {
+          "field": "hostname",
+          "js": "192.168.1.8",
+          "py": "192.168.1.010"
+        }
+      ],
+      "js": {
+        "ok": true,
+        "kind": "ipv4",
+        "siteId": "192.168.1.8",
+        "hostname": "192.168.1.8",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "192.168.1.010",
+        "publicSuffix": null,
+        "registrableDomain": null,
+        "isIcann": false,
+        "isPrivate": false
+      },
+      "py": {
+        "ok": true,
+        "kind": "ipv4",
+        "siteId": "192.168.1.010",
+        "hostname": "192.168.1.010",
+        "needsConfirmation": false,
+        "source": "bare",
+        "input": "192.168.1.010",
+        "publicSuffix": null,
+        "isIcann": false,
+        "isPrivate": false
+      }
+    }
+  ]
+}

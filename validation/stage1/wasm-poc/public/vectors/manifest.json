@@ -1,0 +1,6 @@
+{
+  "sourceRelativePath": "../reference/vectors/golden_vectors.json",
+  "sha256": "9f11d585655981d761868d22f9572651daa9ccaa3aeb691ddba752886f969819",
+  "bytes": 100985,
+  "generatedBy": "wasm-poc/scripts/copy-vectors.mjs"
+}

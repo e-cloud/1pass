@@ -1,0 +1,517 @@
+{
+  "schema": "onepass-modern-stage1/poc-browser/v1",
+  "generatedAt": "2026-12-13T07:33:15.505Z",
+  "browser": {
+    "name": "chrome",
+    "executablePath": "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    "version": "Chrome/159.0.8154.58"
+  },
+  "server": {
+    "url": "http://127.0.0.1:57746/",
+    "dist": "E:\\github\\group-e-cloud\\1pass\\onepass-modern-stage1\\wasm-poc\\dist"
+  },
+  "vectors": {
+    "manifestSha256": "9f11d585655981d761868d22f9572651daa9ccaa3aeb691ddba752886f969819",
+    "manifestOk": true,
+    "source": "E:\\github\\group-e-cloud\\1pass\\onepass-modern-stage1\\reference\\vectors\\golden_vectors.json",
+    "byBackend": {
+      "argon2id-lib": {
+        "vectors": 25,
+        "failed": 0,
+        "rows": [
+          {
+            "vectorId": "GV-001",
+            "ms": 191.89,
+            "password": "YFyzkdYua9m$Z6_p",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-002",
+            "ms": 173.8,
+            "password": "tT8H2whsBErlxMu",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-003",
+            "ms": 172.01,
+            "password": "l*H!%R^HHge#x1i1",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-004",
+            "ms": 166.08,
+            "password": "-!8pW@m0^0oi7!Xa",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-005",
+            "ms": 162.89,
+            "password": "VsuHAUG&Mn-*4ub$",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-006",
+            "ms": 195.33,
+            "password": "L*gOFIkBmtb1tgTi",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-007",
+            "ms": 199.34,
+            "password": "7",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-008",
+            "ms": 197.64,
+            "password": "LEM,;gQtD\"l>2La++%x{GEFwc5(=sxbQPfP'2LwO*<5.bz*$~Pb.RB#+YQ$@:L`MXD@PgZ7zz(Y6.ju2-Ccl;Y>0;NLD'Qc\"gE[]2i'0dt,Auqh6?)e,,m]p</1c7\\\\f",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-009",
+            "ms": 168.04,
+            "password": "z8^C",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-010",
+            "ms": 168.44,
+            "password": "W5qL1ABI",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-011",
+            "ms": 169.57,
+            "password": "a7Ds0a",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-012",
+            "ms": 172.33,
+            "password": "zGCMF*6DuehsRy!4idED",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-013",
+            "ms": 171.78,
+            "password": "q__zxP1kmegS5OAX",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-014",
+            "ms": 171.13,
+            "password": "q__zxP1kmegS5OAX",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-015",
+            "ms": 187.31,
+            "password": "$8p5PyCgBN36oZfu",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-016",
+            "ms": 197.69,
+            "password": "2xn0mPq&0tvK80ym",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-017",
+            "ms": 210.02,
+            "password": "Lae6&eQqKmoN_gKO",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-018",
+            "ms": 397.33,
+            "password": "VNh7_3Hh^cK7#E$j",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-019",
+            "ms": 586.38,
+            "password": "$v@eZtckNIT6cqjQ",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-020",
+            "ms": 1.36,
+            "password": "Qoe70kvS@#IDWunu",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-021",
+            "ms": 174.91,
+            "password": "&c7scUB-RS-08CqM",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-022",
+            "ms": 174.1,
+            "password": "ffyF!ZM^^yj9EXZu",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-023",
+            "ms": 166.42,
+            "password": "ix4dH9#xenpY",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-024",
+            "ms": 178.55,
+            "password": "^qtxTkACsqG7",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-025",
+            "ms": 172.09,
+            "password": "2YjPJl!Na71fJRf_",
+            "status": "PASS",
+            "mismatches": []
+          }
+        ]
+      },
+      "hash-wasm": {
+        "vectors": 25,
+        "failed": 0,
+        "rows": [
+          {
+            "vectorId": "GV-001",
+            "ms": 189.91,
+            "password": "YFyzkdYua9m$Z6_p",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-002",
+            "ms": 182.56,
+            "password": "tT8H2whsBErlxMu",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-003",
+            "ms": 187.04,
+            "password": "l*H!%R^HHge#x1i1",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-004",
+            "ms": 182.97,
+            "password": "-!8pW@m0^0oi7!Xa",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-005",
+            "ms": 237.39,
+            "password": "VsuHAUG&Mn-*4ub$",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-006",
+            "ms": 266.2,
+            "password": "L*gOFIkBmtb1tgTi",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-007",
+            "ms": 213.56,
+            "password": "7",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-008",
+            "ms": 223.94,
+            "password": "LEM,;gQtD\"l>2La++%x{GEFwc5(=sxbQPfP'2LwO*<5.bz*$~Pb.RB#+YQ$@:L`MXD@PgZ7zz(Y6.ju2-Ccl;Y>0;NLD'Qc\"gE[]2i'0dt,Auqh6?)e,,m]p</1c7\\\\f",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-009",
+            "ms": 204.36,
+            "password": "z8^C",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-010",
+            "ms": 196.08,
+            "password": "W5qL1ABI",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-011",
+            "ms": 211.54,
+            "password": "a7Ds0a",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-012",
+            "ms": 209.1,
+            "password": "zGCMF*6DuehsRy!4idED",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-013",
+            "ms": 213.88,
+            "password": "q__zxP1kmegS5OAX",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-014",
+            "ms": 207.58,
+            "password": "q__zxP1kmegS5OAX",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-015",
+            "ms": 190.64,
+            "password": "$8p5PyCgBN36oZfu",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-016",
+            "ms": 196.16,
+            "password": "2xn0mPq&0tvK80ym",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-017",
+            "ms": 206.17,
+            "password": "Lae6&eQqKmoN_gKO",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-018",
+            "ms": 453.27,
+            "password": "VNh7_3Hh^cK7#E$j",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-019",
+            "ms": 589.61,
+            "password": "$v@eZtckNIT6cqjQ",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-020",
+            "ms": 1.36,
+            "password": "Qoe70kvS@#IDWunu",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-021",
+            "ms": 192.13,
+            "password": "&c7scUB-RS-08CqM",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-022",
+            "ms": 188.66,
+            "password": "ffyF!ZM^^yj9EXZu",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-023",
+            "ms": 183.4,
+            "password": "ix4dH9#xenpY",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-024",
+            "ms": 185.05,
+            "password": "^qtxTkACsqG7",
+            "status": "PASS",
+            "mismatches": []
+          },
+          {
+            "vectorId": "GV-025",
+            "ms": 220.67,
+            "password": "2YjPJl!Na71fJRf_",
+            "status": "PASS",
+            "mismatches": []
+          }
+        ]
+      }
+    }
+  },
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "coldRuns": 3,
+  "warmRounds": 20,
+  "matrix": [
+    {
+      "id": "A",
+      "m_kib": 65536,
+      "t": 3,
+      "p": 4
+    },
+    {
+      "id": "B",
+      "m_kib": 65536,
+      "t": 3,
+      "p": 1
+    },
+    {
+      "id": "C",
+      "m_kib": 131072,
+      "t": 3,
+      "p": 1
+    },
+    {
+      "id": "D",
+      "m_kib": 262144,
+      "t": 2,
+      "p": 1
+    }
+  ],
+  "ready": {
+    "type": "ready",
+    "moduleLoadMs": 0.015000000596046448
+  },
+  "meta": {
+    "isDedicatedWorker": true,
+    "crossOriginIsolated": true,
+    "hardwareConcurrency": 12,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "simdUsed": true,
+    "argon2idWasmSetupMs": 3.7849999964237213,
+    "moduleLoadMs": 18.804999992251396,
+    "backends": [
+      "argon2id-lib",
+      "hash-wasm"
+    ],
+    "presets": [
+      "digits",
+      "alphanumeric",
+      "common72",
+      "ascii94"
+    ]
+  },
+  "perfSummary": {
+    "warmP50": {
+      "argon2id-lib": {
+        "A": 176.57,
+        "B": 167.05,
+        "C": 360.29,
+        "D": 511.99
+      },
+      "hash-wasm": {
+        "A": 188.47,
+        "B": 191.06,
+        "C": 399.34,
+        "D": 575.75
+      }
+    },
+    "coldFirstPasswordP50": {
+      "argon2id-lib": 190.43,
+      "hash-wasm": 193.23
+    },
+    "coldTotalP50": {
+      "argon2id-lib": 382.94,
+      "hash-wasm": 382.03
+    },
+    "pageMemory": {
+      "supported": true,
+      "bytes": 1404227,
+      "breakdown": [
+        {
+          "bytes": 832067,
+          "types": [
+            "JavaScript"
+          ],
+          "attribution": [
+            {
+              "scope": "DedicatedWorkerGlobalScope",
+              "url": "http://127.0.0.1:57746/assets/worker-B3jtWHRT.js"
+            }
+          ]
+        },
+        {
+          "bytes": 252781,
+          "types": [
+            "JavaScript"
+          ],
+          "attribution": [
+            {
+              "scope": "Window",
+              "url": "http://127.0.0.1:57746/"
+            }
+          ]
+        },
+        {
+          "bytes": 0,
+          "types": [],
+          "attribution": []
+        },
+        {
+          "bytes": 30232,
+          "types": [
+            "DOM"
+          ],
+          "attribution": []
+        },
+        {
+          "bytes": 289147,
+          "types": [
+            "Shared"
+          ],
+          "attribution": []
+        }
+      ]
+    },
+    "bundleTotals": {
+      "bytes": 342578,
+      "gzipBytes": 140978,
+      "wasmBytes": 8083
+    }
+  }
+}

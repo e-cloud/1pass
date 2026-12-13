@@ -1,0 +1,85 @@
+{
+  "schema": "onepass-modern-stage1/argon2id-memory-probe/v1",
+  "generatedAt": "2026-12-12T15:17:09.519Z",
+  "library": "argon2id@1.0.1 (dist/no-simd.wasm, 直接调用 lib/argon2id.js)",
+  "sourceFinding": {
+    "file": "wasm-poc/node_modules/argon2id/lib/argon2id.js",
+    "lines": "208-209 未将 blockMemory.length 累加进 offset；281 行 allocatedMemory.fill(0) 只覆盖 [0, offset)",
+    "offsetBytes": 5128,
+    "note": "WASM 线性内存由 setupWasm 闭包在多次调用间复用；memory.grow 只增不减。"
+  },
+  "findings": {
+    "utilClearedAfterCall": true,
+    "blockRegionResidualAfterFirstCall": true,
+    "blockRegionResidualAfterSecondCall": true,
+    "linearMemoryGrows": true,
+    "linearMemoryDoesNotShrink": true,
+    "offsetUsedForBlockRegion": 5128,
+    "blockRegionBytesAt1MiB": 1048576
+  },
+  "measurements": [
+    {
+      "stage": "baseline 初始线性内存（未调用）",
+      "memorySizeKiB": 1024,
+      "linearMemoryBytes": 68157440,
+      "linearMemoryMiB": 65,
+      "blockRegionWithinBuffer": true,
+      "blockRegionNonZeroBytes": 0,
+      "blockRegionSizeBytes": 1048576,
+      "blockRegionFirst16Hex": "00000000000000000000000000000000",
+      "utilRegionNonZeroBytes": 0
+    },
+    {
+      "stage": "第一次调用(1 MiB)返回后",
+      "memorySizeKiB": 1024,
+      "linearMemoryBytes": 68157440,
+      "linearMemoryMiB": 65,
+      "blockRegionWithinBuffer": true,
+      "blockRegionNonZeroBytes": 1044566,
+      "blockRegionSizeBytes": 1048576,
+      "blockRegionFirst16Hex": "79caa7787c6a5295a16ff8c148b8e6f8",
+      "utilRegionNonZeroBytes": 0,
+      "tagHex": "691c3ed9f40f2b35402a92a89f7393a46365eecfcc6d2cdf6b69872ac9d23ca0",
+      "callMs": 12.26
+    },
+    {
+      "stage": "第二次调用(1 MiB)返回后",
+      "memorySizeKiB": 1024,
+      "linearMemoryBytes": 68157440,
+      "linearMemoryMiB": 65,
+      "blockRegionWithinBuffer": true,
+      "blockRegionNonZeroBytes": 1044566,
+      "blockRegionSizeBytes": 1048576,
+      "blockRegionFirst16Hex": "79caa7787c6a5295a16ff8c148b8e6f8",
+      "utilRegionNonZeroBytes": 0,
+      "tagHex": "691c3ed9f40f2b35402a92a89f7393a46365eecfcc6d2cdf6b69872ac9d23ca0",
+      "callMs": 6.42
+    },
+    {
+      "stage": "第三次调用(128 MiB)返回后",
+      "memorySizeKiB": 131072,
+      "linearMemoryBytes": 134283264,
+      "linearMemoryMiB": 128.06,
+      "blockRegionWithinBuffer": true,
+      "blockRegionNonZeroBytes": 133693672,
+      "blockRegionSizeBytes": 134217728,
+      "blockRegionFirst16Hex": "d668f88fb6dbbf19e521e412b6457fa5",
+      "utilRegionNonZeroBytes": 0,
+      "tagHex": "641d676671b462ca7e909a79f1168a6589e20eda32e216e70e4f5d7890ed3351",
+      "callMs": 587.77
+    },
+    {
+      "stage": "第四次调用(1 MiB)返回后（内存不收缩）",
+      "memorySizeKiB": 1024,
+      "linearMemoryBytes": 134283264,
+      "linearMemoryMiB": 128.06,
+      "blockRegionWithinBuffer": true,
+      "blockRegionNonZeroBytes": 1044566,
+      "blockRegionSizeBytes": 1048576,
+      "blockRegionFirst16Hex": "79caa7787c6a5295a16ff8c148b8e6f8",
+      "utilRegionNonZeroBytes": 0,
+      "tagHex": "691c3ed9f40f2b35402a92a89f7393a46365eecfcc6d2cdf6b69872ac9d23ca0",
+      "callMs": 6.54
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "onepass-modern-stage1-wasm-poc",
+  "private": true,
+  "version": "0.0.1-stage1",
+  "type": "module",
+  "description": "OnePass Modern Stage 1 / V01：Argon2id 候选库最小 PoC（版本锁定，仅测试用途）",
+  "scripts": {
+    "vectors:copy": "node scripts/copy-vectors.mjs",
+    "build": "node scripts/copy-vectors.mjs && vite build",
+    "serve:dist": "node scripts/serve-dist.mjs --dist=dist --port=5199",
+    "check:node": "node scripts/verify-vectors.mjs",
+    "check:browser": "node scripts/poc-check.mjs",
+    "perf:browser": "node scripts/poc-check.mjs --warm-rounds=20 --cold-runs=5",
+    "check:domains": "node scripts/v05-domains.mjs",
+    "check:domains:browser": "node scripts/v05-check.mjs",
+    "check:t04": "node scripts/t04-check.mjs",
+    "check:android-page": "node scripts/android-page-check.mjs",
+    "serve:android": "node scripts/serve-android.mjs"
+  },
+  "dependencies": {
+    "argon2id": "1.0.1",
+    "hash-wasm": "4.13.0",
+    "tldts": "7.6.7"
+  },
+  "devDependencies": {
+    "puppeteer-core": "26.1.0",
+    "vite": "8.4.2"
+  }
+}

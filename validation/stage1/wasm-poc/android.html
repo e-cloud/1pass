@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OnePass Modern · Android 手动验证</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      body { padding: 12px; font-size: 15px; }
+      main { max-width: 720px; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+      button { min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid #888;
+               background: #f4f4f4; font-size: 15px; }
+      button:active { background: #e0e0e0; }
+      button:disabled { opacity: 0.5; }
+      textarea { width: 100%; min-height: 220px; font-family: ui-monospace, Consolas, monospace;
+                 font-size: 12px; box-sizing: border-box; }
+      pre { white-space: pre-wrap; word-break: break-all; max-height: 200px; overflow: auto;
+            background: #fafafa; border: 1px solid #ddd; padding: 8px; }
+      .warn { color: #a00000; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>OnePass Modern · Android Chrome 手动验证</h1>
+      <p class="hint">
+        测试页（不是 PWA）。所有输入都是公开测试向量；页面不联网、不收集、不保存任何数据。
+        通过 HTTPS 打开才能使用 <code>crypto.subtle</code>；首屏会显示当前环境。
+      </p>
+
+      <p id="env" class="hint">环境检测中…</p>
+      <p id="status">等待操作</p>
+      <dl id="meta"></dl>
+
+      <div class="row">
+        <button id="btn-quick">① 复现 25 条向量（SIMD 实况）</button>
+        <button id="btn-perf">② 性能测量 B/A（各 3 轮）</button>
+        <button id="btn-cancel">③ 冷路径 + 取消</button>
+      </div>
+      <div class="row">
+        <button id="btn-copy">复制结果 JSON</button>
+        <button id="btn-clear">清空结果</button>
+      </div>
+
+      <p class="hint">
+        对照 no-SIMD 回退：把地址末尾加上 <code>?nosimd=1</code> 重新打开本页，再点 ①，
+        结果里 <code>simdUsed=false</code> 且向量仍全部通过即为真实回退路径。
+      </p>
+
+      <h2>运行日志</h2>
+      <pre id="out"></pre>
+
+      <h2>结果（复制后回传）</h2>
+      <textarea id="result" readonly></textarea>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/android.js"></script>
+  </body>
+</html>
