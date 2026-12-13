@@ -1,30 +1,22 @@
 <script setup lang="ts">
 /**
- * 生成页（Stage 4.1 T03 重构，保留 Stage 4 已验收的密码生命周期）。
+ * 生成页（Stage 4.1，任务书 T04/T07：单卡片、渐进披露、单一主操作）。
  *
- * 结构：当前配置 → 生成密码 → 安全说明。主流程只放网站、账号、主密码、修订号与生成按钮；
- * 规则编辑、Site ID 手动覆盖、例外元数据等低频能力折叠在“更多设置”里，不占据默认视野。
+ * 自上而下：当前配置短指纹 → 网站地址 → 站点标识 → 主密码 → 折叠密码规则 →
+ * 折叠账号与密码轮换 → 整宽“生成密码” → 结果次级表面 → 例外参数导入/导出 → 版本页脚。
+ * 主流程不展示 KDF/协议/耗时等工程信息；技术信息统一在“设置 → 关于 OnePass”。
  *
  * 安全边界不变：一次性 Worker、迟到消息丢弃、成功/失败/取消后终止；主密码只在本页内存中，
  * 结果默认遮蔽、120 秒自动清除，任何影响输出的参数变化都会让旧结果立即消失。
  */
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
-import {
-  activeProfile,
-  clearGenerated,
-  downloadText,
-  resolveMigration,
-  setNotice,
-  setProfile,
-  setView,
-  state,
-} from "../lib/state";
-import { buildGlobalProfile, fixedKdfLabel, APP_VERSION } from "../lib/profile";
+import { activeProfile, clearGenerated, downloadText, resolveMigration, setNotice, setProfile, state } from "../lib/state";
+import { buildGlobalProfile, APP_VERSION } from "../lib/profile";
 import { derivePassword, cancelDerivations, terminateWorker } from "../lib/argon2";
 import { parseExceptionMetadata } from "../lib/exception.mjs";
 import { b64urlDecodeStrict, PRESETS, OnePassError } from "../crypto/protocol.mjs";
 import { policySummary as describePolicy } from "../lib/policy.mjs";
-import { suggest, describeSuggestion } from "../lib/domain";
+import { suggest, describeSuggestion, CONFIRM_REASON_TEXT } from "../lib/domain";
 import { validateEditor } from "../lib/policy.mjs";
 import PolicyEditor from "./PolicyEditor.vue";
 import Icon from "./Icon.vue";
@@ -37,6 +29,8 @@ const error = ref("");
 const revealed = ref(false);
 const remaining = ref(0);
 const policyOpen = ref(false);
+const accountOpen = ref(false);
+const siteEditOpen = ref(false);
 const copyFeedback = ref("");
 const exceptionText = ref("");
 const exceptionError = ref("");
@@ -45,6 +39,7 @@ const exceptionActive = ref(false);
 const exceptionMeta = ref<ReturnType<typeof parseExceptionMetadata>["metadata"] | null>(null);
 const siteMode = ref<"auto" | "manual">("auto");
 const manualSiteId = ref("");
+const siteConfirmed = ref(false);
 const countdownMs = 120_000;
 
 const form = reactive({
@@ -57,6 +52,10 @@ const form = reactive({
 });
 
 const defaults = computed(() => profile.value?.defaults ?? null);
+const shortFingerprint = computed(() => {
+  const fp = profile.value?.fingerprint ?? "";
+  return fp ? `${fp.slice(0, 4)}…${fp.slice(-4)}` : "未配置";
+});
 
 watch(
   () => profile.value?.id,
@@ -96,9 +95,17 @@ const effective = computed(() => {
 });
 
 const suggestion = computed(() => suggest(form.siteInput));
+const needsSiteConfirm = computed(
+  () =>
+    !exceptionActive.value &&
+    siteMode.value === "auto" &&
+    suggestion.value.ok === true &&
+    suggestion.value.needsConfirmation === true &&
+    !siteConfirmed.value,
+);
 const suggestionText = computed(() => {
-  if (siteMode.value === "manual") return "手动指定 Site ID";
-  if (!form.siteInput.trim()) return "支持 example.com 或 https://login.example.com/path，只取注册域";
+  if (siteMode.value === "manual") return "手动指定站点标识";
+  if (!form.siteInput.trim()) return "";
   return describeSuggestion(suggestion.value);
 });
 
@@ -122,16 +129,21 @@ const policySummary = computed(() => {
   }
   return describePolicy({ length: form.length, charset: form.charset, mask: form.requiredMask });
 });
+const accountSummary = computed(() => {
+  const account = form.accountId.trim();
+  if (!account && form.revision === 0) return "默认";
+  return `${account || "无账号"} · 轮换 ${form.revision}`;
+});
 const canGenerate = computed(() => {
   if (state.store.migration.pending) return false;
   if (!profile.value && !exceptionActive.value) return false;
   if (!effective.value.saltB64) return false;
   if (!effective.value.siteId) return false;
+  if (needsSiteConfirm.value) return false;
   if (policyErrors.value.length > 0) return false;
   return true;
 });
 const masked = computed(() => (state.generated ? "•".repeat(state.generated.password.length) : ""));
-const resultSource = computed(() => (state.generated?.source === "exception" ? "例外元数据" : "全局配置"));
 
 let epoch = 0;
 let countdown: ReturnType<typeof setInterval> | null = null;
@@ -142,6 +154,8 @@ function resetFormToDefaults(): void {
   form.charset = base.charset;
   form.requiredMask = base.requiredMask;
   policyOpen.value = false;
+  accountOpen.value = false;
+  siteEditOpen.value = false;
   exceptionActive.value = false;
   exceptionMeta.value = null;
   exceptionText.value = "";
@@ -207,6 +221,13 @@ watch(
   },
 );
 
+watch(
+  () => [form.siteInput, manualSiteId.value, siteMode.value].join("\u0000"),
+  () => {
+    siteConfirmed.value = false;
+  },
+);
+
 function onMasterInput(): void {
   copyFeedback.value = "";
   invalidateResultOnly();
@@ -241,7 +262,7 @@ async function runDerive(): Promise<void> {
   error.value = "";
   setNotice(null);
   if (!canGenerate.value) {
-    error.value = policyErrors.value[0] ?? "缺少全局配置或 Site ID";
+    error.value = policyErrors.value[0] ?? "缺少全局配置或站点标识";
     return;
   }
   if (!master.value) {
@@ -256,7 +277,7 @@ async function runDerive(): Promise<void> {
   try {
     b64urlDecodeStrict(params.saltB64);
   } catch {
-    error.value = "profileSalt 不是合法的 base64url";
+    error.value = "配置中的 Salt 不是合法的 base64url";
     return;
   }
   const requestEpoch = ++epoch;
@@ -330,6 +351,11 @@ function onRevisionInput(event: Event): void {
   form.revision = Number.isFinite(value) ? Math.min(0x7fffffff, Math.max(0, Math.trunc(value))) : 0;
 }
 
+function onManualSiteInput(event: Event): void {
+  siteMode.value = "manual";
+  manualSiteId.value = (event.target as HTMLInputElement).value;
+}
+
 function resetPolicy(): void {
   const base = defaults.value;
   if (!base) return;
@@ -367,7 +393,7 @@ async function parseAndGenerate(): Promise<void> {
     const parsed = parseExceptionMetadata(exceptionText.value);
     exceptionMeta.value = parsed.metadata;
     exceptionActive.value = true;
-    setNotice(parsed.notes.length > 0 ? parsed.notes.join(" ") : "例外元数据校验通过，将使用其自包含参数生成。");
+    setNotice(parsed.notes.length > 0 ? parsed.notes.join(" ") : "例外参数校验通过，将使用其自包含参数生成。");
     // 先让 effective 的 watcher 完成旧结果失效（换 Salt/Site 时会触发），再启动新派生，
     // 否则刚创建的 Worker 会被“参数已变化”的失效逻辑立即终止。
     await nextTick();
@@ -382,7 +408,7 @@ async function parseAndGenerate(): Promise<void> {
 function exportException(): void {
   const params = effective.value;
   if (!params.saltB64 || !params.siteId) {
-    error.value = "当前没有可导出的有效参数（缺少 Salt 或 Site ID）";
+    error.value = "当前没有可导出的有效参数（缺少 Salt 或站点标识）";
     return;
   }
   const doc = {
@@ -397,7 +423,7 @@ function exportException(): void {
     appVersion: APP_VERSION,
   };
   downloadText(`onepass-exception-${params.siteId.replace(/[^a-z0-9.-]+/gi, "_") || "site"}.json`, JSON.stringify(doc, null, 2));
-  setNotice("已导出例外元数据；请保存在外部（如密码管理器条目附件），丢失后只能凭完整输入重建。");
+  setNotice("已导出例外参数；请保存在外部（如密码管理器条目附件），丢失后只能凭完整输入重建。");
 }
 
 async function chooseMigration(useCandidate: boolean): Promise<void> {
@@ -411,11 +437,11 @@ async function chooseMigration(useCandidate: boolean): Promise<void> {
 
 async function createFirstProfile(): Promise<void> {
   try {
-    const profile = await buildGlobalProfile({
+    const created = await buildGlobalProfile({
       name: "全局配置",
       defaults: { length: 16, charset: PRESETS.common72 as string, requiredMask: 15 },
     });
-    setProfile(profile);
+    setProfile(created);
     setNotice("已创建全局配置（Salt 为本地随机生成并保存）；下一步输入主密码即可生成。");
   } catch (err) {
     error.value = (err as Error).message;
@@ -433,15 +459,15 @@ onBeforeUnmount(() => {
 <template>
   <div class="stack" data-testid="generate-panel">
     <!-- 迁移待确认：必须由用户显式选择，不静默转换 -->
-    <section v-if="state.store.migration.pending" class="card border-warn/30" data-testid="migration-panel">
-      <h2 class="card-title text-warn"><Icon name="alert" />检测到多份可用的旧版配置</h2>
+    <section v-if="state.store.migration.pending" class="card card-main border-warn/30" data-testid="migration-panel">
+      <h2 class="card-title text-warn"><Icon name="alert" :size="17" />检测到多份可用的旧版配置</h2>
       <p class="help">需要你先做一次选择；原始旧数据全部保留，不会被删除或覆盖。</p>
       <ul class="mt-2 flex flex-col gap-1 text-[13px] text-muted">
         <li v-for="note in state.store.migration.notes" :key="note" class="flex gap-1.5"><span>·</span>{{ note }}</li>
       </ul>
       <div class="row mt-4">
         <button type="button" class="btn-primary" data-testid="migration-use-candidate" @click="chooseMigration(true)">
-          用候选旧配置的 Salt 与默认规则
+          用候选旧配置
         </button>
         <button type="button" class="btn-ghost" data-testid="migration-start-empty" @click="chooseMigration(false)">
           从空配置开始
@@ -450,144 +476,235 @@ onBeforeUnmount(() => {
       <p class="help">旧配置原文在“设置 → 历史数据”可逐条下载。</p>
     </section>
 
-    <!-- 没有全局配置：只保留一个主操作，例外恢复降级为次要链接 -->
-    <section v-else-if="!profile && !exceptionActive" class="card" data-testid="no-profile">
-      <span class="grid h-10 w-10 place-items-center rounded-full bg-primary-soft text-primary">
+    <!-- 首次使用：没有全局配置，也不在例外模式 -->
+    <section v-else-if="!profile && !exceptionActive" class="card card-main" data-testid="no-profile">
+      <span class="grid h-11 w-11 place-items-center rounded-full bg-primary-soft text-primary">
         <Icon name="shield" :size="22" />
       </span>
       <h2 class="mt-3 text-[17px] font-semibold">先建立一份全局配置</h2>
       <p class="mt-1 text-[13.5px] leading-relaxed text-muted">
-        全局配置只包含一份随机 Salt 与默认规则，不包含主密码。建好后输入主密码即可生成；
-        网站在每次生成时临时填写，不需要为每个站点建档。
+        全局配置只有一份随机 Salt 与默认规则，不包含主密码。建好后输入主密码即可生成；网站每次临时填写，不需要为每个站点建档。
       </p>
       <div class="row mt-4">
         <button type="button" class="btn-primary" data-testid="create-profile" @click="createFirstProfile">
           <Icon name="plus" :size="17" /> 创建全局配置
         </button>
-        <button type="button" class="btn-quiet" data-testid="exception" @click="openException">
-          已有例外元数据？用它恢复
-        </button>
+        <button type="button" class="btn-quiet" data-testid="exception" @click="openException">已有例外参数？用它恢复</button>
       </div>
     </section>
 
-    <template v-else>
-      <!-- 当前配置 -->
-      <section class="card" data-testid="profile-card">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div class="flex min-w-0 items-center gap-2.5">
-            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
-              <Icon name="shield" :size="18" />
-            </span>
-            <div class="min-w-0">
-              <p class="flex flex-wrap items-center gap-2 text-[14px] font-semibold">
-                {{ profile?.name ?? "例外模式" }}
-                <span v-if="exceptionActive" class="badge badge-warn" data-testid="exception-badge">Salt 覆盖</span>
-              </p>
-              <p class="mt-0.5 text-[12px] text-muted">全局配置 · {{ fixedKdfLabel() }}</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-1">
-            <button type="button" class="btn-quiet" data-testid="copy-fingerprint" @click="copyFingerprint">
-              <Icon name="copy" :size="15" /> 复制指纹
-            </button>
-            <button type="button" class="btn-quiet" data-testid="open-settings" @click="setView('settings')">
-              <Icon name="settings" :size="15" /> 设置
-            </button>
-          </div>
+    <!-- 主卡片：单卡片、渐进披露、单一主操作 -->
+    <section v-else class="card card-main" data-testid="profile-card">
+      <div class="flex items-start justify-between gap-3 border-b border-line pb-3.5">
+        <div class="min-w-0">
+          <p class="text-[12px] text-muted">当前配置</p>
+          <p class="flex flex-wrap items-center gap-2 text-[14px] font-medium">
+            <span class="truncate">{{ profile?.name ?? "例外参数" }}</span>
+            <span v-if="profile" class="mono shrink-0 text-muted" data-testid="profile-short-fingerprint">{{ shortFingerprint }}</span>
+            <span v-if="exceptionActive" class="badge badge-warn" data-testid="exception-badge">例外参数</span>
+          </p>
+          <p class="sr-only" data-testid="profile-status">
+            当前配置：{{ profile?.name ?? "例外参数模式" }} · 指纹 {{ profile?.fingerprint ?? "-" }}
+          </p>
         </div>
-        <dl class="kv mt-3">
-          <div class="kv-row">
-            <dt class="kv-k">配置指纹</dt>
-            <dd class="kv-v mono" data-testid="profile-fingerprint">{{ profile?.fingerprint ?? "-" }}</dd>
-          </div>
-          <div class="kv-row">
-            <dt class="kv-k">KDF</dt>
-            <dd class="kv-v" data-testid="kdf-info">{{ fixedKdfLabel() }}</dd>
-          </div>
-        </dl>
-        <p class="sr-only" data-testid="profile-status">
-          当前配置：{{ profile?.name ?? "（例外模式）" }} · 指纹 {{ profile?.fingerprint ?? "-" }} · {{ fixedKdfLabel() }}
-        </p>
-      </section>
+        <button type="button" class="btn-quiet shrink-0" data-testid="copy-fingerprint" aria-label="复制配置指纹" @click="copyFingerprint">
+          <Icon name="copy" :size="15" /> 复制
+        </button>
+      </div>
 
-      <!-- 生成密码 -->
-      <section class="card">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 class="card-title"><Icon name="key" />生成密码</h2>
-            <p class="mt-1 text-[13px] text-muted">默认 16 位；网站、账号与修订号只影响本次结果，不写回配置。</p>
-          </div>
-          <span class="badge">本地计算</span>
+      <!-- 例外模式 -->
+      <div v-if="exceptionActive" class="mt-4 flex flex-col gap-3.5" data-testid="exception-panel">
+        <div class="notice-warn text-[12.5px]">
+          例外参数是自包含的：Salt、站点标识、账号、轮换编号与密码规则都来自参数本身，不会与全局配置混合。
         </div>
-
-        <!-- 例外模式 -->
-        <div v-if="exceptionActive" class="mt-4 flex flex-col gap-3" data-testid="exception-panel">
-          <div class="notice-warn text-[12.5px]">
-            例外元数据是自包含的：Salt、Site ID、账号、修订号与密码规则都来自元数据本身，不会与全局配置混合。
-          </div>
-          <label class="field">
-            <span class="label"><Icon name="lock" :size="16" /> 主密码</span>
-            <span class="relative block">
-              <input
-                v-model="master"
-                class="input pr-12"
-                :type="masterVisible ? 'text' : 'password'"
-                autocomplete="off"
-                spellcheck="false"
-                data-testid="master-input"
-                @input="onMasterInput"
-              />
-              <button
-                type="button"
-                class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-lg p-2 text-muted transition-colors hover:bg-primary-soft hover:text-primary"
-                :aria-label="masterVisible ? '隐藏主密码' : '显示主密码'"
-                data-testid="master-visibility"
-                @click="masterVisible = !masterVisible"
-              >
-                <Icon :name="masterVisible ? 'eye-off' : 'eye'" :size="17" />
-              </button>
-            </span>
-            <span class="help">只在本页内存中使用；生成结束、取消或离开页面后立即清空，不写入任何存储。</span>
-          </label>
-          <label class="field">
-            <span class="label">例外元数据 JSON</span>
-            <textarea
-              v-model="exceptionText"
-              class="textarea-mono"
-              rows="6"
+        <label class="field">
+          <span class="label">例外参数 JSON</span>
+          <textarea
+            v-model="exceptionText"
+            class="textarea-mono"
+            rows="6"
+            spellcheck="false"
+            placeholder='{"protocol":"onepass-modern-v1","profileSalt":"…","siteId":"…","accountId":"","revision":0,"length":16,"charset":"…","requiredMask":15}'
+            data-testid="exception-json"
+          />
+        </label>
+        <p v-if="exceptionError" class="text-[13px] text-danger" data-testid="exception-error">{{ exceptionError }}</p>
+        <label class="field">
+          <span class="label">主密码</span>
+          <span class="relative block">
+            <input
+              v-model="master"
+              class="input pr-12"
+              :type="masterVisible ? 'text' : 'password'"
+              autocomplete="off"
               spellcheck="false"
-              placeholder='{"protocol":"onepass-modern-v1","profileSalt":"…","siteId":"…","accountId":"","revision":0,"length":16,"charset":"…","requiredMask":15}'
-              data-testid="exception-json"
+              data-testid="master-input"
+              @input="onMasterInput"
             />
-          </label>
-          <p v-if="exceptionError" class="text-[13px] text-danger" data-testid="exception-error">{{ exceptionError }}</p>
-          <div class="row">
-            <button type="button" class="btn-primary" data-testid="exception-generate" @click="parseAndGenerate">
-              校验并生成
+            <button
+              type="button"
+              class="absolute top-1/2 right-1 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-[10px] text-muted transition-colors hover:bg-primary-soft hover:text-primary"
+              :aria-label="masterVisible ? '隐藏主密码' : '显示主密码'"
+              data-testid="master-visibility"
+              @click="masterVisible = !masterVisible"
+            >
+              <Icon :name="masterVisible ? 'eye-off' : 'eye'" :size="18" />
             </button>
-            <button type="button" class="btn-ghost" data-testid="exception-exit" @click="closeException">
-              退出例外模式
+          </span>
+        </label>
+        <div class="row">
+          <button
+            type="button"
+            class="btn-primary h-12 flex-1"
+            :disabled="busy || !exceptionText.trim()"
+            data-testid="exception-generate"
+            @click="parseAndGenerate"
+          >
+            {{ busy ? "生成中…" : "用例外参数生成" }}
+          </button>
+          <button type="button" class="btn-ghost h-12" data-testid="exception-exit" @click="closeException">退出例外模式</button>
+        </div>
+        <p class="help">退出后恢复全局 Salt；例外参数不会写回全局配置。</p>
+      </div>
+
+      <!-- 普通生成表单 -->
+      <form v-else class="mt-4 flex flex-col gap-4" @submit.prevent="runDerive">
+        <label class="field">
+          <span class="label">网站地址</span>
+          <input
+            v-model="form.siteInput"
+            class="input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="example.com 或 https://login.example.com/path"
+            data-testid="site-input"
+          />
+        </label>
+
+        <div class="-mt-2 flex items-center justify-between gap-2">
+          <p class="min-w-0 truncate text-[13px] text-muted" data-testid="site-id-display">
+            站点标识：<span class="mono text-ink">{{ effective.siteId || "—" }}</span>
+          </p>
+          <button
+            v-if="!siteEditOpen"
+            type="button"
+            class="btn-quiet shrink-0"
+            data-testid="site-edit-toggle"
+            @click="siteEditOpen = true"
+          >
+            修改
+          </button>
+          <button
+            v-else
+            type="button"
+            class="btn-quiet shrink-0"
+            data-testid="site-mode-auto"
+            @click="toggleSiteMode('auto'); siteEditOpen = false"
+          >
+            自动识别
+          </button>
+        </div>
+        <p v-if="suggestionText" class="-mt-2 text-[12px] leading-relaxed text-muted">{{ suggestionText }}</p>
+        <div v-if="needsSiteConfirm" class="notice-warn -mt-1" data-testid="site-confirm-note">
+          <p class="text-[12.5px]">
+            {{ CONFIRM_REASON_TEXT[suggestion.reason ?? ""] ?? "该站点标识需要你确认后才能生成。" }}
+          </p>
+          <button type="button" class="btn-ghost btn-sm mt-2" data-testid="site-confirm" @click="siteConfirmed = true">
+            确认使用「{{ effective.siteId }}」
+          </button>
+        </div>
+        <p v-if="siteEditOpen" class="surface p-3">
+          <span class="label">手动站点标识</span>
+          <input
+            :value="manualSiteId"
+            class="input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="例如 github.com"
+            data-testid="site-id-manual"
+            @input="onManualSiteInput"
+          />
+          <span class="help">只在你明确知道站点标识时使用；填错会得到不同的密码。留空并点“自动识别”可恢复。</span>
+        </p>
+
+        <label class="field">
+          <span class="label">主密码</span>
+          <span class="relative block">
+            <input
+              v-model="master"
+              class="input pr-12"
+              :type="masterVisible ? 'text' : 'password'"
+              autocomplete="off"
+              spellcheck="false"
+              data-testid="master-input"
+              @input="onMasterInput"
+              @keydown.enter.prevent="onMasterEnter"
+            />
+            <button
+              type="button"
+              class="absolute top-1/2 right-1 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-[10px] text-muted transition-colors hover:bg-primary-soft hover:text-primary"
+              :aria-label="masterVisible ? '隐藏主密码' : '显示主密码'"
+              data-testid="master-visibility"
+              @click="masterVisible = !masterVisible"
+            >
+              <Icon :name="masterVisible ? 'eye-off' : 'eye'" :size="18" />
             </button>
+          </span>
+          <span class="help">只在本页内存中使用；生成结束、取消或离开后清空，不写入任何存储。</span>
+        </label>
+
+        <!-- 折叠：密码规则 -->
+        <div class="border-t border-line pt-1">
+          <button
+            type="button"
+            class="fold-btn"
+            :aria-expanded="policyOpen"
+            aria-controls="rules-panel"
+            data-testid="policy-toggle"
+            @click="policyOpen = !policyOpen"
+          >
+            <span class="fold-title"><Icon name="sliders" :size="17" /> 密码规则</span>
+            <span class="flex min-w-0 items-center gap-2">
+              <span class="fold-summary" data-testid="policy-summary">{{ policySummary }}</span>
+              <Icon name="chevron-down" :size="16" :class="policyOpen ? 'rotate-180' : ''" />
+            </span>
+          </button>
+          <div v-if="policyOpen" id="rules-panel" class="mt-2 flex flex-col gap-3 pb-1">
+            <PolicyEditor
+              :model-value="policyValue"
+              :defaults="defaults ?? undefined"
+              compact
+              @update:model-value="applyPolicyValue"
+              @reset="resetPolicy"
+            />
+            <p class="help">仅影响本次生成，不写回全局配置。</p>
           </div>
+          <ul v-if="policyErrors.length > 0" hidden data-testid="policy-errors-main">
+            <li v-for="item in policyErrors" :key="item">{{ item }}</li>
+          </ul>
         </div>
 
-        <form v-else class="mt-4 flex flex-col gap-4" @submit.prevent="runDerive">
-          <div class="grid-2">
+        <!-- 折叠：账号与密码轮换 -->
+        <div class="border-t border-line pt-1">
+          <button
+            type="button"
+            class="fold-btn"
+            :aria-expanded="accountOpen"
+            aria-controls="account-panel"
+            data-testid="account-toggle"
+            @click="accountOpen = !accountOpen"
+          >
+            <span class="fold-title"><Icon name="user" :size="17" /> 账号与密码轮换</span>
+            <span class="flex min-w-0 items-center gap-2">
+              <span class="fold-summary">{{ accountSummary }}</span>
+              <Icon name="chevron-down" :size="16" :class="accountOpen ? 'rotate-180' : ''" />
+            </span>
+          </button>
+          <div v-if="accountOpen" id="account-panel" class="mt-2 flex flex-col gap-3 pb-1">
             <label class="field">
-              <span class="label"><Icon name="globe" :size="16" /> 网站地址</span>
-              <input
-                v-model="form.siteInput"
-                class="input"
-                type="text"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="example.com 或 https://login.example.com/path"
-                data-testid="site-input"
-              />
-              <span class="help" data-testid="site-suggestion">{{ suggestionText }}</span>
-            </label>
-            <label class="field">
-              <span class="label"><Icon name="user" :size="16" /> 账号（可选）</span>
+              <span class="label">账号（可选）</span>
               <input
                 v-model="form.accountId"
                 class="input"
@@ -599,203 +716,109 @@ onBeforeUnmount(() => {
               />
               <span class="help">不同账号得到不同密码，不需要新建配置。</span>
             </label>
-          </div>
-
-          <p class="help -mt-1" data-testid="site-id-display">
-            实际参与计算：<code class="mono text-ink">{{ effective.siteId || "（空）" }}</code>
-          </p>
-
-          <label class="field">
-            <span class="label"><Icon name="lock" :size="16" /> 主密码</span>
-            <span class="relative block">
-              <input
-                v-model="master"
-                class="input pr-12"
-                :type="masterVisible ? 'text' : 'password'"
-                autocomplete="off"
-                spellcheck="false"
-                data-testid="master-input"
-                @input="onMasterInput"
-                @keydown.enter.prevent="onMasterEnter"
-              />
-              <button
-                type="button"
-                class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-lg p-2 text-muted transition-colors hover:bg-primary-soft hover:text-primary"
-                :aria-label="masterVisible ? '隐藏主密码' : '显示主密码'"
-                data-testid="master-visibility"
-                @click="masterVisible = !masterVisible"
-              >
-                <Icon :name="masterVisible ? 'eye-off' : 'eye'" :size="17" />
-              </button>
-            </span>
-            <span class="help">只在本页内存中使用；生成结束、取消或离开页面后立即清空，不写入任何存储。</span>
-          </label>
-
-          <div class="flex flex-wrap items-end justify-between gap-3">
             <div class="field">
-              <span class="label">密码修订号（Revision）</span>
-              <span class="inline-flex h-11 items-center rounded-control border border-line bg-card">
+              <span class="label">密码轮换编号</span>
+              <div class="flex items-center gap-2">
                 <button
                   type="button"
-                  class="grid h-10 w-10 place-items-center text-muted transition-colors hover:text-primary"
-                  aria-label="修订号减一"
+                  class="btn-ghost h-11 w-11 px-0 text-[17px]"
+                  aria-label="轮换编号减一"
                   data-testid="revision-dec"
                   @click="adjustRevision(-1)"
                 >
-                  <Icon name="minus" :size="16" />
+                  −
                 </button>
                 <input
                   :value="form.revision"
-                  class="h-10 w-20 border-x border-line bg-transparent text-center font-mono text-[14px] tabular-nums focus:outline-none"
+                  class="input h-11 w-24 text-center font-mono"
                   type="number"
                   min="0"
                   max="2147483647"
                   step="1"
                   inputmode="numeric"
+                  aria-label="密码轮换编号"
                   data-testid="revision-input"
                   @input="onRevisionInput"
                 />
                 <button
                   type="button"
-                  class="grid h-10 w-10 place-items-center text-muted transition-colors hover:text-primary"
-                  aria-label="修订号加一"
+                  class="btn-ghost h-11 w-11 px-0 text-[17px]"
+                  aria-label="轮换编号加一"
                   data-testid="revision-inc"
                   @click="adjustRevision(1)"
                 >
-                  <Icon name="plus" :size="16" />
+                  +
                 </button>
-              </span>
-              <span class="help">用于轮换：改一个编号得到另一组密码，改回即可复现。</span>
-            </div>
-            <div class="flex items-center gap-1.5 text-[12.5px] text-muted">
-              <Icon name="info" :size="15" />
-              <span data-testid="policy-summary">{{ policySummary }}</span>
+              </div>
+              <span class="help">轮换编号只参与派生，不代表网站密码已经修改；改回编号即可复现。</span>
             </div>
           </div>
+        </div>
 
-          <!-- 高级能力折叠：不占据主流程，但保留完整能力与测试入口 -->
-          <div class="rounded-[14px] border border-line bg-[#f8fbfa]">
+        <!-- 单一主操作 -->
+        <div class="mt-1 flex flex-col gap-2">
+          <button type="submit" class="btn-primary btn-block" :disabled="busy || !canGenerate" data-testid="generate-button">
+            {{ busy ? "生成中…" : "生成密码" }}
+          </button>
+          <button v-if="busy" type="button" class="btn-ghost h-11" data-testid="cancel-button" @click="cancel">取消</button>
+          <p v-if="!canGenerate" class="text-[12.5px] text-muted">
+            <template v-if="policyErrors.length > 0">{{ policyErrors[0] }}</template>
+            <template v-else-if="!effective.siteId">先填写网站地址</template>
+            <template v-else>当前不可生成</template>
+          </p>
+          <p v-if="error" class="text-[13px] text-danger" data-testid="generate-error">{{ error }}</p>
+        </div>
+      </form>
+
+      <!-- 结果：独立浅色次级表面 -->
+      <div v-if="state.generated" class="surface mt-4 p-4" data-testid="result-panel">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[12.5px] font-medium text-muted">
+            生成结果
+            <span v-if="state.generated.source === 'exception'" class="badge badge-warn">例外参数</span>
+          </span>
+          <div class="flex items-center gap-1">
             <button
               type="button"
-              class="flex w-full items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5 text-left text-[13px] font-medium text-muted transition-colors hover:text-primary"
-              :aria-expanded="policyOpen"
-              data-testid="policy-toggle"
-              @click="policyOpen = !policyOpen"
+              class="btn-ghost btn-sm"
+              aria-label="显示或隐藏密码"
+              data-testid="toggle-visibility"
+              @click="revealed = !revealed"
             >
-              <span class="inline-flex items-center gap-1.5"><Icon name="settings" :size="15" /> 更多设置</span>
-              <Icon :name="policyOpen ? 'chevron-down' : 'chevron-right'" :size="16" />
+              <Icon :name="revealed ? 'eye-off' : 'eye'" :size="15" /> {{ revealed ? "隐藏" : "显示" }}
             </button>
-            <div v-if="policyOpen" class="flex flex-col gap-4 border-t border-line px-3.5 py-4">
-              <p class="help -mt-1">这里的规则只对本次生效；默认规则请在“设置 → 默认规则”里修改。</p>
-              <PolicyEditor
-                :model-value="policyValue"
-                :defaults="defaults ?? undefined"
-                compact
-                @update:model-value="applyPolicyValue"
-                @reset="resetPolicy"
-              />
-              <div class="field">
-                <span class="label">Site ID 识别方式</span>
-                <div class="flex flex-wrap gap-4 text-[13px]">
-                  <label class="inline-flex items-center gap-1.5">
-                    <input
-                      type="radio"
-                      :checked="siteMode === 'auto'"
-                      data-testid="site-mode-auto"
-                      @change="toggleSiteMode('auto')"
-                    />
-                    自动识别（注册域）
-                  </label>
-                  <label class="inline-flex items-center gap-1.5">
-                    <input
-                      type="radio"
-                      :checked="siteMode === 'manual'"
-                      data-testid="site-mode-manual"
-                      @change="toggleSiteMode('manual')"
-                    />
-                    手动指定
-                  </label>
-                </div>
-                <input
-                  v-if="siteMode === 'manual'"
-                  v-model="manualSiteId"
-                  class="input mt-2"
-                  type="text"
-                  autocomplete="off"
-                  spellcheck="false"
-                  placeholder="手动输入参与计算的 Site ID"
-                  data-testid="site-id-manual"
-                />
-              </div>
-            </div>
-          </div>
-
-          <!-- 例外元数据是恢复手段而不是主流程：保持可见但降级为轻量文字入口 -->
-          <div class="flex flex-wrap gap-x-1 gap-y-1">
-            <button type="button" class="btn-quiet" data-testid="export-exception" @click="exportException">
-              <Icon name="download" :size="14" /> 导出当前参数
+            <button
+              type="button"
+              class="btn-ghost btn-sm"
+              aria-label="复制密码"
+              data-testid="copy-password"
+              @click="copyToClipboard(state.generated.password)"
+            >
+              <Icon name="copy" :size="15" /> 复制
             </button>
-            <button type="button" class="btn-quiet" data-testid="open-exception" @click="openException">
-              <Icon name="upload" :size="14" /> 用例外元数据生成
-            </button>
+            <button type="button" class="btn-quiet" data-testid="clear-result" @click="clearResult">清除</button>
           </div>
-
-          <div class="row">
-            <button type="submit" class="btn-primary h-12 w-full sm:w-auto sm:px-6" :disabled="busy || !canGenerate" data-testid="generate-button">
-              <Icon name="key" :size="17" />
-              {{ busy ? "生成中…" : "生成密码" }}
-            </button>
-            <button v-if="busy" type="button" class="btn-ghost h-12" data-testid="cancel-button" @click="cancel">取消</button>
-            <span v-if="!canGenerate" class="text-[12.5px] text-muted">
-              <template v-if="policyErrors.length > 0">{{ policyErrors[0] }}</template>
-              <template v-else-if="!effective.siteId">先填写网站地址</template>
-              <template v-else>当前不可生成</template>
-            </span>
-          </div>
-          <ul v-if="policyErrors.length > 0" class="errors" data-testid="policy-errors-main" hidden>
-            <li v-for="item in policyErrors" :key="item">{{ item }}</li>
-          </ul>
-
-          <p v-if="error" class="text-[13px] text-danger" data-testid="generate-error">{{ error }}</p>
-          <p v-if="copyFeedback" class="text-[13px] text-ok" data-testid="copy-feedback">{{ copyFeedback }}</p>
-        </form>
-
-        <div v-if="state.generated" class="card-soft mt-4" data-testid="result-panel">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <code
-              class="pw-value"
-              data-testid="generated-password"
-              :data-password="state.generated.password"
-              :data-source="state.generated.source"
-            >{{ revealed ? state.generated.password : masked }}</code>
-            <div class="flex items-center gap-1">
-              <button type="button" class="btn-ghost btn-sm" data-testid="toggle-visibility" @click="revealed = !revealed">
-                <Icon :name="revealed ? 'eye-off' : 'eye'" :size="15" /> {{ revealed ? "隐藏" : "显示" }}
-              </button>
-              <button type="button" class="btn-ghost btn-sm" data-testid="copy-password" @click="copyToClipboard(state.generated.password)">
-                <Icon name="copy" :size="15" /> 复制
-              </button>
-              <button type="button" class="btn-quiet" data-testid="clear-result" @click="clearResult">清除</button>
-            </div>
-          </div>
-          <p class="help mt-2">
-            来源 {{ resultSource }} · Site ID <code class="mono">{{ state.generated.siteId }}</code> · 账号
-            <code class="mono">{{ state.generated.accountId || "（空）" }}</code> · revision {{ state.generated.revision }} ·
-            {{ state.generated.elapsedMs.toFixed(0) }} ms · {{ remaining }}s 后自动清除
-          </p>
         </div>
-      </section>
-    </template>
+        <code
+          class="pw-value mt-2.5 block text-center"
+          data-testid="generated-password"
+          :data-password="state.generated.password"
+          :data-source="state.generated.source"
+          >{{ revealed ? state.generated.password : masked }}</code
+        >
+        <p class="mt-2.5 text-center text-[12px] text-muted">结果不会写入本机存储，120 秒后自动清除。</p>
+        <p v-if="copyFeedback" class="mt-1.5 text-center text-[12.5px] text-ok" data-testid="copy-feedback">{{ copyFeedback }}</p>
+      </div>
 
-    <!-- 安全说明：常态可见，不放进折叠区 -->
-    <section class="card-soft" data-testid="security-notes-generate">
-      <h3 class="flex items-center gap-1.5 text-[13px] font-semibold text-ink"><Icon name="shield" :size="15" /> 安全说明</h3>
-      <ul class="mt-2 flex flex-col gap-1.5 text-[12.5px] leading-relaxed text-muted">
-        <li>主密码只在生成期间存在于本页内存，生成结束、取消或离开即清空；不写入 localStorage、sessionStorage 或 IndexedDB。</li>
-        <li>生成结果不落盘，刷新即丢失；OnePass 不保存任何可用于校验主密码的信息。</li>
-        <li>密码本地计算，不上传、不需要账号；同一份配置、网站、账号与修订号总是得到同一个密码。</li>
-        <li>当前只提供一种固定 KDF，不提供算法或参数选择。</li>
-      </ul>
+      <!-- 例外参数入口：保持在主界面底部，轻量文字操作 -->
+      <div v-if="!exceptionActive" class="mt-4 flex items-center justify-between border-t border-line pt-3">
+        <button type="button" class="link-quiet" data-testid="open-exception" @click="openException">
+          <Icon name="upload" :size="15" /> 导入例外参数
+        </button>
+        <button type="button" class="link-quiet" data-testid="export-exception" @click="exportException">
+          <Icon name="download" :size="15" /> 导出例外参数
+        </button>
+      </div>
     </section>
   </div>
 </template>

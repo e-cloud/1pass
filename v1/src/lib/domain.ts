@@ -25,14 +25,14 @@ export function suggest(rawInput: string): DomainSuggestion {
 }
 
 export const CONFIRM_REASON_TEXT: Record<string, string> = {
-  "ip-address": "这是 IP 地址：不会自动合并为站点，请确认是否用完整地址作为 Site ID。",
-  "unknown-or-private-suffix": "无法识别公共后缀（可能是内网域名或新后缀）：不会自动合并为 eTLD+1，请确认。",
+  "ip-address": "这是 IP 地址：不会自动合并，请确认是否用完整地址作为站点标识。",
+  "unknown-or-private-suffix": "无法识别公共后缀（可能是内网域名或新后缀）：不会自动合并，请确认站点标识。",
 };
 
 export function describeSuggestion(suggestion: DomainSuggestion): string {
   if (!suggestion.ok) return `无法识别：${suggestion.reason ?? "未知原因"}`;
-  if (suggestion.kind === "etld1") return `自动合并为 eTLD+1：${suggestion.siteId}`;
-  if (suggestion.kind === "localhost") return "localhost 直接作为 Site ID";
+  if (suggestion.kind === "etld1") return "";
+  if (suggestion.kind === "localhost") return "localhost 直接作为站点标识";
   if (suggestion.kind === "ipv4" || suggestion.kind === "ipv6") return "IP 地址：需要确认";
   return `回退为完整主机名：${suggestion.siteId}`;
 }

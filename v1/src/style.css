@@ -1,34 +1,48 @@
 @import "tailwindcss";
 
 /*
- * Stage 4.1 设计系统（Tailwind v4）。
+ * Stage 4.1 设计系统（Tailwind v4，A + T1 + I2 方向）。
  *
- * 只保留一份浅色主题：淡青灰页面底、白色卡片、深青绿主操作。自定义 CSS 只承载
- * 设计 token 与少量语义类（卡片/按钮/表单/提示），其余布局全部用 Tailwind 工具类。
- * 不引入主题切换、侧边栏或营销页结构。
+ * 页面：非常浅的青蓝渐变（#EAF7F6 → #E7EEFB），白色主卡片，深蓝主色与青色强调，
+ * 继承 v0 的青蓝识别但不使用深色主题。自定义 CSS 只保留设计 token 与少量语义类，
+ * 布局全部由 Tailwind 工具类承担；不引入主题切换、UI 组件库或远程资源。
  */
 @theme {
   --font-sans: "SF Pro Text", -apple-system, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --font-mono: "SFMono-Regular", ui-monospace, "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
 
-  --color-page: #edf4f1;
+  /* 页面与表面 */
+  --color-page-start: #eaf7f6;
+  --color-page-end: #e7eefb;
   --color-card: #ffffff;
-  --color-ink: #152229;
-  --color-muted: #5f6f79;
-  --color-line: #dce6e3;
-  --color-line-strong: #c7d8d3;
-  --color-primary: #0d6b62;
-  --color-primary-strong: #0a544e;
-  --color-primary-soft: #e2f0ed;
-  --color-ok: #0b6b4f;
-  --color-ok-soft: #e5f3ed;
-  --color-warn: #8a5307;
-  --color-warn-soft: #fbf0dc;
-  --color-danger: #b3261e;
-  --color-danger-soft: #fbeceb;
+  --color-surface: #f4f7fa;
 
-  --radius-card: 20px;
-  --radius-control: 12px;
+  /* 品牌与强调 */
+  --color-brand: #336799;
+  --color-brand-strong: #285985;
+  --color-accent: #0f766e;
+  /* 旧类名别名：保留既有组件里的 primary 工具类（等价于 brand） */
+  --color-primary: #336799;
+  --color-primary-strong: #285985;
+  --color-primary-soft: #eaf1f8;
+  --color-page: #edf4fa;
+
+  /* 文字与分隔 */
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-line: #d8e2ec;
+  --color-line-strong: #b9c9da;
+
+  /* 状态 */
+  --color-ok: #166534;
+  --color-ok-soft: #e8f5ec;
+  --color-warn: #92400e;
+  --color-warn-soft: #fdf1e3;
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fdecec;
+
+  --radius-card: 18px;
+  --radius-control: 11px;
 }
 
 @layer base {
@@ -37,8 +51,8 @@
   }
 
   body {
-    @apply m-0 min-h-dvh bg-page font-sans text-[15px] leading-[1.7] text-ink antialiased;
-    background-image: linear-gradient(180deg, #f5faf8 0%, #ebf3f0 55%, #e6efec 100%);
+    @apply m-0 min-h-dvh bg-[#edf4fa] font-sans text-[15.5px] leading-[1.7] text-ink antialiased;
+    background-image: linear-gradient(135deg, var(--color-page-start) 0%, #f0f6fb 48%, var(--color-page-end) 100%);
     background-attachment: fixed;
   }
 
@@ -69,37 +83,45 @@
   }
 
   :focus-visible {
-    outline: 2px solid color-mix(in oklab, var(--color-primary) 55%, white);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
+    border-radius: 6px;
   }
 }
 
 @layer components {
   .page {
-    @apply mx-auto w-full max-w-[720px] px-4 pt-6 pb-14 sm:px-5 sm:pt-9;
+    @apply mx-auto flex w-full max-w-[600px] flex-col px-4 pt-5 pb-12 sm:px-5 sm:pt-8;
   }
 
   .card {
-    @apply rounded-card border border-line bg-card p-5 sm:p-7;
+    @apply rounded-card border border-line bg-card;
+    padding: 22px;
     box-shadow:
-      0 1px 1px rgb(21 34 41 / 0.03),
-      0 12px 32px -14px rgb(21 34 41 / 0.12);
+      0 1px 2px rgb(15 23 42 / 0.04),
+      0 18px 40px -26px rgb(15 23 42 / 0.18);
   }
 
-  .card-soft {
-    @apply rounded-[16px] border border-line bg-[#f7fbfa] p-4;
+  @media (min-width: 640px) {
+    .card {
+      padding: 28px;
+    }
+  }
+
+  .card-main {
+    @apply mx-auto w-full max-w-[480px];
+  }
+
+  .card-settings {
+    @apply mx-auto w-full max-w-[560px];
   }
 
   .stack {
-    @apply flex flex-col gap-4;
+    @apply flex flex-col gap-3.5;
   }
 
   .card-title {
-    @apply flex items-center gap-2 text-[16px] font-semibold tracking-[0.01em] text-ink;
-  }
-
-  .eyebrow {
-    @apply text-[12px] font-medium tracking-[0.08em] text-muted uppercase;
+    @apply flex items-center gap-2 text-[16.5px] font-semibold tracking-[0.01em] text-ink;
   }
 
   .muted {
@@ -115,7 +137,7 @@
   }
 
   .label {
-    @apply mb-1.5 flex items-center gap-1.5 text-[13px] font-medium text-ink;
+    @apply mb-1.5 flex items-center gap-1.5 text-[13.5px] font-medium text-ink;
   }
 
   .help {
@@ -123,12 +145,12 @@
   }
 
   .input {
-    @apply block h-11 w-full rounded-control border border-line bg-card px-3.5 text-[15px] text-ink transition-colors placeholder:text-[#9aa9b1] hover:border-line-strong focus:border-primary focus:ring-4 focus:ring-primary/10 focus:outline-none;
+    @apply block h-12 w-full rounded-control border border-line bg-card px-3.5 text-[16px] text-ink transition-colors placeholder:text-[#64748b] hover:border-line-strong focus:border-brand focus:ring-4 focus:ring-brand/10 focus:outline-none;
   }
 
   .textarea,
   .textarea-mono {
-    @apply block w-full rounded-control border border-line bg-card px-3.5 py-2.5 text-[14px] leading-relaxed text-ink transition-colors placeholder:text-[#9aa9b1] hover:border-line-strong focus:border-primary focus:ring-4 focus:ring-primary/10 focus:outline-none;
+    @apply block w-full rounded-control border border-line bg-card px-3.5 py-2.5 text-[14px] leading-relaxed text-ink transition-colors placeholder:text-[#64748b] hover:border-line-strong focus:border-brand focus:ring-4 focus:ring-brand/10 focus:outline-none;
   }
 
   .textarea-mono {
@@ -138,44 +160,56 @@
   .btn,
   .btn-primary,
   .btn-ghost,
+  .btn-danger,
+  .btn-quiet,
+  .btn-sm {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap transition duration-150 select-none disabled:pointer-events-none disabled:opacity-45;
+  }
+
+  .btn-primary,
+  .btn-ghost,
   .btn-danger {
-    @apply inline-flex h-11 items-center justify-center gap-2 rounded-control px-4 text-[14.5px] font-medium whitespace-nowrap transition duration-150 select-none active:translate-y-px disabled:pointer-events-none disabled:opacity-40;
+    @apply h-11 rounded-control px-4 text-[15px] font-medium active:translate-y-px;
   }
 
   .btn-primary {
-    @apply bg-primary text-white hover:bg-primary-strong;
+    @apply bg-brand text-white hover:bg-brand-strong;
   }
 
   .btn-ghost {
-    @apply border border-line bg-card text-ink hover:border-line-strong hover:bg-[#f6faf9];
-  }
-
-  .btn-quiet {
-    @apply inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] text-muted transition-colors hover:bg-primary-soft hover:text-primary;
+    @apply border border-line bg-card text-ink hover:border-line-strong hover:bg-surface;
   }
 
   .btn-danger {
-    @apply bg-danger text-white hover:bg-[#931f18];
+    @apply bg-danger text-white hover:bg-[#991616];
+  }
+
+  .btn-quiet {
+    @apply h-10 rounded-[10px] px-2 text-[13.5px] text-muted hover:bg-[#eaf1f8] hover:text-brand;
   }
 
   .btn-sm {
-    @apply h-8 px-3 text-[13px];
+    @apply h-9 rounded-[10px] px-3 text-[13px];
+  }
+
+  .btn-block {
+    @apply h-12 w-full rounded-[12px] text-[16px] font-semibold;
   }
 
   .chip {
-    @apply inline-flex h-8 items-center gap-1 rounded-full border border-line bg-card px-3 text-[13px] text-ink transition-colors hover:border-line-strong;
+    @apply inline-flex h-9 items-center gap-1 rounded-full border border-line bg-card px-3.5 text-[13px] text-ink transition-colors hover:border-line-strong;
   }
 
   .chip-active {
-    @apply border-primary/45 bg-primary-soft text-primary;
+    @apply border-brand/40 bg-[#eaf1f8] text-brand;
   }
 
   .badge {
     @apply inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-0.5 text-[11.5px] font-medium text-muted;
   }
 
-  .badge-ok {
-    @apply border-ok/25 bg-ok-soft text-ok;
+  .badge-accent {
+    @apply border-accent/25 bg-[#e6f4f2] text-accent;
   }
 
   .badge-warn {
@@ -214,10 +248,6 @@
     @apply flex flex-col;
   }
 
-  .grid-2 {
-    @apply grid gap-3 sm:grid-cols-2;
-  }
-
   .divider {
     @apply h-px w-full bg-line;
   }
@@ -238,20 +268,17 @@
     @apply min-w-0 text-right text-[13px] break-all text-ink;
   }
 
-  .tabbar {
-    @apply grid grid-cols-2 gap-1 rounded-[14px] border border-line bg-card p-1;
+  /* 渐进披露：折叠行的按钮/摘要统一为 44px 以上点击区 */
+  .fold-btn {
+    @apply flex min-h-11 w-full items-center justify-between gap-3 rounded-[10px] px-1 py-2 text-left transition-colors hover:bg-surface;
   }
 
-  .tab {
-    @apply inline-flex h-10 items-center justify-center gap-2 rounded-[11px] text-[14px] font-medium text-muted transition-colors;
+  .fold-title {
+    @apply flex items-center gap-2 text-[14px] font-medium text-ink;
   }
 
-  .tab-active {
-    @apply bg-primary-soft text-primary;
-  }
-
-  .link {
-    @apply text-primary underline-offset-2 hover:underline;
+  .fold-summary {
+    @apply truncate text-right text-[12.5px] text-muted;
   }
 
   .list-row {
@@ -259,7 +286,7 @@
   }
 
   .pw-value {
-    @apply font-mono text-[20px] leading-tight tracking-[0.02em] break-all text-ink sm:text-[22px];
+    @apply font-mono text-[19px] leading-tight tracking-[0.02em] break-all text-ink;
   }
 
   .row {
@@ -268,5 +295,22 @@
 
   .row-between {
     @apply flex flex-wrap items-center justify-between gap-2.5;
+  }
+
+  .link {
+    @apply text-brand underline-offset-2 hover:underline;
+  }
+
+  .link-quiet {
+    @apply inline-flex h-11 items-center gap-1 rounded-[10px] px-2 text-[13.5px] text-muted hover:bg-[#eaf1f8] hover:text-brand;
+  }
+
+  .surface {
+    @apply rounded-[14px] border border-line bg-surface;
+  }
+
+  /* 折叠面板与键盘焦点 */
+  details > summary {
+    @apply rounded-[10px];
   }
 }

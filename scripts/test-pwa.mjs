@@ -32,8 +32,8 @@ function argValue(name, fallback) {
 }
 
 const DIST = path.resolve(ROOT, argValue("--dist", "dist"));
-const REPORT = path.resolve(ROOT, argValue("--report", "reports/Stage4_验证/_raw/e2e_v1.json"));
-const SHOTS = path.resolve(ROOT, argValue("--shots", "reports/Stage4_验证/screens"));
+const REPORT = path.resolve(ROOT, argValue("--report", "reports/Stage4.1_验证/_raw/e2e_v1.json"));
+const SHOTS = path.resolve(ROOT, argValue("--shots", "reports/Stage4.1_验证/screens"));
 const PORT = Number(argValue("--port", "48111"));
 
 const GOLDEN_SALT_B64 = "AAECAwQFBgcICQoLDA0ODw";
@@ -186,10 +186,35 @@ async function openV1(page, query = "") {
 }
 
 async function switchTab(page, id) {
-  await clickTestId(page, `tab-${id}`);
+  if (id === "settings") {
+    await clickTestId(page, "settings-button");
+  } else {
+    await clickTestId(page, "back-button");
+  }
   await page.waitForSelector(id === "generate" ? '[data-testid="generate-panel"]' : '[data-testid="settings-panel"]', {
     timeout: 8000,
   });
+}
+
+/** 展开“账号与密码轮换”折叠区（重复调用安全）。 */
+async function openAccountFold(page) {
+  const exists = await hasTestId(page, "account-input");
+  if (!exists) {
+    await clickTestId(page, "account-toggle");
+    await page.waitForSelector('[data-testid="account-input"]', { timeout: 5000 });
+  }
+}
+
+/** 收起密码规则与账号折叠区，保证默认生成页截图是“单卡片、渐进披露”状态。 */
+async function closeFolds(page) {
+  const rulesOpen = await page.evaluate(
+    () => document.querySelector('[data-testid="policy-toggle"]')?.getAttribute("aria-expanded") === "true",
+  );
+  if (rulesOpen) await clickTestId(page, "policy-toggle");
+  const accountOpen = await page.evaluate(
+    () => document.querySelector('[data-testid="account-toggle"]')?.getAttribute("aria-expanded") === "true",
+  );
+  if (accountOpen) await clickTestId(page, "account-toggle");
 }
 
 async function generate(page, { site = "example.com", master = GOLDEN_MASTER, wait = true } = {}) {
@@ -359,7 +384,7 @@ try {
   check("U04 回到旧站复现 GV-001", again === GOLDEN_PASSWORD, String(again));
 
   // ---------- U05 同站多账号不建配置 ----------
-  await clickTestId(page, "account-input");
+  await openAccountFold(page);
   await setTestIdValue(page, "account-input", "alice@example.com");
   const accountPw = await generate(page, { site: "example.com" });
   check("U05 不同账号得到不同密码", accountPw !== GOLDEN_PASSWORD && accountPw.length === 16, String(accountPw));
@@ -368,6 +393,7 @@ try {
   check("U05 账号切换不写存储", JSON.stringify(storeAfterAccount) === JSON.stringify(baseline));
 
   // ---------- U06 Revision ----------
+  await openAccountFold(page);
   await clickTestId(page, "revision-inc");
   const rev1 = await generate(page, { site: "example.com" });
   check("U06 Revision+1 得到新密码", rev1 !== GOLDEN_PASSWORD, String(rev1));
@@ -524,6 +550,7 @@ try {
 
   // ---------- 截图（桌面） ----------
   await generate(page);
+  await closeFolds(page);
   await page.screenshot({ path: path.join(SHOTS, "desktop-generate.png"), fullPage: true });
   await switchTab(page, "settings");
   await page.screenshot({ path: path.join(SHOTS, "desktop-settings.png"), fullPage: true });

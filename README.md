@@ -25,10 +25,11 @@ site/                     # 统一入口页源码（版本选择、缓存清理�
 v0/                       # v0（Legacy）冻结基线，0.5.1
 scripts/                  # build.mjs / build-v0.mjs / serve-dist.mjs / test-pwa.mjs / test-root.mjs
 scripts/release/          # package.mjs / archive.mjs / verify-package.mjs（发行包与校验）
-docs/                     # 设计基线、迁移说明（MIGRATION_v0_to_v1.md）、部署结构（DEPLOY_STRUCTURE.md）、Stage 4 总结
+docs/                     # 设计基线、迁移说明（MIGRATION_v0_to_v1.md）、部署结构（DEPLOY_STRUCTURE.md）、Stage 4 / 4.1 总结
 reports/Stage2_验证/_raw/ # E2E 与构建原始证据（JSON/日志）
 reports/Stage3_验证/_raw/ # v0 维护 / 根入口 / v1 收敛 / 生产离线 / 发行包原始证据
 reports/Stage4_验证/      # 产品与 UI 改造的 E2E 原始数据与截图
+reports/Stage4.1_验证/    # 界面重做后的 10 张截图、改造前对照、可访问性原始数据
 release/                  # 本地发行包（site / offline-v1 / offline-v0 / prebuilt-v0 / SHA256SUMS）
 ```
 
@@ -63,8 +64,9 @@ Stage 3 发布准备（v0 维护验收 / 根入口收敛 / v1 收敛 / 生产离
 Stage 4 产品与 UI 改造（功能裁剪 / 普通用户流程 / 字符集与必含统一 / Revision / 旧数据保护）见
 [`docs/Stage4_产品与UI改造总结.md`](docs/Stage4_产品与UI改造总结.md)。
 
-Stage 4.1 界面重做（浅色卡片式单页 / Tailwind v4 / 生成与设置两页签 / 状态与离线复验）见
-[`docs/Stage4.1_UI重做与验证报告.md`](docs/Stage4.1_UI重做与验证报告.md)；
+Stage 4.1 界面重做（浅色单卡片 / Tailwind v4 / 齿轮设置页 / 工程术语清理 / 可访问性与响应式复验）见
+[`docs/Stage4.1_UI优化总结.md`](docs/Stage4.1_UI优化总结.md)；
+改造前后截图与原始检查数据在 `reports/Stage4.1_验证/`。
 Stage 4 改造前的问题清单仍保留在
 [`docs/Stage4_UI现状与外部审阅.md`](docs/Stage4_UI现状与外部审阅.md) 作对照。
 

@@ -97,7 +97,7 @@ function onCharset(event: Event): void {
         <span class="label">长度</span>
         <input
           :value="modelValue.length"
-          class="input h-10 text-center font-mono tabular-nums"
+          class="input h-11 text-center font-mono tabular-nums"
           type="number"
           min="1"
           max="128"
@@ -121,20 +121,20 @@ function onCharset(event: Event): void {
           {{ item.label }}
           <code class="ml-1 text-[12px] text-muted">{{ item.short }}</code>
         </span>
-        <div class="flex items-center gap-1" role="group" :aria-label="`${item.label}状态`">
+        <div class="inline-flex overflow-hidden rounded-full border border-line" role="group" :aria-label="`${item.label}状态`">
           <button
             v-for="state in ['forbidden', 'allowed', 'required']"
             :key="state"
             type="button"
-            class="rounded-full px-3 py-1 text-[12px] transition-colors"
+            class="h-9 px-3 text-[12.5px] transition-colors"
             :class="
               item.state === state
                 ? state === 'required'
-                  ? 'bg-primary text-white'
+                  ? 'bg-brand text-white'
                   : state === 'allowed'
-                    ? 'bg-primary-soft text-primary'
+                    ? 'bg-[#eaf1f8] text-brand'
                     : 'bg-danger-soft text-danger'
-                : 'text-muted hover:bg-[#f4f8f7]'
+                : 'text-muted hover:bg-surface'
             "
             :aria-pressed="item.state === state"
             :data-testid="`class-${item.key}-${state}`"
@@ -146,8 +146,10 @@ function onCharset(event: Event): void {
       </div>
     </div>
 
-    <details class="group rounded-[12px] border border-line bg-[#f8fbfa] px-3 py-2" :open="!compact">
-      <summary class="cursor-pointer text-[13px] font-medium text-muted">精确字符集（顺序敏感，不会自动排序或去重）</summary>
+    <details class="group rounded-[12px] border border-line bg-surface px-3 py-2">
+      <summary class="flex min-h-10 cursor-pointer items-center text-[13px] font-medium text-muted">
+        精确字符集（顺序敏感，不会自动排序或去重）
+      </summary>
       <textarea
         :value="modelValue.charset"
         class="textarea-mono mt-2"
