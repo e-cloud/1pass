@@ -4,6 +4,9 @@ const passOutLenId = 'onepass.passOutLen'
 const charsetId = 'onepass.charset'
 const confirmId = 'onepass.user-confirm'
 
+// V0 自己的 localStorage 键白名单，清缓存只允许删除这些键
+const ownStorageIds = [saltId, itCountId, passOutLenId, charsetId, confirmId]
+
 export function saveSalt(salt) {
   localStorage.setItem(saltId, salt)
 }
@@ -17,7 +20,9 @@ export function confirmPermission() {
 }
 
 export function clearCache() {
-  localStorage.clear()
+  // 仅删除 OnePass V0 自己的键，不能清空整个同源 localStorage
+  // （同源的其他应用/V1 数据必须保留）
+  ownStorageIds.forEach((id) => localStorage.removeItem(id))
 }
 
 export function recoverFromStorage(state) {

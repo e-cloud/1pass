@@ -1,7 +1,10 @@
 importScripts('libs/workbox-sw/build/workbox-sw.js')
 
+// V0 独立缓存命名空间：不得与 V1（onepass-v1-*）或其他应用混用
+const V0_CACHE_PREFIX = 'onepass-v0'
+
 workbox.core.setCacheNameDetails({
-  prefix: '1pass'
+  prefix: V0_CACHE_PREFIX
 })
 
 workbox.precaching.precacheAndRoute([])
@@ -17,7 +20,7 @@ workbox.routing.registerRoute(
   // Use the cache if it's available
   workbox.strategies.cacheFirst({
     // Use a custom cache name
-    cacheName: 'image-cache',
+    cacheName: `${V0_CACHE_PREFIX}-image`,
     plugins: [
       new workbox.expiration.Plugin({
         // Cache only 20 images
@@ -28,6 +31,18 @@ workbox.routing.registerRoute(
     ],
   })
 );
+
+// 迁移清理：只删除有证据属于旧版 OnePass（根路径部署，Workbox prefix '1pass'）
+// 的缓存；`image-cache` 名称存在历史歧义，保留不删。
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(
+      keys
+        .filter((key) => key.indexOf('1pass-precache') === 0 || key.indexOf('1pass-runtime') === 0)
+        .map((key) => caches.delete(key))
+    ))
+  )
+})
 
 // var cacheName = '1pass-pwa-cache';
 
