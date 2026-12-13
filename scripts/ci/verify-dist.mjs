@@ -145,6 +145,15 @@ check("/pwa.html 仅用 noscript meta refresh 兜底",
 
 // 6. 卫生
 check("无 sourcemap 文件", !files.some((f) => f.endsWith(".map")));
+
+// 7. 生产卫生：Stage 4 的 E2E 诊断钩子与测试主密码不得进入生产产物
+const codeFiles = files.filter((f) => TEXT.test(f) || f.endsWith(".js"));
+const v1Code = codeFiles.filter((f) => rel(f).startsWith("v1/"));
+const debugHits = v1Code.filter((f) => readFileSync(f, "utf8").includes("__onepassV1Debug")).map(rel);
+check("生产产物无 E2E 诊断钩子 __onepassV1Debug", debugHits.length === 0, debugHits.slice(0, 3).join(", "));
+const e2eSecretHits = codeFiles.filter((f) => readFileSync(f, "utf8").includes("test-only-master")).map(rel);
+check("生产产物无 E2E 测试主密码", e2eSecretHits.length === 0, e2eSecretHits.slice(0, 3).join(", "));
+
 const totalBytes = files.reduce((acc, f) => acc + statSync(f).size, 0);
 console.log(`\n产物：根 ${rootFiles.length} / v1 ${v1Files.length} / v0 ${v0Files.length}，共 ${files.length} 个文件，${(totalBytes / 1024).toFixed(1)} KiB。`);
 

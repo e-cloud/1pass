@@ -1,18 +1,17 @@
 /**
- * Profile 数据层：schema、校验、存储、指纹、导入导出、缓存清点。
+ * 全局 Profile 数据层（Stage 4 T01）。
  *
- * Stage 3 §三-B/C 的约束（本文件是唯一事实来源）：
- *   - KDF 参数固定为 kdf.mjs 中的候选 B，Profile 不再保存 m/t/p，也没有预设/自定义分支；
- *   - 存储收敛为“单一活动配置”：profiles 数组仍然保留历史数据，但只有 archived=false
- *     的那一条参与生成；其余条目只读保留，可在界面查看但不可切换；
- *   - 编辑活动配置只允许改“不影响派生结果”的展示字段（名称/站点输入），
- *     长度、字符集、掩码、Salt、站点 ID、账号、修订号一律不可原地修改；
- *   - 导入/导出只处理单文档；文档里出现与本实现不同的 kdf 会被明确拒绝。
+ * 模型收敛为：
+ *   - GlobalProfile：只描述“长期密码生成环境”（协议、profileSalt、域名规则、默认密码规则、指纹）；
+ *     不包含 siteId / accountId / revision / 网站 URL / 主密码 / KDF 参数；
+ *   - 网站、账户、修订号与本次密码规则全部属于“临时生成状态”，只活在生成页内存里；
+ *   - 历史数据（Stage 2/3 的 v1/v2 存储）整份原样保留在 legacy 列表，可导出、可恢复，
+ *     不做静默转换；只有一条 kdf 合法时才自动转为全局 Profile，多条时等待用户选择。
  *
  * 安全边界：
- *   - 这里只保存“站点/账号/生成策略/随机 profileSalt”，绝不保存主密码或生成结果；
- *   - 存储结构损坏时不自动覆盖，交由界面提示用户显式处理（T07 验收点）；
- *   - 导入文件同样禁止出现任何疑似秘密字段，且逐条重算 Profile 指纹。
+ *   - 存储里只有公开的派生参数，绝不保存主密码、Master Key 或生成结果；
+ *   - 结构损坏时不覆盖原数据，由界面提示用户导出或重置；
+ *   - 导入文件逐字段白名单校验，kdf 字段出现时必须等于固定值。
  */
 import {
   PRESETS,
@@ -20,18 +19,18 @@ import {
   b64urlDecodeStrict,
   b64urlEncode,
   profileFingerprint,
-  validateCharset,
-  validatePolicy,
   OnePassError,
 } from "../crypto/protocol.mjs";
 import { KDF_FIXED, assertFixedKdf } from "../crypto/kdf.mjs";
+import { validateEditor } from "./policy.mjs";
 
 export const STORE_KEY = "onepass.v1.store";
 export const STORE_SCHEMA = "onepass.v1.store";
-/** v1=多 Profile + 可自定义 KDF；v2=固定 KDF + 单一活动配置（本文件） */
-export const STORE_VERSION = 2;
-export const EXPORT_SCHEMA = "onepass.v1.export";
-/** §6.2 建议上限：原始导入 JSON 不超过 16 KiB。 */
+/** v1=多 Profile + 可自定义 KDF；v2=固定 KDF + 单一活动配置；v3=全局 Profile + 临时生成状态（本文件）。 */
+export const STORE_VERSION = 3;
+export const EXPORT_SCHEMA = "onepass.v1.global";
+/** 旧版单配置导出 schema（只读兼容，用于把旧导出恢复为全局 Profile）。 */
+export const LEGACY_EXPORT_SCHEMA = "onepass.v1.export";
 export const MAX_IMPORT_BYTES = 16 * 1024;
 export const PROTOCOL_ID = "onepass-modern-v1";
 /**
@@ -41,95 +40,64 @@ export const PROTOCOL_ID = "onepass-modern-v1";
 export const FINGERPRINT_PROTOCOL = PROTOCOL_DRAFT_ID;
 export const DOMAIN_RULE_ID = "modern-domain-v1";
 export const APP_VERSION = "1.0.0";
+/** 旧存储备份键前缀：迁移前把整份原始文本留档。 */
+export const BACKUP_KEY_PREFIX = "onepass.v1.store.backup.";
 
-export interface CharsetPreset {
-  id: string;
-  label: string;
-  value: string;
+export interface PolicyDefaults {
+  length: number;
+  charset: string;
+  requiredMask: number;
 }
 
-export const CHARSET_PRESETS: readonly CharsetPreset[] = Object.freeze([
-  { id: "digits", label: "数字（10）", value: PRESETS.digits as string },
-  { id: "alphanumeric", label: "字母 + 数字（62）", value: PRESETS.alphanumeric as string },
-  { id: "common72", label: "常用 72 字符", value: PRESETS.common72 as string },
-  { id: "ascii94", label: "全部可打印 ASCII（94）", value: PRESETS.ascii94 as string },
-  { id: "custom", label: "自定义字符集", value: "" },
-]);
-
-/** 归档原因只用于界面提示，不参与派生。 */
-export const ARCHIVE_REASON = Object.freeze({
-  legacyKdf: "legacy-kdf",
-  migratedInactive: "migrated-inactive",
-  replaced: "replaced",
-});
-
-export type ArchiveReason = (typeof ARCHIVE_REASON)[keyof typeof ARCHIVE_REASON];
-
-export interface AccountRecord {
-  accountId: string;
-}
-
-export interface Profile {
+export interface GlobalProfile {
   id: string;
   name: string;
-  siteInput: string;
-  siteId: string;
-  domainSource: "auto" | "manual";
+  protocol: string;
+  /** profileSalt（16 字节 base64url），协议输入之一。 */
   saltB64: string;
-  accounts: AccountRecord[];
-  revision: number;
-  length: number;
-  charsetId: string;
-  charset: string;
-  mask: number;
+  domainRule: string;
+  defaults: PolicyDefaults;
   fingerprint: string;
   createdAt: string;
   updatedAt: string;
-  /** true = 历史数据，只读保留，不参与生成。 */
-  archived: boolean;
-  /** 空字符串表示当前活动配置；否则为 ARCHIVE_REASON 中的取值。 */
-  archivedReason: string;
 }
 
-export interface Preferences {
-  activeProfileId: string | null;
-  rememberMasterInSession: boolean;
+export interface LegacyEntry {
+  id: string;
+  sourceVersion: number;
+  label: string;
+  /** 旧配置的 kdf 是否等于本版本固定值（false 表示无法直接使用）。 */
+  usable: boolean;
+  reason: string;
+  /** 原始条目，按 JSON 原样保留，供导出/核对；不在界面回显秘密。 */
+  raw: Record<string, unknown>;
 }
 
-export interface StoreV2 {
+export interface MigrationState {
+  /** true = 检测到多条可用旧配置，等待用户显式选择。 */
+  pending: boolean;
+  candidateId: string | null;
+  notes: string[];
+}
+
+export interface StoreV3 {
   schema: typeof STORE_SCHEMA;
   version: typeof STORE_VERSION;
-  profiles: Profile[];
-  preferences: Preferences;
+  profile: GlobalProfile | null;
+  legacy: LegacyEntry[];
+  migration: MigrationState;
+  /** 保留空对象：旧版的 rememberMasterInSession 等偏好不再持久化。 */
+  preferences: Record<string, never>;
 }
 
 export interface LoadOutcome {
-  store: StoreV2;
+  store: StoreV3;
   corrupted: boolean;
   error: string | null;
-  /** 是否发生了 schema 迁移（v1 → v2），用于界面提示与报告。 */
+  /** 是否发生了 schema 迁移（v1/v2 → v3），用于界面提示与报告。 */
   migrated: boolean;
-}
-
-/**
- * 秘密字段判定：只认“字段名本身就是秘密”的键，避免误伤
- * `preferences.rememberMasterInSession` 这类布尔配置。
- */
-function isSecretKey(name: string): boolean {
-  const lowered = name.toLowerCase();
-  return (
-    lowered === "master" ||
-    lowered === "masterpassword" ||
-    lowered === "password" ||
-    lowered === "passwd" ||
-    lowered === "secret" ||
-    lowered === "secretkey" ||
-    lowered === "token" ||
-    lowered === "privatekey" ||
-    lowered.endsWith("password") ||
-    lowered.endsWith("passwd") ||
-    lowered.endsWith("privatekey")
-  );
+  /** 迁移前的原始文本（供备份与手动导出），非迁移时为 null。 */
+  legacyRawText: string | null;
 }
 
 function nowIso(): string {
@@ -154,116 +122,39 @@ export function utf8Length(text: string): number {
   return new TextEncoder().encode(text).length;
 }
 
-export function emptyStore(): StoreV2 {
+export function emptyStore(): StoreV3 {
   return {
     schema: STORE_SCHEMA,
     version: STORE_VERSION,
-    profiles: [],
-    preferences: { activeProfileId: null, rememberMasterInSession: false },
+    profile: null,
+    legacy: [],
+    migration: { pending: false, candidateId: null, notes: [] },
+    preferences: {},
   };
-}
-
-export function findPresetId(charset: string): string {
-  const found = CHARSET_PRESETS.find((preset) => preset.value && preset.value === charset);
-  return found ? found.id : "custom";
 }
 
 /** 固定 KDF 的单行说明，供界面/报告复用。 */
 export function fixedKdfLabel(): string {
-  // 界面文案用 MiB 表述，与设计文档的“64 MiB / t=3 / p=1 / 32 字节”保持一致；
-  // 数值仍取自 KDF_FIXED，避免手写第二份常量。
   const mib = KDF_FIXED.m_kib / 1024;
   return `Argon2id ${mib} MiB / t=${KDF_FIXED.t} / p=${KDF_FIXED.p} / ${KDF_FIXED.hash_len} 字节（固定，不可自定义）`;
 }
 
-export interface ProfileValidation {
-  siteId: string;
-  length: number;
-  charset: string;
-  mask: number;
-}
-
-/** 统一的输入校验；错误信息直接面向用户，不回显任何秘密。 */
-export function validateProfileInput(input: ProfileValidation): void {
-  if (input.siteId.trim() === "") throw new OnePassError("INVALID_INPUT", "Site ID 不能为空");
-  if (utf8Length(input.siteId) > 1024) throw new OnePassError("INVALID_INPUT", "Site ID 超过 1024 字节");
-  if (!Number.isInteger(input.length) || input.length < 1 || input.length > 128) {
-    throw new OnePassError("INVALID_INPUT", "密码长度必须在 1–128 之间");
-  }
-  if (!Number.isInteger(input.mask) || input.mask < 0 || input.mask > 15) {
-    throw new OnePassError("INVALID_INPUT", "必需字符类掩码必须在 0–15 之间");
-  }
-  validateCharset(input.charset);
-  validatePolicy(input.charset, input.length, input.mask);
-}
-
-export async function computeProfileFingerprint(input: {
-  saltB64: string;
-  domainRule: string;
-  length: number;
-  charset: string;
-  mask: number;
-}): Promise<string> {
-  const salt = b64urlDecodeStrict(input.saltB64);
-  if (salt.length !== 16) throw new OnePassError("INVALID_INPUT", "profileSalt 必须为 16 字节");
-  return profileFingerprint({
-    protocol: FINGERPRINT_PROTOCOL,
-    salt,
-    domainRule: input.domainRule,
-    length: input.length,
-    charset: input.charset,
-    requiredMask: input.mask,
-  });
-}
-
-export interface BuildProfileArgs {
-  id?: string;
-  name: string;
-  siteInput: string;
-  siteId: string;
-  domainSource: "auto" | "manual";
-  saltB64?: string;
-  accounts: AccountRecord[];
-  revision: number;
-  length: number;
-  charset: string;
-  mask: number;
-}
-
-export async function buildProfile(args: BuildProfileArgs): Promise<Profile> {
-  validateProfileInput({ siteId: args.siteId, length: args.length, charset: args.charset, mask: args.mask });
-  for (const account of args.accounts) {
-    if (utf8Length(account.accountId) > 1024) throw new OnePassError("INVALID_INPUT", "账号 ID 超过 1024 字节");
-  }
-  const saltB64 = args.saltB64 ?? newSaltB64();
-  if (b64urlDecodeStrict(saltB64).length !== 16) throw new OnePassError("INVALID_INPUT", "profileSalt 必须为 16 字节");
-  const fingerprint = await computeProfileFingerprint({
-    saltB64,
-    domainRule: DOMAIN_RULE_ID,
-    length: args.length,
-    charset: args.charset,
-    mask: args.mask,
-  });
-  const timestamp = nowIso();
-  return {
-    id: args.id ?? randomId(),
-    name: args.name.trim() || args.siteId,
-    siteInput: args.siteInput,
-    siteId: args.siteId,
-    domainSource: args.domainSource,
-    saltB64,
-    accounts: args.accounts.length > 0 ? args.accounts : [{ accountId: "" }],
-    revision: Math.max(0, Math.trunc(args.revision)),
-    length: Math.trunc(args.length),
-    charsetId: findPresetId(args.charset),
-    charset: args.charset,
-    mask: Math.trunc(args.mask),
-    fingerprint,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-    archived: false,
-    archivedReason: "",
-  };
+/** 秘密字段判定：字段名本身即秘密时才拒绝，避免误伤 kdf 之类公开参数。 */
+function isSecretKey(name: string): boolean {
+  const lowered = name.toLowerCase();
+  return (
+    lowered === "master" ||
+    lowered === "masterpassword" ||
+    lowered === "password" ||
+    lowered === "passwd" ||
+    lowered === "secret" ||
+    lowered === "secretkey" ||
+    lowered === "token" ||
+    lowered === "privatekey" ||
+    lowered.endsWith("password") ||
+    lowered.endsWith("passwd") ||
+    lowered.endsWith("privatekey")
+  );
 }
 
 function assertNoSecretKeys(value: unknown, path = "root"): void {
@@ -281,201 +172,288 @@ function assertNoSecretKeys(value: unknown, path = "root"): void {
   }
 }
 
-/** 只保留白名单字段，避免界面数据或历史字段被顺手写进存储。 */
-export function sanitizeProfile(profile: Profile): Profile {
+/** 校验默认密码规则；错误信息直接面向用户。 */
+export function validateDefaults(defaults: PolicyDefaults): void {
+  const errors = validateEditor({
+    length: defaults.length,
+    charset: defaults.charset,
+    mask: defaults.requiredMask,
+  }) as string[];
+  if (errors.length > 0) {
+    throw new OnePassError("INVALID_POLICY", `默认密码规则无效：${errors[0]}`);
+  }
+}
+
+export async function computeProfileFingerprint(input: {
+  saltB64: string;
+  domainRule: string;
+  length: number;
+  charset: string;
+  requiredMask: number;
+}): Promise<string> {
+  const salt = b64urlDecodeStrict(input.saltB64);
+  if (salt.length !== 16) throw new OnePassError("INVALID_INPUT", "profileSalt 必须为 16 字节");
+  return profileFingerprint({
+    protocol: FINGERPRINT_PROTOCOL,
+    salt,
+    domainRule: input.domainRule,
+    length: input.length,
+    charset: input.charset,
+    requiredMask: input.requiredMask,
+  });
+}
+
+export interface BuildGlobalArgs {
+  id?: string;
+  name?: string;
+  saltB64?: string;
+  protocol?: string;
+  domainRule?: string;
+  defaults: PolicyDefaults;
+}
+
+/** 创建全局 Profile；只接受协议公开字段，指纹按内容重算。 */
+export async function buildGlobalProfile(args: BuildGlobalArgs): Promise<GlobalProfile> {
+  validateDefaults(args.defaults);
+  const saltB64 = args.saltB64 ?? newSaltB64();
+  if (b64urlDecodeStrict(saltB64).length !== 16) {
+    throw new OnePassError("INVALID_INPUT", "profileSalt 必须为 16 字节");
+  }
+  const domainRule = args.domainRule ?? DOMAIN_RULE_ID;
+  const fingerprint = await computeProfileFingerprint({
+    saltB64,
+    domainRule,
+    length: args.defaults.length,
+    charset: args.defaults.charset,
+    requiredMask: args.defaults.requiredMask,
+  });
+  const timestamp = nowIso();
   return {
-    id: String(profile.id),
-    name: String(profile.name),
-    siteInput: String(profile.siteInput ?? ""),
-    siteId: String(profile.siteId),
-    domainSource: profile.domainSource === "manual" ? "manual" : "auto",
+    id: args.id ?? randomId(),
+    name: (args.name ?? "").trim() || "默认配置",
+    protocol: args.protocol ?? PROTOCOL_ID,
+    saltB64,
+    domainRule,
+    defaults: {
+      length: args.defaults.length,
+      charset: args.defaults.charset,
+      requiredMask: args.defaults.requiredMask,
+    },
+    fingerprint,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+}
+
+export function sanitizeGlobalProfile(profile: GlobalProfile): GlobalProfile {
+  return {
+    id: String(profile.id ?? randomId()),
+    name: String(profile.name ?? "默认配置"),
+    protocol: String(profile.protocol ?? PROTOCOL_ID),
     saltB64: String(profile.saltB64),
-    accounts: (profile.accounts ?? []).map((account) => ({ accountId: String(account.accountId ?? "") })),
-    revision: Math.max(0, Math.trunc(Number(profile.revision) || 0)),
-    length: Math.trunc(Number(profile.length) || 0),
-    charsetId: String(profile.charsetId ?? "custom"),
-    charset: String(profile.charset),
-    mask: Math.trunc(Number(profile.mask) || 0),
+    domainRule: String(profile.domainRule ?? DOMAIN_RULE_ID),
+    defaults: {
+      length: Math.trunc(Number(profile.defaults?.length) || 0),
+      charset: String(profile.defaults?.charset ?? ""),
+      requiredMask: Math.trunc(Number(profile.defaults?.requiredMask) || 0),
+    },
     fingerprint: String(profile.fingerprint ?? ""),
     createdAt: String(profile.createdAt ?? nowIso()),
     updatedAt: String(profile.updatedAt ?? nowIso()),
-    archived: profile.archived === true,
-    archivedReason: String(profile.archivedReason ?? ""),
   };
 }
 
-function assertProfileShape(item: Profile): void {
-  validateProfileInput({ siteId: item.siteId, length: item.length, charset: item.charset, mask: item.mask });
-  if (b64urlDecodeStrict(item.saltB64).length !== 16) throw new OnePassError("INVALID_INPUT", "profileSalt 损坏");
+function assertGlobalProfileShape(profile: GlobalProfile): void {
+  validateDefaults(profile.defaults);
+  if (b64urlDecodeStrict(profile.saltB64).length !== 16) {
+    throw new OnePassError("INVALID_INPUT", "profileSalt 损坏");
+  }
+  if (profile.protocol !== PROTOCOL_ID) {
+    throw new OnePassError("UNSUPPORTED_PROTOCOL", `不支持的协议：${profile.protocol}`);
+  }
+  if (profile.domainRule !== DOMAIN_RULE_ID) {
+    throw new OnePassError("UNSUPPORTED_PROTOCOL", `不支持的域名规则：${profile.domainRule}`);
+  }
 }
 
-/**
- * 存储不变量：最多一条 archived=false 的配置，且 preferences.activeProfileId 指向它（或为 null）。
- * 任何写入路径都必须先通过本函数，避免出现“两条活动配置”或“活动 ID 指向已归档条目”。
- */
-export function normalizeStore(store: StoreV2): StoreV2 {
-  const active = store.profiles.filter((profile) => !profile.archived);
-  let chosen: Profile | null = null;
-  const candidateId = store.preferences.activeProfileId;
-  if (active.length > 0) {
-    chosen = active.find((profile) => profile.id === candidateId) ?? active[0]!;
+function sanitizeLegacyEntry(entry: LegacyEntry): LegacyEntry {
+  if (!entry.raw || typeof entry.raw !== "object" || Array.isArray(entry.raw)) {
+    throw new OnePassError("INVALID_INPUT", "历史配置条目损坏");
   }
-  const profiles = store.profiles.map((profile) => {
-    if (profile === chosen) return { ...profile, archived: false, archivedReason: "" };
-    if (!profile.archived) {
-      return {
-        ...profile,
-        archived: true,
-        archivedReason: profile.archivedReason || ARCHIVE_REASON.migratedInactive,
-      };
-    }
-    return profile;
-  });
   return {
-    schema: STORE_SCHEMA,
-    version: STORE_VERSION,
-    profiles,
-    preferences: {
-      activeProfileId: chosen ? chosen.id : null,
-      rememberMasterInSession: store.preferences.rememberMasterInSession === true,
-    },
+    id: String(entry.id ?? randomId()),
+    sourceVersion: Number(entry.sourceVersion) || 1,
+    label: String(entry.label ?? "历史配置"),
+    usable: entry.usable === true,
+    reason: String(entry.reason ?? ""),
+    raw: entry.raw,
   };
 }
 
-export function validateStore(value: unknown): StoreV2 {
-  if (!value || typeof value !== "object") throw new OnePassError("INVALID_INPUT", "配置根节点不是对象");
-  const raw = value as Partial<StoreV2>;
-  if (raw.schema !== STORE_SCHEMA) throw new OnePassError("INVALID_INPUT", `未知的配置 schema：${String(raw.schema)}`);
-  if (raw.version !== STORE_VERSION) throw new OnePassError("INVALID_INPUT", `未知的配置版本：${String(raw.version)}`);
-  if (!Array.isArray(raw.profiles)) throw new OnePassError("INVALID_INPUT", "profiles 不是数组");
-  const profiles = raw.profiles.map((profile) => {
-    if (!profile || typeof profile !== "object") throw new OnePassError("INVALID_INPUT", "profile 不是对象");
-    const item = sanitizeProfile(profile as Profile);
-    assertProfileShape(item);
-    return item;
-  });
-  const prefs = raw.preferences ?? { activeProfileId: null, rememberMasterInSession: false };
-  return normalizeStore({
-    schema: STORE_SCHEMA,
-    version: STORE_VERSION,
-    profiles,
-    preferences: {
-      activeProfileId: typeof prefs.activeProfileId === "string" ? prefs.activeProfileId : null,
-      rememberMasterInSession: prefs.rememberMasterInSession === true,
-    },
-  });
+/** 读取旧配置的通用字段（v1 与 v2 的字段名一致）。 */
+function legacyDefaultsFromRaw(raw: Record<string, unknown>): PolicyDefaults {
+  return {
+    length: Math.trunc(Number(raw.length) || 0),
+    charset: String(raw.charset ?? ""),
+    requiredMask: Math.trunc(Number(raw.mask) || 0),
+  };
 }
 
-/** v1 存储里的条目还带 kdf / kdfPreset；这里只读取、并校验是否等于固定参数。 */
-interface LegacyProfile extends Partial<Profile> {
-  kdf?: unknown;
-  kdfPreset?: unknown;
-}
-
-function migrateLegacyProfile(raw: LegacyProfile): { profile: Profile; kdfOk: boolean } {
-  const item = sanitizeProfile(raw as Profile);
-  assertProfileShape(item);
-  let kdfOk = true;
-  if (raw.kdf !== undefined) {
-    try {
-      // v1 从不落盘 hash_len（输出长度固定 32 字节），旧存储里的 kdf 只有 m/t/p。
-      // 迁移时按 v1 语义补上 32，再走严格校验：m/t/p 任一不同仍会被判为不可用并归档。
-      const legacyKdf = raw.kdf && typeof raw.kdf === "object"
-        ? { ...(raw.kdf as Record<string, unknown>), hash_len: (raw.kdf as Record<string, unknown>).hash_len ?? (raw.kdf as Record<string, unknown>).hashLen ?? 32 }
-        : raw.kdf;
-      assertFixedKdf(legacyKdf, { source: "旧配置" });
-    } catch {
-      kdfOk = false;
-    }
+/** v1 条目还带 kdf：缺失视为固定值，出现则必须严格相等。 */
+function legacyKdfUsable(raw: Record<string, unknown>): boolean {
+  if (raw.kdf === undefined || raw.kdf === null) return true;
+  try {
+    assertFixedKdf(raw.kdf, { allowMissing: true, source: "旧配置" });
+    return true;
+  } catch {
+    return false;
   }
-  return { profile: item, kdfOk };
 }
 
 /**
- * v1 → v2 迁移（Stage 3 §三-C）。
+ * v1/v2 → v3 迁移。
  *
  * 规则：
- *   1. preferences.activeProfileId 有效（存在且其 kdf 等于固定值）就用它，否则取第一个
- *      “kdf 合法”的配置；
- *   2. 其余配置一律标记 archived 并写明原因，数据不删除；
- *   3. 若所有配置的 kdf 都不是固定值，则全部归档、activeProfileId 置空，
- *      界面提示用户创建或导入新配置（这些配置无法再直接生成）。
+ *   1. 每条旧配置原样进入 legacy，usable=false 的条目标记“KDF 不匹配”，永远不参与生成；
+ *   2. 恰好一条 usable：自动转成全局 Profile（只取 salt + 默认规则），并在 notes 里说明；
+ *   3. 多条 usable：不自动认定哪条是“全局默认”，migration.pending=true，
+ *      candidateId 记录旧 activeProfileId 指向的条目（若可用），等待用户确认；
+ *   4. 没有 usable：profile=null，等待用户新建或导入全局配置。
  */
-function migrateFromV1(raw: { profiles?: unknown; preferences?: unknown }): { store: StoreV2; migrated: boolean } {
-  const list = Array.isArray(raw.profiles) ? raw.profiles : [];
-  const migratedProfiles: { profile: Profile; kdfOk: boolean }[] = list.map((entry) => {
-    if (!entry || typeof entry !== "object") throw new OnePassError("INVALID_INPUT", "profile 不是对象");
-    return migrateLegacyProfile(entry as LegacyProfile);
-  });
-  const prefs = (raw.preferences ?? {}) as { activeProfileId?: unknown; rememberMasterInSession?: unknown };
+async function migrateLegacy(parsed: Record<string, unknown>): Promise<{ store: StoreV3; migrated: boolean }> {
+  const sourceVersion = Number(parsed.version) || 1;
+  const list = Array.isArray(parsed.profiles) ? (parsed.profiles as unknown[]) : [];
+  const prefs = (parsed.preferences ?? {}) as { activeProfileId?: unknown };
   const declaredId = typeof prefs.activeProfileId === "string" ? prefs.activeProfileId : null;
-
-  const usable = migratedProfiles.filter((entry) => entry.kdfOk);
-  let chosen: { profile: Profile } | null = null;
-  if (usable.length > 0) {
-    const declared = declaredId ? usable.find((entry) => entry.profile.id === declaredId) : undefined;
-    chosen = declared ?? usable[0]!;
+  const legacy: LegacyEntry[] = [];
+  for (const entry of list) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const raw = entry as Record<string, unknown>;
+    const usable = legacyKdfUsable(raw);
+    legacy.push({
+      id: String(raw.id ?? randomId()),
+      sourceVersion,
+      label: String(raw.name ?? raw.siteId ?? "历史配置"),
+      usable,
+      reason: usable ? "" : "旧配置的 KDF 参数与本版本固定值不同，无法直接生成",
+      raw,
+    });
   }
-  const profiles = migratedProfiles.map((entry) => {
-    if (chosen && entry.profile.id === chosen.profile.id) {
-      return { ...entry.profile, archived: false, archivedReason: "" };
-    }
-    return {
-      ...entry.profile,
-      archived: true,
-      archivedReason: entry.kdfOk ? ARCHIVE_REASON.migratedInactive : ARCHIVE_REASON.legacyKdf,
-    };
-  });
-  // id 重复时保留先出现的那条，后续改 id，避免 activeProfileId 指向歧义。
-  const seen = new Set<string>();
-  for (const profile of profiles) {
-    if (seen.has(profile.id)) profile.id = randomId();
-    seen.add(profile.id);
+  const usable = legacy.filter((entry) => entry.usable);
+  const notes: string[] = [];
+  if (legacy.length > 0) {
+    notes.push(`从旧版存储检测到 ${legacy.length} 条配置，已全部原样保留在“历史数据”中，可随时导出。`);
+  }
+  let profile: GlobalProfile | null = null;
+  let pending = false;
+  let candidateId: string | null = null;
+  if (usable.length === 1) {
+    const only = usable[0]!;
+    const defaults = legacyDefaultsFromRaw(only.raw);
+    profile = await buildGlobalProfile({
+      id: randomId(),
+      name: "默认配置（自旧版迁移）",
+      saltB64: String(only.raw.saltB64 ?? ""),
+      defaults,
+    });
+    notes.push(
+      `已将唯一可用旧配置（${only.label}）的 Salt 与默认密码规则转为全局配置；` +
+        "其网站/账号信息未并入，仍保存在历史数据中可导出。",
+    );
+  } else if (usable.length > 1) {
+    pending = true;
+    candidateId = declaredId && usable.some((entry) => entry.id === declaredId) ? declaredId : usable[0]!.id;
+    notes.push(
+      `检测到 ${usable.length} 条可用旧配置。为避免把某个网站的参数误当成全局默认，` +
+        "请选择其中一条转为全局配置，或从空配置开始。",
+    );
+  } else if (legacy.length > 0) {
+    notes.push("旧配置均使用了本版本不支持的 KDF 参数，无法直接转为全局配置；请新建或导入。");
   }
   return {
-    store: normalizeStore({
+    store: {
       schema: STORE_SCHEMA,
       version: STORE_VERSION,
-      profiles,
-      preferences: {
-        activeProfileId: chosen ? profiles.find((profile) => !profile.archived)?.id ?? null : null,
-        rememberMasterInSession: prefs.rememberMasterInSession === true,
-      },
-    }),
-    migrated: true,
+      profile,
+      legacy,
+      migration: { pending, candidateId, notes },
+      preferences: {},
+    },
+    migrated: legacy.length > 0,
   };
 }
 
-export function loadStore(): LoadOutcome {
+function validateStore(value: unknown): StoreV3 {
+  if (!value || typeof value !== "object") throw new OnePassError("INVALID_INPUT", "配置根节点不是对象");
+  const raw = value as Partial<StoreV3>;
+  if (raw.schema !== STORE_SCHEMA) throw new OnePassError("INVALID_INPUT", `未知的配置 schema：${String(raw.schema)}`);
+  if (raw.version !== STORE_VERSION) throw new OnePassError("INVALID_INPUT", `未知的配置版本：${String(raw.version)}`);
+  let profile: GlobalProfile | null = null;
+  if (raw.profile !== null && raw.profile !== undefined) {
+    if (typeof raw.profile !== "object") throw new OnePassError("INVALID_INPUT", "profile 不是对象");
+    profile = sanitizeGlobalProfile(raw.profile as GlobalProfile);
+    assertGlobalProfileShape(profile);
+  }
+  if (!Array.isArray(raw.legacy)) throw new OnePassError("INVALID_INPUT", "legacy 不是数组");
+  const legacy = raw.legacy.map((entry) => sanitizeLegacyEntry(entry as LegacyEntry));
+  const migrationRaw = raw.migration ?? { pending: false, candidateId: null, notes: [] };
+  return {
+    schema: STORE_SCHEMA,
+    version: STORE_VERSION,
+    profile,
+    legacy,
+    migration: {
+      pending: migrationRaw.pending === true,
+      candidateId: typeof migrationRaw.candidateId === "string" ? migrationRaw.candidateId : null,
+      notes: Array.isArray(migrationRaw.notes) ? migrationRaw.notes.map(String) : [],
+    },
+    preferences: {},
+  };
+}
+
+export async function loadStore(): Promise<LoadOutcome> {
   let text: string | null = null;
   try {
     text = localStorage.getItem(STORE_KEY);
   } catch (error) {
-    return { store: emptyStore(), corrupted: true, error: `无法读取本地存储：${(error as Error).message}`, migrated: false };
+    return {
+      store: emptyStore(),
+      corrupted: true,
+      error: `无法读取本地存储：${(error as Error).message}`,
+      migrated: false,
+      legacyRawText: null,
+    };
   }
-  if (!text) return { store: emptyStore(), corrupted: false, error: null, migrated: false };
+  if (!text) return { store: emptyStore(), corrupted: false, error: null, migrated: false, legacyRawText: null };
   try {
     const parsed = JSON.parse(text) as Record<string, unknown>;
-    if (parsed.version === 1) {
-      const { store, migrated } = migrateFromV1(parsed);
-      return { store, corrupted: false, error: null, migrated };
+    if (parsed.version === 1 || parsed.version === 2) {
+      const { store, migrated } = await migrateLegacy(parsed);
+      return { store, corrupted: false, error: null, migrated, legacyRawText: text };
     }
-    return { store: validateStore(parsed), corrupted: false, error: null, migrated: false };
+    return { store: validateStore(parsed), corrupted: false, error: null, migrated: false, legacyRawText: null };
   } catch (error) {
     // 损坏时不覆盖：保留原始文本，等待用户导出/重置。
-    return { store: emptyStore(), corrupted: true, error: (error as Error).message, migrated: false };
+    return {
+      store: emptyStore(),
+      corrupted: true,
+      error: (error as Error).message,
+      migrated: false,
+      legacyRawText: text,
+    };
   }
 }
 
-export function saveStore(store: StoreV2): void {
-  const normalized = normalizeStore(store);
-  assertNoSecretKeys(normalized);
+export function saveStore(store: StoreV3): void {
   const payload = JSON.stringify({
     schema: STORE_SCHEMA,
     version: STORE_VERSION,
-    profiles: normalized.profiles.map(sanitizeProfile),
-    preferences: normalized.preferences,
+    profile: store.profile ? sanitizeGlobalProfile(store.profile) : null,
+    legacy: store.legacy.map(sanitizeLegacyEntry),
+    migration: store.migration,
+    preferences: {},
   });
+  assertNoSecretKeys(JSON.parse(payload));
   try {
     localStorage.setItem(STORE_KEY, payload);
   } catch (error) {
@@ -483,7 +461,18 @@ export function saveStore(store: StoreV2): void {
   }
 }
 
-/** 取出原始存储文本（损坏时供用户导出留档，不解析）。 */
+/** 迁移前备份：把整份旧存储原文写入独立键；同一天重复启动只保留最早一份。 */
+export function backupLegacyText(text: string): string | null {
+  const stamp = nowIso().slice(0, 10);
+  const key = `${BACKUP_KEY_PREFIX}${stamp}`;
+  try {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, text);
+    return key;
+  } catch {
+    return null;
+  }
+}
+
 export function rawStoreText(): string | null {
   try {
     return localStorage.getItem(STORE_KEY);
@@ -492,68 +481,66 @@ export function rawStoreText(): string | null {
   }
 }
 
-/** 清空本应用的存储键（重置）。 */
 export function resetStoreStorage(): void {
   try {
     localStorage.removeItem(STORE_KEY);
+    const backupKeys: string[] = [];
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key && key.startsWith(BACKUP_KEY_PREFIX)) backupKeys.push(key);
+    }
+    for (const key of backupKeys) localStorage.removeItem(key);
   } catch {
     // 存储不可用时保持静默：界面会显示状态。
   }
 }
 
-/** 单文档导出：只导出活动配置，并显式写出固定的 kdf 值（Stage 3 §三-B/C）。 */
-export function exportDocument(profile: Profile): string {
+/** 全局配置导出：只包含公开派生参数。 */
+export function exportGlobalDocument(profile: GlobalProfile): string {
   return JSON.stringify(
     {
       schema: EXPORT_SCHEMA,
       exportedAt: nowIso(),
       app: { protocol: PROTOCOL_ID, domainRule: DOMAIN_RULE_ID, version: APP_VERSION },
       kdf: { m_kib: KDF_FIXED.m_kib, t: KDF_FIXED.t, p: KDF_FIXED.p, hash_len: KDF_FIXED.hash_len },
-      profile: sanitizeProfile(profile),
+      profile: {
+        name: profile.name,
+        protocol: profile.protocol,
+        saltB64: profile.saltB64,
+        domainRule: profile.domainRule,
+        defaults: profile.defaults,
+        fingerprint: profile.fingerprint,
+      },
     },
     null,
     2,
   );
 }
 
-export interface ImportOutcome {
-  profile: Profile;
-  fingerprintIssues: { id: string; expected: string; actual: string }[];
+export interface GlobalImportOutcome {
+  profile: GlobalProfile;
   notes: string[];
+  /** 旧版单配置导出里携带的网站级字段（仅提示，不并入全局配置）。 */
+  droppedSiteFields: string[];
 }
 
-const EXPORT_TOP_KEYS = ["schema", "exportedAt", "app", "kdf", "profile", "profiles"];
-const PROFILE_KEYS = [
-  "id", "name", "siteInput", "siteId", "domainSource", "saltB64", "accounts", "revision", "length",
-  "charsetId", "charset", "mask", "fingerprint", "createdAt", "updatedAt", "archived", "archivedReason",
-  // 兼容 v1 单配置导出的历史字段：只校验、不保存。
+const GLOBAL_TOP_KEYS = ["schema", "exportedAt", "app", "kdf", "profile", "profiles"];
+const LEGACY_TOP_KEYS = ["schema", "exportedAt", "app", "kdf", "profile", "profiles", "preferences"];
+const GLOBAL_PROFILE_KEYS = ["name", "protocol", "saltB64", "domainRule", "defaults", "fingerprint"];
+const LEGACY_PROFILE_KEYS = [
+  "id", "name", "siteInput", "siteId", "domainSource", "saltB64", "accounts", "accountId", "revision", "length",
+  "charsetId", "charset", "mask", "requiredMask", "fingerprint", "createdAt", "updatedAt", "archived", "archivedReason",
   "kdf", "kdfPreset",
 ];
 
-function pickProfileSource(doc: Record<string, unknown>, notes: string[]): Record<string, unknown> {
-  if (doc.profile && typeof doc.profile === "object" && !Array.isArray(doc.profile)) {
-    return doc.profile as Record<string, unknown>;
-  }
-  if (Array.isArray(doc.profiles)) {
-    if (doc.profiles.length !== 1) {
-      throw new OnePassError(
-        "UNSUPPORTED_PROTOCOL",
-        `本版本只支持单配置文档（文档内含 ${doc.profiles.length} 条配置）。请在新版中逐个导出，或创建新配置。`,
-      );
-    }
-    notes.push("文档为 v1 多配置格式，已按单条配置读取（kdf 已校验）。");
-    return doc.profiles[0] as Record<string, unknown>;
-  }
-  throw new OnePassError("INVALID_INPUT", "导入文件缺少 profile 字段");
-}
-
 /**
- * 导入单配置文档。
- * - 文档级 kdf 必须等于固定值（缺省视为固定值）；
- * - profile 内若带 kdf（v1 历史字段），同样必须等于固定值，否则明确拒绝；
- * - 其余字段按白名单校验并重算指纹。
+ * 导入全局配置。
+ *
+ * 支持两种来源：
+ *   - 本版本 `onepass.v1.global`；
+ *   - 旧版本 `onepass.v1.export` 单配置文档（只取 Salt 与默认规则，网站级字段明确丢弃并提示）。
  */
-export async function importDocument(text: string): Promise<ImportOutcome> {
+export async function importGlobalDocument(text: string): Promise<GlobalImportOutcome> {
   if (utf8Length(text) > MAX_IMPORT_BYTES) {
     throw new OnePassError("INVALID_INPUT", `导入文件超过 ${MAX_IMPORT_BYTES} 字节上限`);
   }
@@ -568,87 +555,129 @@ export async function importDocument(text: string): Promise<ImportOutcome> {
     throw new OnePassError("INVALID_INPUT", "导入文件根节点不是对象");
   }
   const doc = parsed as Record<string, unknown>;
-  if (doc.schema !== EXPORT_SCHEMA) throw new OnePassError("INVALID_INPUT", `不支持的导入 schema：${String(doc.schema)}`);
-  const unknownTopKeys = Object.keys(doc).filter((key) => !EXPORT_TOP_KEYS.includes(key));
+  if (doc.schema !== EXPORT_SCHEMA && doc.schema !== LEGACY_EXPORT_SCHEMA) {
+    throw new OnePassError("UNSUPPORTED_PROTOCOL", `不支持的导入 schema：${String(doc.schema)}`);
+  }
+  const isLegacy = doc.schema === LEGACY_EXPORT_SCHEMA;
+  const allowedTopKeys = isLegacy ? LEGACY_TOP_KEYS : GLOBAL_TOP_KEYS;
+  const unknownTopKeys = Object.keys(doc).filter((key) => !allowedTopKeys.includes(key));
   if (unknownTopKeys.length > 0) throw new OnePassError("INVALID_METADATA", `未知顶层字段：${unknownTopKeys.join(", ")}`);
-
-  const app = doc.app;
-  if (!app || typeof app !== "object") throw new OnePassError("UNSUPPORTED_PROTOCOL", "导入文件缺少 app 元数据");
-  const appMeta = app as { protocol?: unknown; domainRule?: unknown; version?: unknown };
-  if (appMeta.protocol !== PROTOCOL_ID) {
-    throw new OnePassError("UNSUPPORTED_PROTOCOL", `不支持的协议：${String(appMeta.protocol)}（本实现只接受 ${PROTOCOL_ID}）`);
-  }
-  if (appMeta.domainRule !== DOMAIN_RULE_ID) {
-    throw new OnePassError("UNSUPPORTED_PROTOCOL", `不支持的域名规则：${String(appMeta.domainRule)}（只接受 ${DOMAIN_RULE_ID}）`);
-  }
-  if (appMeta.version !== APP_VERSION) {
-    throw new OnePassError("UNSUPPORTED_PROTOCOL", `不支持的文档版本：${String(appMeta.version)}（只接受 ${APP_VERSION}）`);
-  }
-  // 文档级 kdf：缺省合法（历史文档没有该字段），出现则必须等于固定值。
-  assertFixedKdf(doc.kdf, { allowMissing: true, source: "导入文档" });
-
   const notes: string[] = [];
-  const rawProfile = pickProfileSource(doc, notes);
-  const unknownProfileKeys = Object.keys(rawProfile).filter((key) => !PROFILE_KEYS.includes(key));
-  if (unknownProfileKeys.length > 0) {
-    throw new OnePassError("INVALID_METADATA", `配置含未知字段：${unknownProfileKeys.join(", ")}`);
-  }
-  if (rawProfile.kdf !== undefined) {
-    assertFixedKdf(rawProfile.kdf, { allowMissing: true, source: "导入配置" });
-    notes.push("配置内的 kdf 字段已校验并丢弃（本版本固定参数）。");
-  }
-  const profile = sanitizeProfile(rawProfile as unknown as Profile);
-  assertProfileShape(profile);
+  const droppedSiteFields: string[] = [];
 
-  const fingerprintIssues: ImportOutcome["fingerprintIssues"] = [];
-  const actual = await computeProfileFingerprint({
-    saltB64: profile.saltB64,
-    domainRule: DOMAIN_RULE_ID,
-    length: profile.length,
-    charset: profile.charset,
-    mask: profile.mask,
-  });
-  if (profile.fingerprint && profile.fingerprint.toUpperCase() !== actual.toUpperCase()) {
-    fingerprintIssues.push({ id: profile.id, expected: profile.fingerprint, actual });
+  if (!isLegacy) {
+    const app = doc.app as { protocol?: unknown; domainRule?: unknown; version?: unknown } | undefined;
+    if (!app || typeof app !== "object") throw new OnePassError("UNSUPPORTED_PROTOCOL", "导入文件缺少 app 元数据");
+    if (app.protocol !== PROTOCOL_ID) {
+      throw new OnePassError("UNSUPPORTED_PROTOCOL", `不支持的协议：${String(app.protocol)}（本实现只接受 ${PROTOCOL_ID}）`);
+    }
+    if (app.domainRule !== DOMAIN_RULE_ID) {
+      throw new OnePassError("UNSUPPORTED_PROTOCOL", `不支持的域名规则：${String(app.domainRule)}（只接受 ${DOMAIN_RULE_ID}）`);
+    }
+    assertFixedKdf(doc.kdf, { allowMissing: true, source: "导入文档" });
+    const rawProfile = doc.profile;
+    if (!rawProfile || typeof rawProfile !== "object" || Array.isArray(rawProfile)) {
+      throw new OnePassError("INVALID_INPUT", "导入文件缺少 profile 字段");
+    }
+    const profileRaw = rawProfile as Record<string, unknown>;
+    const unknownProfileKeys = Object.keys(profileRaw).filter((key) => !GLOBAL_PROFILE_KEYS.includes(key));
+    if (unknownProfileKeys.length > 0) throw new OnePassError("INVALID_METADATA", `配置含未知字段：${unknownProfileKeys.join(", ")}`);
+    for (const key of ["saltB64", "defaults"] as const) {
+      if (profileRaw[key] === undefined) throw new OnePassError("INVALID_INPUT", `导入文件缺少 profile.${key}`);
+    }
+    const defaultsRaw = profileRaw.defaults as Record<string, unknown>;
+    const profile = await buildGlobalProfile({
+      name: typeof profileRaw.name === "string" ? profileRaw.name : "导入配置",
+      saltB64: String(profileRaw.saltB64),
+      protocol: PROTOCOL_ID,
+      domainRule: DOMAIN_RULE_ID,
+      defaults: {
+        length: Math.trunc(Number(defaultsRaw.length) || 0),
+        charset: String(defaultsRaw.charset ?? ""),
+        requiredMask: Math.trunc(Number(defaultsRaw.requiredMask) || 0),
+      },
+    });
+    if (typeof profileRaw.fingerprint === "string" && profileRaw.fingerprint && profileRaw.fingerprint !== profile.fingerprint) {
+      notes.push(`文件指纹 ${profileRaw.fingerprint} 与按内容重算的 ${profile.fingerprint} 不一致，已按内容重算。`);
+    }
+    return { profile, notes, droppedSiteFields };
   }
-  profile.fingerprint = actual;
-  profile.archived = false;
-  profile.archivedReason = "";
-  if (!profile.id) profile.id = randomId();
-  return { profile, fingerprintIssues, notes };
-}
 
-/** 只允许修改不影响派生结果的展示字段（Stage 3 §三-C）。 */
-export function applyMetaEdit(
-  profile: Profile,
-  meta: { name?: string; siteInput?: string },
-): Profile {
-  const next: Profile = {
-    ...profile,
-    name: (meta.name ?? profile.name).trim() || profile.siteId,
-    siteInput: meta.siteInput ?? profile.siteInput,
-    updatedAt: nowIso(),
+  // 旧版单配置导出（可能带 preferences/app/kdf）：只保留全局环境，网站级字段全部丢弃并提示。
+  if (doc.app !== undefined) {
+    const legacyApp = doc.app as { protocol?: unknown } | null;
+    if (legacyApp && typeof legacyApp === "object" && legacyApp.protocol !== undefined && legacyApp.protocol !== PROTOCOL_ID) {
+      throw new OnePassError("UNSUPPORTED_PROTOCOL", `旧版导出使用不兼容的协议：${String(legacyApp.protocol)}`);
+    }
+  }
+  assertFixedKdf(doc.kdf, { allowMissing: true, source: "旧版导出" });
+  const rawProfile = (doc.profile ?? (Array.isArray(doc.profiles) ? doc.profiles[0] : undefined)) as
+    | Record<string, unknown>
+    | undefined;
+  if (!rawProfile || typeof rawProfile !== "object" || Array.isArray(rawProfile)) {
+    throw new OnePassError("INVALID_INPUT", "旧版导出缺少 profile 字段");
+  }
+  const unknownProfileKeys = Object.keys(rawProfile).filter((key) => !LEGACY_PROFILE_KEYS.includes(key));
+  if (unknownProfileKeys.length > 0) throw new OnePassError("INVALID_METADATA", `配置含未知字段：${unknownProfileKeys.join(", ")}`);
+  for (const [key, label] of [
+    ["siteId", "Site ID"],
+    ["siteInput", "网站输入"],
+    ["accounts", "账号列表"],
+    ["accountId", "账号（单值）"],
+    ["revision", "修订号"],
+    ["length", "旧默认长度"],
+    ["charset", "旧字符集"],
+    ["mask", "旧掩码"],
+  ] as const) {
+    if (rawProfile[key] !== undefined) droppedSiteFields.push(label);
+  }
+  const notesExtra =
+    "来源是旧版单配置导出：只取 Salt 与默认密码规则，网站/账号/修订号等字段不并入全局配置；" +
+    "如需恢复某个网站，请把该旧文件作为例外元数据保存或参考历史数据。";
+  const defaults: PolicyDefaults = {
+    length: Math.trunc(Number(rawProfile.length) || 16),
+    charset: String(rawProfile.charset ?? PRESETS.common72),
+    requiredMask: Math.trunc(Number(rawProfile.mask ?? rawProfile.requiredMask ?? 15) || 0),
   };
-  return sanitizeProfile(next);
+  const profile = await buildGlobalProfile({
+    name: "自旧版导出恢复",
+    saltB64: String(rawProfile.saltB64),
+    defaults,
+  });
+  notes.push(notesExtra);
+  return { profile, notes, droppedSiteFields };
 }
 
-/** 派生参数是否被修改（用于数据层兜底：任何路径都不允许原地改这些字段）。 */
-export function derivationFieldsChanged(existing: Profile, next: Pick<Profile, "siteId" | "length" | "charset" | "mask" | "saltB64" | "revision"> & { accounts: AccountRecord[] }): string[] {
-  const changed: string[] = [];
-  if (existing.siteId !== next.siteId) changed.push("Site ID");
-  if (existing.length !== next.length) changed.push("长度");
-  if (existing.charset !== next.charset) changed.push("字符集");
-  if (existing.mask !== next.mask) changed.push("必需字符类");
-  if (existing.saltB64 !== next.saltB64) changed.push("Salt");
-  if (existing.revision !== next.revision) changed.push("修订号");
-  const before = existing.accounts.map((account) => account.accountId).join("\u0000");
-  const after = next.accounts.map((account) => account.accountId).join("\u0000");
-  if (before !== after) changed.push("账号列表");
-  return changed;
+/** 由迁移候选条目构造全局配置（供待确认选择调用）。 */
+export async function globalProfileFromLegacy(entry: LegacyEntry): Promise<GlobalProfile> {
+  if (!entry.usable) throw new OnePassError("UNSUPPORTED_PROTOCOL", "该历史配置的 KDF 参数不匹配，无法使用");
+  return buildGlobalProfile({
+    name: `默认配置（自 ${entry.label}）`,
+    saltB64: String(entry.raw.saltB64 ?? ""),
+    defaults: legacyDefaultsFromRaw(entry.raw),
+  });
+}
+
+/** 修改全局默认规则；Salt 不变，指纹按新内容重算。UI 必须显式确认后才调用。 */
+export async function updateGlobalDefaults(profile: GlobalProfile, defaults: PolicyDefaults): Promise<GlobalProfile> {
+  validateDefaults(defaults);
+  const fingerprint = await computeProfileFingerprint({
+    saltB64: profile.saltB64,
+    domainRule: profile.domainRule,
+    length: defaults.length,
+    charset: defaults.charset,
+    requiredMask: defaults.requiredMask,
+  });
+  return sanitizeGlobalProfile({
+    ...profile,
+    defaults: { ...defaults },
+    fingerprint,
+    updatedAt: nowIso(),
+  });
 }
 
 // ---------------------------------------------------------------------------
-// 缓存清点与按版本命名空间清理（T06）
+// 缓存清点与按版本命名空间清理（沿用 Stage 3 T06）
 // ---------------------------------------------------------------------------
 export interface CacheEntry {
   name: string;
@@ -660,7 +689,7 @@ export interface CacheEntry {
 export function classifyCache(name: string): CacheEntry["scope"] {
   if (name.startsWith("onepass-v1-")) return "v1";
   if (name.startsWith("onepass-root-")) return "root";
-  if (name.startsWith("onepass-v0-") || name.startsWith("1pass-") || name === "image-cache") return "v0";
+  if (name.startsWith("onepass-v0-") || name.startsWith("1pass-")) return "v0";
   return "other";
 }
 

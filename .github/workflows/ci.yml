@@ -109,9 +109,15 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: package-lock.json
-      - name: 安装根依赖
-        run: npm ci
+          cache-dependency-path: |
+            package-lock.json
+            v1/package-lock.json
+            v0/package-lock.json
+      - name: 安装三处依赖
+        run: |
+          npm ci
+          npm ci --prefix v1
+          npm ci --prefix v0 --ignore-scripts
       - name: 确保 Chrome 可用
         run: |
           if ! command -v google-chrome >/dev/null 2>&1; then
@@ -119,12 +125,14 @@ jobs:
             sudo apt-get install -y google-chrome-stable
           fi
           google-chrome --version
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist
+      # E2E 使用带 `__onepassV1Debug` 诊断钩子的测试构建；生产构建（build job）不包含该钩子，
+      # 并由 scripts/ci/verify-dist.mjs 断言其不存在。
+      - name: 构建 E2E 测试产物
+        env:
+          VITE_E2E: "1"
+        run: node scripts/build.mjs
       # 项数以脚本输出为准（v1 收敛阶段其断言仍在调整）。
       - name: v1 PWA E2E
         run: node scripts/test-pwa.mjs
-      - name: 统一入口 E2E（68 项）
+      - name: 统一入口 E2E
         run: node scripts/test-root.mjs

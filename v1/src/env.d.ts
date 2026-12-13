@@ -97,9 +97,17 @@ declare module "*.mjs" {
 }
 
 interface Window {
-  /** 仅在 ?e2e=1 时注入，用于 E2E 断言 Worker/代际状态；不含任何秘密。 */
+  /** 仅在测试构建（VITE_E2E=1）注入，用于 E2E 断言 Worker/代际与存储形状；不含任何秘密。 */
   __onepassV1Debug?: {
     derivation(): { workerAlive: boolean; pending: number; generation: number; active: boolean };
+    store(): {
+      schema: string;
+      version: number;
+      hasProfile: boolean;
+      legacyCount: number;
+      migrationPending: boolean;
+      view: string;
+    };
   };
 }
 

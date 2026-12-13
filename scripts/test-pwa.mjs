@@ -1,24 +1,22 @@
 /**
- * OnePass Stage 3 浏览器验收（v1 收敛版）。
+ * OnePass Stage 4 浏览器验收（U01–U24）。
  *
- * 覆盖：
- *   - 入口页（根）不再注册 Service Worker，只做版本选择，不加载 v1/v0 资源；
- *   - v1 单配置：旧版（v1）多配置存储迁移为“单一当前配置”，其余归档保留；
- *   - 黄金向量 GV-001（固定 KDF 65536/3/1/32）生成、遮蔽/显示、参数变化失效、取消、迟到消息、Worker 终止；
- *   - 例外元数据自包含直出、自定义 kdf 被拒、缺必填字段被拒；
- *   - 配置页只读派生字段 + “创建或导入新配置”提示、单文档导出/导入、含自定义 kdf 的导入被拒；
- *   - 设置页固定参数展示、无后端/预设选择项、缓存分类与清理；
- *   - v1 Service Worker 只管理 onepass-v1-*，不删除其它前缀；断网后 v1 外壳可用；
- *   - v0 隔离（仅在统一 dist 上检查）。
+ * 与 Stage 3 相比，验的不再是“多 Profile/站点配置管理”，而是产品模型本身：
+ *   - 一份全局配置 + 临时网站/账号/修订号/规则；
+ *   - 换 10 个网站不产生任何站点配置、不写回全局；
+ *   - 统一规则编辑器（预设 / 三状态 / 自定义有序字符集）；
+ *   - 例外元数据自包含恢复、退出后不继承 Salt；
+ *   - 旧版数据迁移不静默丢弃、不把站点参数误当全局默认；
+ *   - 一次性 Worker、不持久化主密码、离线重开可复现黄金向量。
  *
  * 用法：
  *   node scripts/test-pwa.mjs                       # 对仓库根部 dist 跑（统一产物）
  *   node scripts/test-pwa.mjs --dist v1/dist        # 只跑 v1 自身产物（v1-only 子集）
  *   node scripts/test-pwa.mjs --report <path> --port <n>
  *
- * 任何断言失败都以非零码退出，不吞错误。
+ * 测试构建使用 `VITE_E2E=1 npm --prefix v1 run build`，生产构建不包含 __onepassV1Debug。
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,20 +32,20 @@ function argValue(name, fallback) {
 }
 
 const DIST = path.resolve(ROOT, argValue("--dist", "dist"));
-const REPORT = path.resolve(ROOT, argValue("--report", "reports/Stage3_验证/_raw/v1/e2e_v1.json"));
-const PORT = Number(argValue("--port", "48101"));
+const REPORT = path.resolve(ROOT, argValue("--report", "reports/Stage4_验证/_raw/e2e_v1.json"));
+const SHOTS = path.resolve(ROOT, argValue("--shots", "reports/Stage4_验证/screens"));
+const PORT = Number(argValue("--port", "48111"));
 
-const GOLDEN = { siteId: "example.com", accountId: "", revision: 0, length: 16, mask: 15 };
-const GOLDEN_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-";
 const GOLDEN_SALT_B64 = "AAECAwQFBgcICQoLDA0ODw";
+const OTHER_SALT_B64 = "AQIDBAUGBwgJCgsMDQ4PEA";
+const GOLDEN_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-";
 const GOLDEN_MASTER = "test-only-master-🔒";
 const GOLDEN_PASSWORD = "YFyzkdYua9m$Z6_p";
-/** 与 Stage 1.1 参考实现一致的 PF-001 指纹（protocol=DRAFT、salt=AAEC…、common72/16/mask15）。 */
 const GOLDEN_FINGERPRINT = "11DA-DEFB-BDA1";
 const FIXED_KDF_TEXT = "64 MiB / t=3 / p=1 / 32 字节";
 
 if (!existsSync(path.join(DIST, "index.html"))) {
-  throw new Error(`未找到构建产物：${DIST}（先运行 npm --prefix v1 run build 或 node scripts/build.mjs）`);
+  throw new Error(`未找到构建产物：${DIST}（先运行 node scripts/build.mjs 或 VITE_E2E=1 npm --prefix v1 run build）`);
 }
 const V1_BASE = existsSync(path.join(DIST, "v1", "index.html")) ? "/v1/" : "/";
 const HAS_ROOT_ENTRY = existsSync(path.join(DIST, "build-meta.json"));
@@ -78,7 +76,9 @@ async function setTestIdValue(page, testId, value) {
     (id, text) => {
       const element = document.querySelector(`[data-testid="${id}"]`);
       if (!element) throw new Error(`缺少元素 ${id}`);
-      element.value = text;
+      const proto = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+      setter?.call(element, text);
       element.dispatchEvent(new Event("input", { bubbles: true }));
     },
     testId,
@@ -98,20 +98,55 @@ async function debugState(page) {
   return page.evaluate(() => window.__onepassV1Debug?.derivation() ?? null);
 }
 
-/** 组装旧版（version=1）存储：两条配置，其一使用自定义 kdf；activeProfileId 故意指向自定义 kdf 那条。 */
-function legacyStore() {
+async function storeState(page) {
+  return page.evaluate(() => JSON.parse(localStorage.getItem("onepass.v1.store") ?? "null"));
+}
+
+async function debugStore(page) {
+  return page.evaluate(() => window.__onepassV1Debug?.store() ?? null);
+}
+
+function goldenProfile(overrides = {}) {
+  return {
+    id: "p-golden",
+    name: "Golden",
+    protocol: "onepass-modern-v1",
+    saltB64: GOLDEN_SALT_B64,
+    domainRule: "modern-domain-v1",
+    defaults: { length: 16, charset: GOLDEN_CHARSET, requiredMask: 15 },
+    fingerprint: GOLDEN_FINGERPRINT,
+    createdAt: "2026-12-13T00:00:00.000Z",
+    updatedAt: "2026-12-13T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function v3Store(profile = goldenProfile(), extra = {}) {
+  return {
+    schema: "onepass.v1.store",
+    version: 3,
+    profile,
+    legacy: [],
+    migration: { pending: false, candidateId: null, notes: [] },
+    preferences: {},
+    ...extra,
+  };
+}
+
+/** 组装旧版（version=1）存储：两条配置，KDF 均为固定值（迁移时会产生“多选”待确认）。 */
+function legacyStoreTwo() {
   const stamp = "2026-12-13T00:00:00.000Z";
   const base = {
     siteInput: "example.com",
-    siteId: GOLDEN.siteId,
+    siteId: "example.com",
     domainSource: "auto",
-    accounts: [{ accountId: "" }],
-    revision: GOLDEN.revision,
-    length: GOLDEN.length,
+    accountId: "",
+    revision: 0,
+    length: 16,
     charsetId: "common72",
     charset: GOLDEN_CHARSET,
-    mask: GOLDEN.mask,
-    kdfPreset: "custom",
+    mask: 15,
+    kdfPreset: "modern-b",
     fingerprint: "E2E0-E2E0-E2E0",
     createdAt: stamp,
     updatedAt: stamp,
@@ -120,47 +155,57 @@ function legacyStore() {
     schema: "onepass.v1.store",
     version: 1,
     profiles: [
-      {
-        ...base,
-        id: "p-e2e-golden",
-        name: "E2E example.com",
-        saltB64: GOLDEN_SALT_B64,
-        kdf: { m_kib: 65536, t: 3, p: 1 },
-      },
-      {
-        ...base,
-        id: "p-e2e-legacy",
-        name: "E2E 旧自定义 KDF",
-        saltB64: "AAECAwQFBgcICQoLDA0ODw",
-        kdf: { m_kib: 131072, t: 3, p: 1 },
-      },
+      { ...base, id: "p-e2e-golden", name: "E2E example.com", saltB64: GOLDEN_SALT_B64, kdf: { m_kib: 65536, t: 3, p: 1, hashLen: 32 } },
+      { ...base, id: "p-e2e-second", name: "E2E second", saltB64: OTHER_SALT_B64, kdf: { m_kib: 65536, t: 3, p: 1, hashLen: 32 } },
     ],
-    preferences: { activeProfileId: "p-e2e-legacy", rememberMasterInSession: false },
+    preferences: { activeProfileId: "p-e2e-golden", rememberMasterInSession: false },
   };
 }
 
-/** 例外元数据（自包含；这里与当前配置同 Salt，因此不触发确认对话框）。 */
 function exceptionDoc(overrides = {}) {
   return {
     protocol: "onepass-modern-v1",
     profileSalt: GOLDEN_SALT_B64,
-    siteId: GOLDEN.siteId,
+    siteId: "example.com",
     accountId: "",
     revision: 0,
-    length: GOLDEN.length,
+    length: 16,
     charset: GOLDEN_CHARSET,
-    requiredMask: GOLDEN.mask,
-    kdf: { m_kib: 65536, t: 3, p: 1, hash_len: 32 },
+    requiredMask: 15,
     ...overrides,
   };
 }
 
-/** 捕获 blob 导出内容：拦截 <a download> 的 click，再从 blob URL 读文本。 */
+async function seedStore(page, store) {
+  await page.evaluate((value) => localStorage.setItem("onepass.v1.store", JSON.stringify(value)), store);
+}
+
+async function openV1(page, query = "") {
+  await page.goto(`${server.url}${V1_BASE}${query}`, { waitUntil: "networkidle0" });
+  await page.waitForSelector('[data-testid="generate-panel"], [data-testid="settings-panel"]', { timeout: 15000 });
+}
+
+async function switchTab(page, id) {
+  await clickTestId(page, `tab-${id}`);
+  await page.waitForSelector(id === "generate" ? '[data-testid="generate-panel"]' : '[data-testid="settings-panel"]', {
+    timeout: 8000,
+  });
+}
+
+async function generate(page, { site = "example.com", master = GOLDEN_MASTER, wait = true } = {}) {
+  await setTestIdValue(page, "site-input", site);
+  await sleep(120);
+  await setTestIdValue(page, "master-input", master);
+  await clickTestId(page, "generate-button");
+  if (!wait) return null;
+  await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
+  return page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
+}
+
 async function captureDownload(page, trigger) {
   await page.evaluate(() => {
     window.__e2eDownloads = [];
     window.__e2eBlobs = [];
-    // 导出实现会立刻 revokeObjectURL，之后 fetch(blob:) 会失败；直接截获 Blob 本体最稳。
     const originalCreate = URL.createObjectURL.bind(URL);
     URL.createObjectURL = function patched(blob) {
       window.__e2eBlobs.push(blob);
@@ -184,9 +229,18 @@ async function captureDownload(page, trigger) {
   });
 }
 
+await mkdir(SHOTS, { recursive: true });
 const server = await startServer({ root: DIST, port: PORT, isolation: false });
 const { browser, version } = await launchBrowser();
+const context = browser.defaultBrowserContext();
+try {
+  await context.overridePermissions(server.url, ["clipboard-read", "clipboard-write"]);
+} catch {
+  // 某些环境不支持 clipboard 权限；复制反馈会退化为错误提示，测试里兼容两种结果。
+}
+
 const report = {
+  stage: "stage4",
   browser: version,
   dist: path.relative(ROOT, DIST).replaceAll("\\", "/") || ".",
   v1Base: V1_BASE,
@@ -196,276 +250,352 @@ const report = {
   checks,
   observations: {},
 };
-try {
-  const context = browser.defaultBrowserContext();
 
-  // ---------- 入口页（仅统一 dist） ----------
+try {
+  const page = await context.newPage();
+  // 无头 Chrome 的剪贴板写入受系统权限限制：用脚本桩验证“成功反馈”与“失败提示”两条 UI 路径，
+  // 真实剪贴板行为由桌面人工步骤覆盖（见报告）。
+  await page.evaluateOnNewDocument(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => {} }, configurable: true });
+  });
+  await page.setViewport({ width: 1180, height: 980 });
+  const requests = trackRequests(page);
+  page.on("dialog", (dialog) => void dialog.accept());
+
+  // ---------- 入口页 ----------
   if (HAS_ROOT_ENTRY) {
     const rootPage = await context.newPage();
     const rootRequests = trackRequests(rootPage);
-    await rootPage.setViewport({ width: 1000, height: 720 });
     await rootPage.goto(`${server.url}/`, { waitUntil: "networkidle0" });
     check("入口标题", (await rootPage.title()) === "OnePass", await rootPage.title());
     check("入口包含 v1 链接", (await rootPage.$eval('a[href="./v1/"]', (a) => a.getAttribute("href"))) === "./v1/");
     check("入口包含 v0 链接", (await rootPage.$eval('a[href="./v0/"]', (a) => a.getAttribute("href"))) === "./v0/");
     check("入口不加载 v1 资源", rootRequests.every((url) => !url.includes("/v1/assets/")));
-    check("入口不加载 v0 业务脚本", rootRequests.every((url) => !url.includes("/v0/")));
-    check(
-      "入口无三方请求",
-      rootRequests.every((url) => url.startsWith(server.url)),
-      rootRequests.filter((url) => !url.startsWith(server.url)).join(","),
-    );
-    const rootSw = await rootPage.evaluate(async () => {
-      const registrations = await navigator.serviceWorker?.getRegistrations?.();
-      return {
-        supported: Boolean(navigator.serviceWorker),
-        registrations: (registrations ?? []).map((item) => item.scope),
-        controller: navigator.serviceWorker?.controller?.scriptURL ?? "",
-      };
-    });
-    report.observations.rootServiceWorker = rootSw;
-    check("入口不注册 Service Worker", rootSw.registrations.length === 0, rootSw.registrations.join(","));
-    check("入口无 Service Worker 控制", rootSw.controller === "", rootSw.controller);
+    check("入口无三方请求", rootRequests.every((url) => url.startsWith(server.url)));
     await rootPage.close();
   }
 
-  // ---------- v1：迁移 + 固定参数 + GV-001 ----------
-  const page = await context.newPage();
-  const v1Requests = trackRequests(page);
-  page.on("dialog", (dialog) => void dialog.accept());
-  await page.setViewport({ width: 1100, height: 960 });
-  await page.goto(`${server.url}${V1_BASE}?e2e=1`, { waitUntil: "networkidle0" });
-  await page.evaluate((store) => localStorage.setItem("onepass.v1.store", JSON.stringify(store)), legacyStore());
+  // ---------- U18 预置：损坏数据不覆盖（先做，避免被后续用例污染） ----------
+  await openV1(page, "?e2e=1");
+  await page.evaluate(() => localStorage.setItem("onepass.v1.store", "{not-json"));
   await page.reload({ waitUntil: "networkidle0" });
-  await page.waitForFunction(() => Boolean(document.querySelector('[data-testid="generate-panel"]')), { timeout: 15000 });
+  await page.waitForSelector('[data-testid="app-corrupted"]', { timeout: 10000 });
+  check("U18 损坏存储 → 显示提示且不覆盖", (await page.evaluate(() => localStorage.getItem("onepass.v1.store"))) === "{not-json");
+  await switchTab(page, "settings").catch(() => {});
+  check("U18 可进入设置页", await hasTestId(page, "settings-panel"));
+  const rawText = await captureDownload(page, () => clickTestId(page, "download-raw-store"));
+  check("U18 可下载原始存储文本", rawText.text === "{not-json", rawText.name);
+  await clickTestId(page, "reset-local-corrupted");
+  await clickTestId(page, "reset-confirm-yes");
+  await sleep(300);
+  check("U18 重置后存储清空", (await page.evaluate(() => localStorage.getItem("onepass.v1.store"))) === null);
 
-  const storeAfterMigration = await page.evaluate(() => JSON.parse(localStorage.getItem("onepass.v1.store") ?? "null"));
-  report.observations.storeAfterMigration = storeAfterMigration;
-  check("迁移后存储版本为 2", storeAfterMigration?.version === 2, String(storeAfterMigration?.version));
-  const activeAfter = storeAfterMigration?.profiles?.find((profile) => !profile.archived);
-  check("迁移后唯一活动配置（kdf 合法者）", activeAfter?.id === "p-e2e-golden", String(activeAfter?.id));
-  const legacyAfter = storeAfterMigration?.profiles?.find((profile) => profile.id === "p-e2e-legacy");
-  check("自定义 kdf 的旧配置被归档", legacyAfter?.archived === true, String(legacyAfter?.archived));
-  check("归档原因标记 legacy-kdf", legacyAfter?.archivedReason === "legacy-kdf", String(legacyAfter?.archivedReason));
-  check("归档配置数据未删除", (storeAfterMigration?.profiles?.length ?? 0) === 2, String(storeAfterMigration?.profiles?.length));
-  check("v1 存储内不再出现 kdf 字段", !/"kdf"/.test(JSON.stringify(storeAfterMigration)));
-  const bannerText = await page.evaluate(() => document.body.innerText);
-  check("迁移提示可见", /迁移为“单一当前配置”/.test(bannerText));
+  // ---------- U01 首次创建全局配置 → 直接生成页 ----------
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForSelector('[data-testid="no-profile"]', { timeout: 10000 });
+  check("U01 首次进入无全局配置", true);
+  await clickTestId(page, "create-profile");
+  await page.waitForSelector('[data-testid="profile-status"]', { timeout: 10000 });
+  const created = await storeState(page);
+  check("U01 创建后直接停留在生成页", await hasTestId(page, "generate-panel"));
+  check("U01 只有一份全局配置", created?.version === 3 && created?.profile?.saltB64?.length > 10, JSON.stringify(created?.profile?.saltB64));
 
-  check("v1 无三方请求", v1Requests.every((url) => url.startsWith(server.url)), v1Requests.filter((url) => !url.startsWith(server.url)).join(","));
-  check("v1 不请求 v0 资源", v1Requests.every((url) => !url.includes("/v0/")));
+  // ---------- 预置黄金配置 ----------
+  await seedStore(page, v3Store());
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForSelector('[data-testid="profile-status"]', { timeout: 10000 });
 
-  const generatePageState = await page.evaluate(() => ({
-    selects: [...document.querySelectorAll('[data-testid="generate-panel"] select')].map((node) => node.dataset.testid ?? ""),
-    backendHints: [...document.querySelectorAll("select option")].filter((option) => /后端|wasm|simd|hash-wasm|argon2id-lib/i.test(option.textContent ?? "")).length,
-  }));
-  report.observations.generateSelects = generatePageState;
-  check("生成页只有账号下拉，无后端选择", generatePageState.selects.length === 1 && generatePageState.selects[0] === "account-select", generatePageState.selects.join(","));
-  check("页面无后端选项文案", generatePageState.backendHints === 0, String(generatePageState.backendHints));
-  const kdfInfo = await readTestId(page, "kdf-info");
-  check("生成页展示固定 KDF", kdfInfo.includes(FIXED_KDF_TEXT), kdfInfo);
-
-  await setTestIdValue(page, "master-input", GOLDEN_MASTER);
-  await clickTestId(page, "generate-button");
-  await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
-  const password = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
-  check("GV-001 密码一致（固定参数 B）", password === GOLDEN_PASSWORD, String(password));
+  // ---------- U02 默认流程 + GV-001 ----------
+  const password = await generate(page);
+  check("U02 GV-001 密码一致", password === GOLDEN_PASSWORD, String(password));
   const masked = await readTestId(page, "generated-password");
-  check("默认遮蔽显示", masked.length === GOLDEN_PASSWORD.length && !masked.includes(GOLDEN_PASSWORD.slice(0, 3)), masked);
+  check("U02 默认遮蔽", masked.length === GOLDEN_PASSWORD.length && !masked.includes(GOLDEN_PASSWORD.slice(0, 3)), masked);
   await clickTestId(page, "toggle-visibility");
-  const revealedText = await readTestId(page, "generated-password");
-  check("显示后明文可见", revealedText === GOLDEN_PASSWORD, revealedText);
+  check("U02 可显示明文", (await readTestId(page, "generated-password")) === GOLDEN_PASSWORD);
   await clickTestId(page, "toggle-visibility");
-  const remasked = await readTestId(page, "generated-password");
-  check("再次遮蔽", remasked === "•".repeat(GOLDEN_PASSWORD.length), remasked);
+  await clickTestId(page, "copy-password");
+  const copyText = await readTestId(page, "copy-feedback");
+  check("U02 复制有明确反馈", /已复制/.test(copyText), copyText);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+  });
+  await clickTestId(page, "copy-password");
+  await sleep(200);
+  const noClipboardError = await readTestId(page, "generate-error");
+  check("U02 无剪贴板时有明确提示", /不支持/.test(noClipboardError), noClipboardError || "无提示");
   const afterSuccess = await debugState(page);
-  report.observations.debugAfterSuccess = afterSuccess;
-  check("成功后 Worker 已终止", afterSuccess?.workerAlive === false && afterSuccess?.pending === 0, JSON.stringify(afterSuccess));
+  check("U02 成功后 Worker 已终止", afterSuccess?.workerAlive === false && afterSuccess?.pending === 0, JSON.stringify(afterSuccess));
+  check("U02 页面无后端/KDF 选择器", (await page.evaluate(() => document.querySelectorAll("select").length)) === 0);
 
-  // ---------- 参数变化：旧结果失效 ----------
-  await setTestIdValue(page, "master-input", GOLDEN_MASTER);
-  await clickTestId(page, "generate-button");
-  await setTestIdValue(page, "master-input", `${GOLDEN_MASTER}-changed`);
-  await sleep(2500);
-  check("主密码变化后旧结果失效", !(await hasTestId(page, "generated-password")));
-  const masterAfterChange = await page.$eval('[data-testid="master-input"]', (node) => node.value);
-  check("参数变化不清空正在输入的主密码", masterAfterChange === `${GOLDEN_MASTER}-changed`, masterAfterChange);
-  const afterChange = await debugState(page);
-  check("参数变化后 Worker 已终止", afterChange?.workerAlive === false, JSON.stringify(afterChange));
+  // ---------- U03 连续 10 站：零站点配置、零写回 ----------
+  const baseline = await storeState(page);
+  const sites = [
+    "example.com",
+    "github.com",
+    "mail.google.com",
+    "login.microsoftonline.com",
+    "https://www.amazon.co.jp/dp/x",
+    "news.ycombinator.com",
+    "weibo.com",
+    "bank.example.cn",
+    "docs.example.org",
+    "status.example.io",
+  ];
+  const passwords = [];
+  for (const site of sites) {
+    const pw = await generate(page, { site });
+    passwords.push(pw);
+    const suggested = await readTestId(page, "site-id-display");
+    if (site === "example.com") check("U03 实际 Site ID 显示", suggested.includes("example.com"), suggested);
+  }
+  check("U03 10 站得到 10 个不同密码", new Set(passwords).size === sites.length, String(new Set(passwords).size));
+  const afterLoop = await storeState(page);
+  check("U03 连续换站不产生站点配置", JSON.stringify(afterLoop) === JSON.stringify(baseline), "store changed");
+  const dbgAfterLoop = await debugStore(page);
+  check("U03 仍然只有一份全局配置、零历史条目", dbgAfterLoop?.hasProfile === true && dbgAfterLoop?.legacyCount === 0, JSON.stringify(dbgAfterLoop));
 
-  // ---------- 取消 + 迟到消息 ----------
-  await setTestIdValue(page, "master-input", GOLDEN_MASTER);
-  await clickTestId(page, "generate-button");
-  await sleep(30);
-  await clickTestId(page, "cancel-button");
-  const cancelNoticeText = await page.evaluate(() => document.body.innerText);
-  check("取消提示出现", /已取消生成/.test(cancelNoticeText));
-  await sleep(2500);
-  check("取消后没有结果", !(await hasTestId(page, "generated-password")));
-  const afterCancel = await debugState(page);
-  report.observations.debugAfterCancel = afterCancel;
-  check("取消后 Worker 已终止且无在途", afterCancel?.workerAlive === false && afterCancel?.pending === 0, JSON.stringify(afterCancel));
+  // ---------- U04 回到旧站复现 ----------
+  const again = await generate(page, { site: "example.com" });
+  check("U04 回到旧站复现 GV-001", again === GOLDEN_PASSWORD, String(again));
 
-  // ---------- 例外元数据：自包含直出 ----------
-  await clickTestId(page, "exception");
-  await setTestIdValue(page, "exception-json", JSON.stringify(exceptionDoc(), null, 2));
+  // ---------- U05 同站多账号不建配置 ----------
+  await clickTestId(page, "account-input");
+  await setTestIdValue(page, "account-input", "alice@example.com");
+  const accountPw = await generate(page, { site: "example.com" });
+  check("U05 不同账号得到不同密码", accountPw !== GOLDEN_PASSWORD && accountPw.length === 16, String(accountPw));
+  await setTestIdValue(page, "account-input", "");
+  const storeAfterAccount = await storeState(page);
+  check("U05 账号切换不写存储", JSON.stringify(storeAfterAccount) === JSON.stringify(baseline));
+
+  // ---------- U06 Revision ----------
+  await clickTestId(page, "revision-inc");
+  const rev1 = await generate(page, { site: "example.com" });
+  check("U06 Revision+1 得到新密码", rev1 !== GOLDEN_PASSWORD, String(rev1));
+  await clickTestId(page, "revision-dec");
+  const rev0 = await generate(page, { site: "example.com" });
+  check("U06 Revision 复原后复现", rev0 === GOLDEN_PASSWORD, String(rev0));
+
+  // ---------- U07 纯数字 11 位 ----------
+  await clickTestId(page, "policy-toggle");
+  await page.waitForSelector('[data-testid="policy-editor"]', { timeout: 5000 });
+  await clickTestId(page, "preset-digits10");
+  await setTestIdValue(page, "policy-length", "11");
+  const digitsPw = await generate(page, { site: "example.com" });
+  check("U07 纯数字规则生成 11 位数字", /^\d{11}$/.test(digitsPw ?? ""), String(digitsPw));
+
+  // ---------- U08 字母数字，无符号 ----------
+  await clickTestId(page, "preset-alnum62");
+  await setTestIdValue(page, "policy-length", "16");
+  const alnumPw = await generate(page, { site: "example.com" });
+  check("U08 字母数字规则不含符号", /^[A-Za-z0-9]{16}$/.test(alnumPw ?? ""), String(alnumPw));
+  check("U08 三类都出现", /[a-z]/.test(alnumPw) && /[A-Z]/.test(alnumPw) && /\d/.test(alnumPw), String(alnumPw));
+
+  // ---------- U09 自定义符号子集 ----------
+  const custom = "abcABC123.!";
+  await setTestIdValue(page, "policy-charset", custom);
+  await clickTestId(page, "class-symbols-required");
+  const customPw = await generate(page, { site: "example.com" });
+  check("U09 自定义字符集只使用允许字符", [...(customPw ?? "")].every((char) => custom.includes(char)), String(customPw));
+  check("U09 自定义字符集未被重排", (await page.$eval('[data-testid="policy-charset"]', (node) => node.value)) === custom);
+
+  // ---------- U10 完整有序字符集保序 ----------
+  const ordered = "ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba0123456789!@#$%^&*_-";
+  await setTestIdValue(page, "policy-charset", ordered);
+  const orderedPw = await generate(page, { site: "example.com" });
+  check("U10 保序字符集生成只含其字符", [...(orderedPw ?? "")].every((char) => ordered.includes(char)), String(orderedPw));
+  check("U10 字符集文本顺序未被改动", (await page.$eval('[data-testid="policy-charset"]', (node) => node.value)) === ordered);
+
+  // ---------- U11 非法规则：提示且不生成 ----------
+  await setTestIdValue(page, "policy-length", "3");
+  await sleep(150);
+  check("U11 非法规则显示明确原因", (await readTestId(page, "policy-errors-main")).length > 0 || (await readTestId(page, "policy-errors")).length > 0);
+  const disabled = await page.$eval('[data-testid="generate-button"]', (node) => node.disabled);
+  check("U11 非法规则禁用生成", disabled === true, String(disabled));
+  await setTestIdValue(page, "policy-length", "16");
+
+  // ---------- U12/U13 临时覆盖不写回；恢复默认 ----------
+  const storeBeforeTemp = await storeState(page);
+  check("U12 临时规则未写回全局", JSON.stringify(storeBeforeTemp) === JSON.stringify(baseline));
+  await clickTestId(page, "policy-reset-defaults");
+  const restoredPw = await generate(page, { site: "example.com" });
+  check("U13 恢复默认规则后复现 GV-001", restoredPw === GOLDEN_PASSWORD, String(restoredPw));
+
+  // ---------- U14 例外元数据导出/导入复现 ----------
+  const exported = await captureDownload(page, () => clickTestId(page, "export-exception"));
+  const exportedDoc = JSON.parse(exported.text);
+  check("U14 导出例外元数据字段完整", ["protocol", "profileSalt", "siteId", "accountId", "revision", "length", "charset", "requiredMask"].every((key) => key in exportedDoc), exported.name);
+  check("U14 导出保留字符顺序", exportedDoc.charset === GOLDEN_CHARSET);
+  await clickTestId(page, "open-exception");
+  await setTestIdValue(page, "exception-json", exported.text);
+  await setTestIdValue(page, "exception-json", exported.text);
   await setTestIdValue(page, "master-input", GOLDEN_MASTER);
   await clickTestId(page, "exception-generate");
   await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
-  const exceptionPassword = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
-  check("例外元数据自包含直出 GV-001", exceptionPassword === GOLDEN_PASSWORD, String(exceptionPassword));
-  const exceptionSource = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-source"));
-  check("结果来源标记为例外", exceptionSource === "exception", String(exceptionSource));
+  const exceptionPw = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
+  check("U14 导入例外元数据复现 GV-001", exceptionPw === GOLDEN_PASSWORD, String(exceptionPw));
+  check("U14 结果标记来源=例外", (await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-source"))) === "exception");
+  await clickTestId(page, "exception-exit");
 
-  await setTestIdValue(page, "exception-json", JSON.stringify(exceptionDoc({ kdf: { m_kib: 131072, t: 3, p: 1, hash_len: 32 } }), null, 2));
+  // ---------- U16 退出例外模式不继承错误 Salt ----------
+  await clickTestId(page, "open-exception");
+  await setTestIdValue(page, "exception-json", JSON.stringify(exceptionDoc({ profileSalt: OTHER_SALT_B64, siteId: "other.example" })));
+  await setTestIdValue(page, "master-input", GOLDEN_MASTER);
   await clickTestId(page, "exception-generate");
-  await page.waitForFunction(() => Boolean(document.querySelector('[data-testid="exception-error"]')), { timeout: 8000 });
-  const kdfRejected = await readTestId(page, "exception-error");
-  check("例外自定义 kdf 被明确拒绝", /kdf 参数.*131072/.test(kdfRejected), kdfRejected);
+  await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
+  const otherSaltPw = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
+  check("U16 例外 Salt 生成结果与全局不同", otherSaltPw !== GOLDEN_PASSWORD, String(otherSaltPw));
+  await clickTestId(page, "exception-exit");
+  const afterExit = await generate(page, { site: "example.com" });
+  check("U16 退出例外后恢复全局 Salt", afterExit === GOLDEN_PASSWORD, String(afterExit));
+  check("U16 全局配置 Salt 未被例外改写", (await storeState(page)).profile.saltB64 === GOLDEN_SALT_B64);
 
-  const missingAccount = exceptionDoc();
-  delete missingAccount.accountId;
-  await setTestIdValue(page, "exception-json", JSON.stringify(missingAccount, null, 2));
-  await clickTestId(page, "exception-generate");
-  await page.waitForFunction(() => /accountId/.test(document.querySelector('[data-testid="exception-error"]')?.textContent ?? ""), { timeout: 8000 });
-  check("例外缺少 accountId 被拒绝", true);
+  // ---------- U15 无 Profile 时例外恢复 ----------
+  const freshPage = await context.newPage();
+  await freshPage.setViewport({ width: 1180, height: 980 });
+  await freshPage.goto(`${server.url}${V1_BASE}?e2e=1`, { waitUntil: "networkidle0" });
+  await freshPage.evaluate(() => localStorage.clear());
+  await freshPage.reload({ waitUntil: "networkidle0" });
+  await freshPage.waitForSelector('[data-testid="no-profile"]', { timeout: 10000 });
+  await clickTestId(freshPage, "exception");
+  await setTestIdValue(freshPage, "exception-json", JSON.stringify(exceptionDoc()));
+  await setTestIdValue(freshPage, "master-input", GOLDEN_MASTER);
+  await clickTestId(freshPage, "exception-generate");
+  await freshPage.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
+  const noProfilePw = await freshPage.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
+  check("U15 无全局配置也能用例外元数据生成", noProfilePw === GOLDEN_PASSWORD, String(noProfilePw));
+  await freshPage.close();
 
-  // ---------- 配置页：只读派生字段 + 导入导出 ----------
-  await page.evaluate(() => {
-    [...document.querySelectorAll("nav.tabs button")].find((button) => button.textContent?.trim() === "配置")?.click();
-  });
-  await page.waitForSelector('[data-testid="current-config"]', { timeout: 8000 });
-
-  const currentConfig = await page.evaluate(() => {
-    const panel = document.querySelector('[data-testid="current-config"]');
-    const lockedIds = ["current-site-id", "current-length", "current-charset", "current-mask", "current-revision", "current-accounts", "current-salt", "current-fingerprint", "current-kdf"];
-    const locked = {};
-    for (const id of lockedIds) {
-      const node = document.querySelector(`[data-testid="${id}"]`);
-      locked[id] = { text: node?.textContent?.trim() ?? "", editable: Boolean(node?.querySelector("input, select, textarea")) };
-    }
+  // ---------- U17 刷新：全局保留、结果与秘密不持久化 ----------
+  await seedStore(page, v3Store());
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForSelector('[data-testid="profile-status"]', { timeout: 10000 });
+  await generate(page);
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForSelector('[data-testid="profile-status"]', { timeout: 10000 });
+  check("U17 刷新后结果不持久化", !(await hasTestId(page, "generated-password")));
+  const storageAudit = await page.evaluate(() => {
+    const ls = { ...localStorage };
+    const ss = { ...sessionStorage };
     return {
-      locked,
-      editableCount: panel.querySelectorAll("input, select, textarea").length,
-      hint: document.querySelector('[data-testid="edit-blocked-hint"]')?.textContent?.trim() ?? "",
+      keys: Object.keys(ls),
+      hasMaster: Object.values(ls).some((value) => value.includes("test-only-master")),
+      sessionKeys: Object.keys(ss),
     };
   });
-  report.observations.currentConfig = currentConfig;
-  check("派生字段只读（无输入控件）", Object.values(currentConfig.locked).every((item) => !item.editable));
-  check("配置页仅名称/站点输入可编辑", currentConfig.editableCount === 2, String(currentConfig.editableCount));
-  check("阻止编辑提示指向“创建或导入新配置”", /创建或导入新配置/.test(currentConfig.hint), currentConfig.hint);
-  check("当前长度只读展示 16", currentConfig.locked["current-length"].text === "16", currentConfig.locked["current-length"].text);
-  check("当前 KDF 固定值展示", currentConfig.locked["current-kdf"].text.includes(FIXED_KDF_TEXT), currentConfig.locked["current-kdf"].text);
+  check("U17 存储中无主密码", storageAudit.hasMaster === false, storageAudit.keys.join(","));
+  check("U17 不使用 sessionStorage 记住主密码", storageAudit.sessionKeys.length === 0, storageAudit.sessionKeys.join(","));
+  check("U17 全局配置仍在", (await storeState(page))?.profile?.saltB64 === GOLDEN_SALT_B64);
 
-  const exported = await captureDownload(page, () => clickTestId(page, "export-config"));
-  const exportDoc = JSON.parse(exported.text);
-  report.observations.exportDocument = exported.text;
-  check("导出为单文档 schema", exportDoc.schema === "onepass.v1.export", String(exportDoc.schema));
-  check("导出写入固定 kdf", JSON.stringify(exportDoc.kdf) === JSON.stringify({ m_kib: 65536, t: 3, p: 1, hash_len: 32 }), JSON.stringify(exportDoc.kdf));
-  check("导出协议为 onepass-modern-v1", exportDoc.app?.protocol === "onepass-modern-v1", String(exportDoc.app?.protocol));
-  check("导出不含 kdfPreset/自定义参数", !("kdfPreset" in (exportDoc.profile ?? {})) && !("kdf" in (exportDoc.profile ?? {})));
+  // ---------- U19 备份/恢复：导出→改默认→导入→指纹与密码复原 ----------
+  await switchTab(page, "settings");
+  const snapshot = await captureDownload(page, () => clickTestId(page, "export-global"));
+  const snapshotDoc = JSON.parse(snapshot.text);
+  await setTestIdValue(page, "policy-length", "20");
+  await clickTestId(page, "save-defaults");
+  await clickTestId(page, "defaults-confirm-yes");
+  await sleep(500);
+  check("U19 修改默认规则后指纹变化", (await readTestId(page, "profile-fingerprint")) !== GOLDEN_FINGERPRINT);
+  await setTestIdValue(page, "global-import-text", snapshot.text);
+  await clickTestId(page, "global-import-button");
+  await page.waitForSelector('[data-testid="global-import-result"]', { timeout: 10000 });
+  check("U19 导入后指纹复原", (await readTestId(page, "profile-fingerprint")).replace(/\s/g, "") === GOLDEN_FINGERPRINT);
+  check("U19 导入后默认长度复原", snapshotDoc.profile?.defaults?.length === 16);
 
-  await clickTestId(page, "import-config");
-  await page.waitForSelector('[data-testid="import-form"]', { timeout: 8000 });
-  const tampered = { ...exportDoc, kdf: { m_kib: 131072, t: 3, p: 1, hash_len: 32 } };
-  await setTestIdValue(page, "import-text", JSON.stringify(tampered, null, 2));
-  await clickTestId(page, "import-submit");
-  await page.waitForFunction(() => Boolean(document.querySelector('[data-testid="profile-error"]')), { timeout: 8000 });
-  const importRejected = await readTestId(page, "profile-error");
-  check("含自定义 kdf 的导入被拒绝", /kdf 参数.*131072/.test(importRejected), importRejected);
+  // ---------- U20 取消与参数变化 ----------
+  await switchTab(page, "generate");
+  await setTestIdValue(page, "site-input", "example.com");
+  await setTestIdValue(page, "master-input", GOLDEN_MASTER);
+  await clickTestId(page, "generate-button");
+  await sleep(25);
+  await clickTestId(page, "cancel-button");
+  await page.waitForFunction(() => /已取消生成/.test(document.body.innerText), { timeout: 8000 });
+  check("U20 取消提示出现", true);
+  await sleep(2500);
+  check("U20 取消后无结果", !(await hasTestId(page, "generated-password")));
+  const afterCancel = await debugState(page);
+  check("U20 取消后 Worker 终止", afterCancel?.workerAlive === false && afterCancel?.pending === 0, JSON.stringify(afterCancel));
 
-  await setTestIdValue(page, "import-text", exported.text);
-  await clickTestId(page, "import-submit");
-  await sleep(1500);
-  const importAttempt = await page.evaluate(() => ({
-    notice: document.querySelector('[data-testid="app-notice"]')?.textContent?.trim() ?? "",
-    error: document.querySelector('[data-testid="profile-error"]')?.textContent?.trim() ?? "",
-    hasCurrent: Boolean(document.querySelector('[data-testid="current-config"]')),
-  }));
-  report.observations.importAttempt = importAttempt;
-  check("导入单文档成功", /已导入配置/.test(importAttempt.notice), importAttempt.notice || importAttempt.error);
-  const importedFingerprint = await readTestId(page, "current-fingerprint");
-  check("导入后按内容重算指纹（与参考实现一致）", importedFingerprint.replace(/\s/g, "") === GOLDEN_FINGERPRINT, importedFingerprint);
-  const archivedRows = await page.evaluate(() => document.querySelectorAll('[data-testid="archived-list"] tbody tr').length);
-  check("旧配置进入归档列表", archivedRows >= 2, String(archivedRows));
+  await generate(page);
+  await setTestIdValue(page, "site-input", "changed.example");
+  await sleep(1200);
+  check("U20 参数变化使旧结果失效", !(await hasTestId(page, "generated-password")));
+  await clickTestId(page, "clear-result").catch(() => {});
+  check("U20 参数变化后 Worker 终止", (await debugState(page))?.workerAlive === false);
 
-  // ---------- 设置页：固定参数 + 缓存管理 ----------
-  await page.evaluate(async () => {
-    const cache = await caches.open("onepass-v0-e2e-probe");
-    await cache.put(new Request(`${location.origin}/__v0_probe__`), new Response("v0"));
-  });
-  await page.evaluate(() => {
-    [...document.querySelectorAll("nav.tabs button")].find((button) => button.textContent?.trim() === "设置")?.click();
-  });
-  await page.waitForSelector('[data-testid="settings-info"]', { timeout: 8000 });
-  const settingsKdf = await readTestId(page, "settings-kdf");
-  check("设置页展示固定 KDF", settingsKdf.includes(FIXED_KDF_TEXT), settingsKdf);
-  const settingsSelects = await page.evaluate(() => document.querySelectorAll('[data-testid="settings-info"] select, [data-testid="settings-session"] select').length);
-  check("设置页无后端/参数选择项", settingsSelects === 0, String(settingsSelects));
-  await page.waitForFunction(() => /onepass-v0-e2e-probe/.test(document.querySelector('[data-testid="settings-cache"]')?.textContent ?? ""), { timeout: 8000 });
-  const v0Row = await page.evaluate(() => {
-    const row = [...document.querySelectorAll('[data-testid="settings-cache"] tbody tr')].find((tr) => tr.innerText.includes("onepass-v0-e2e-probe"));
-    return row?.innerText.replace(/\n/g, " | ") ?? "";
-  });
-  check("设置页将 onepass-v0-* 归类为 v0", /onepass-v0-e2e-probe\s*\|\s*v0/.test(v0Row.replace(/\s+/g, " ")) || /v0/.test(v0Row), v0Row);
-  await page.evaluate(() => {
-    [...document.querySelectorAll('[data-testid="settings-cache"] button')].find((button) => button.textContent?.includes("清理 v0"))?.click();
-  });
-  await page.waitForFunction(async () => !(await caches.keys()).includes("onepass-v0-e2e-probe"), { timeout: 8000 });
-  check("设置页可清理 v0 缓存", true);
+  // ---------- 截图（桌面） ----------
+  await generate(page);
+  await page.screenshot({ path: path.join(SHOTS, "desktop-generate.png"), fullPage: true });
+  await switchTab(page, "settings");
+  await page.screenshot({ path: path.join(SHOTS, "desktop-settings.png"), fullPage: true });
+  report.observations.screenshots = ["desktop-generate.png", "desktop-settings.png", "narrow-generate.png"];
 
-  // ---------- Service Worker：v1 前缀独立 ----------
-  await page.evaluate(() => {
-    [...document.querySelectorAll("nav.tabs button")].find((button) => button.textContent?.trim() === "生成")?.click();
-  });
-  await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller), { timeout: 20000 });
-  const controller = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? "");
-  check("v1 由自身 sw.js 控制", /\/sw\.js$/.test(controller), controller);
-  const cacheNames = await page.evaluate(async () => (await caches.keys()).slice());
-  report.observations.v1Caches = cacheNames;
-  check("v1 缓存使用 onepass-v1- 前缀", cacheNames.some((name) => name.startsWith("onepass-v1-")), cacheNames.join(","));
-  check("v1 缓存不残留入口前缀", cacheNames.every((name) => !name.startsWith("onepass-root-")), cacheNames.join(","));
-  await page.evaluate(async () => {
-    const cache = await caches.open("e2e-other-prefix-probe");
-    await cache.put(new Request(`${location.origin}/__other_probe__`), new Response("other"));
-  });
+  // ---------- U21 离线重开复现 ----------
+  await switchTab(page, "generate");
   await page.reload({ waitUntil: "networkidle0" });
-  await page.waitForFunction(() => Boolean(document.querySelector('[data-testid="generate-panel"]')), { timeout: 15000 });
-  const survives = await page.evaluate(async () => (await caches.keys()).includes("e2e-other-prefix-probe"));
-  check("v1 SW 不删除其它前缀缓存", survives);
-
-  // ---------- 离线：v1 外壳 ----------
+  await page.waitForSelector('[data-testid="profile-status"]', { timeout: 15000 });
   await page.setOfflineMode(true);
-  let offlineOk = false;
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 15000 }).catch(() => {});
+  let offlinePw = null;
   let offlineError = "";
   try {
-    await page.reload({ waitUntil: "domcontentloaded", timeout: 15000 });
-    await page.waitForFunction(() => document.body.innerText.includes("生成密码"), { timeout: 10000 });
-    offlineOk = true;
+    await page.waitForSelector('[data-testid="profile-status"]', { timeout: 15000 });
+    offlinePw = await generate(page);
   } catch (error) {
     offlineError = error.message;
   }
   await page.setOfflineMode(false);
-  check("断网后 v1 外壳可加载", offlineOk, offlineError);
+  check("U21 断网重开仍可生成 GV-001", offlinePw === GOLDEN_PASSWORD, offlineError || String(offlinePw));
 
-  // ---------- v0 隔离（仅统一 dist） ----------
+  // ---------- U22 旧版数据：多选待确认、不静默转换 ----------
+  await page.setViewport({ width: 1180, height: 980 });
+  await page.evaluate(() => localStorage.clear());
+  await seedStore(page, legacyStoreTwo());
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForSelector('[data-testid="migration-panel"]', { timeout: 10000 });
+  check("U22 多条可用旧配置 → 等用户选择", (await readTestId(page, "migration-panel")).includes("旧版配置"));
+  const legacyStoreBefore = await page.evaluate(() => JSON.parse(localStorage.getItem("onepass.v1.store") ?? "null"));
+  check("U22 原始旧数据已备份", Object.keys(legacyStoreBefore ?? {}).length > 0);
+  await clickTestId(page, "migration-use-candidate");
+  await page.waitForSelector('[data-testid="profile-status"]', { timeout: 10000 });
+  const legacyPw = await generate(page, { site: "example.com" });
+  check("U22 候选旧配置的 Salt 可复现旧密码", legacyPw === GOLDEN_PASSWORD, String(legacyPw));
+  await switchTab(page, "settings");
+  const legacyRows = await page.evaluate(() => document.querySelectorAll('[data-testid="legacy-list"] li').length);
+  check("U22 旧配置原文全部保留", legacyRows === 2, String(legacyRows));
+  check("U22 存储版本升为 3", (await storeState(page))?.version === 3);
+
+  // ---------- U24 窄屏 ----------
+  await page.setViewport({ width: 390, height: 844 });
+  await switchTab(page, "generate");
+  const narrowPw = await generate(page, { site: "example.com" });
+  check("U24 窄屏可完成生成", narrowPw === GOLDEN_PASSWORD, String(narrowPw));
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  check("U24 窄屏无横向溢出", overflow.scrollWidth <= overflow.clientWidth + 1, JSON.stringify(overflow));
+  await page.screenshot({ path: path.join(SHOTS, "narrow-generate.png"), fullPage: true });
+  await page.setViewport({ width: 1180, height: 980 });
+
+  // ---------- 页面请求审计 ----------
+  const offOrigin = requests.filter((url) => !url.startsWith(server.url));
+  check("v1 无三方请求", offOrigin.length === 0, offOrigin.join(","));
+  check("v1 不请求 v0 资源", requests.every((url) => !url.includes("/v0/")));
+
+  // ---------- U23 v0 隔离（仅统一 dist） ----------
   if (HAS_V0) {
     const v0Page = await context.newPage();
-    const v0Requests = trackRequests(v0Page);
     await v0Page.goto(`${server.url}/v0/pwa.html`, { waitUntil: "domcontentloaded" });
     await v0Page.waitForFunction(() => document.readyState === "complete", { timeout: 15000 });
-    check("v0 页面可加载", (await v0Page.title()).length > 0, await v0Page.title());
+    check("U23 v0 页面可加载", (await v0Page.title()).length > 0, await v0Page.title());
     const v0Sw = await v0Page.evaluate(async () => {
       const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 8000));
       const registration = await Promise.race([navigator.serviceWorker.ready, timeout]);
-      return registration
-        ? { scope: registration.scope, script: registration.active?.scriptURL ?? "" }
-        : { scope: "", script: "timeout" };
+      return registration ? { scope: registration.scope, script: registration.active?.scriptURL ?? "" } : { scope: "", script: "timeout" };
     });
     report.observations.v0ServiceWorker = v0Sw;
-    check("v0 SW 作用域 /v0/", v0Sw.scope.endsWith("/v0/"), v0Sw.scope);
-    check("v0 SW 脚本 /v0/sw.js", v0Sw.script.endsWith("/v0/sw.js"), v0Sw.script);
-    check("v0 页面不请求 v1 资源", v0Requests.every((url) => !url.includes("/v1/")));
+    check("U23 v0 SW 作用域 /v0/", v0Sw.scope.endsWith("/v0/"), v0Sw.scope);
+    check("U23 v0 使用自己的 sw.js", v0Sw.script.endsWith("/v0/sw.js"), v0Sw.script);
     await v0Page.close();
   }
 

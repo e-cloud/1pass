@@ -16,7 +16,8 @@
     "release:archive": "node scripts/release/archive.mjs",
     "release:verify": "node scripts/release/verify-package.mjs",
     "ci:integrity": "node scripts/ci/check-integrity.mjs",
-    "ci:dist": "node scripts/ci/verify-dist.mjs"
+    "ci:dist": "node scripts/ci/verify-dist.mjs",
+    "screenshot:stage4": "node scripts/screenshot-stage4.mjs"
   },
   "devDependencies": {
     "puppeteer-core": "26.1.0"

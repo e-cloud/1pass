@@ -155,6 +155,35 @@ button:disabled {
   align-items: center;
 }
 
+/* 账号 + 修订号这一行：标签高度不同，底对齐更稳；修订号控件不折行。 */
+.row.wrap {
+  align-items: flex-end;
+}
+
+label.field.inline {
+  margin-bottom: 0;
+}
+
+label.field.inline > input {
+  min-width: 220px;
+}
+
+.revision {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.revision input[type="number"] {
+  width: 96px;
+  text-align: center;
+}
+
+.revision .ghost {
+  padding: 4px 12px;
+}
+
 .grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;

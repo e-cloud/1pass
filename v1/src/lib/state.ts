@@ -1,69 +1,74 @@
 /**
- * 全局状态与应用级操作。
+ * 应用级状态与操作（Stage 4 T01/T06）。
  *
- * Stage 3 §三-C：本层不再提供“多配置切换”。任意时刻最多一条活动配置参与生成，
- * 历史配置以 archived=true 只读保留；需要换参数时必须“创建或导入新配置”。
- * 所有会改变派生结果的字段（Salt/长度/字符集/掩码/Site ID/账号/修订号）都不提供原地修改入口。
+ * 设计原则：
+ *   - 全局 Profile 只有一条（可为空），没有“多配置切换/归档”；
+ *   - 网站、账号、修订号与本次密码规则都是临时生成状态，不进存储；
+ *   - 迁移与旧数据只读保留，界面必须显式操作，数据不静默删除或改写。
  */
 import { reactive } from "vue";
 import {
   STORE_KEY,
-  applyMetaEdit,
-  buildProfile,
-  derivationFieldsChanged,
+  backupLegacyText,
   emptyStore,
-  exportDocument,
-  importDocument,
+  exportGlobalDocument,
+  globalProfileFromLegacy,
+  importGlobalDocument,
   loadStore,
-  randomId,
+  rawStoreText,
   resetStoreStorage,
   saveStore,
-  type ImportOutcome,
-  type Profile,
-  type StoreV2,
+  updateGlobalDefaults,
+  type GlobalProfile,
+  type PolicyDefaults,
+  type StoreV3,
 } from "./profile";
 
-export type ViewName = "generate" | "profiles" | "settings";
+export type ViewName = "generate" | "settings";
 
 export interface GeneratedRecord {
   password: string;
   attempts: number;
   bytesConsumed: number;
   elapsedMs: number;
-  profileId: string;
-  profileName: string;
   siteId: string;
   accountId: string;
+  revision: number;
+  /** default = 全局 Profile；exception = 例外元数据。 */
+  source: "default" | "exception";
   generatedAt: string;
 }
 
 export const state = reactive({
-  store: emptyStore() as StoreV2,
+  store: emptyStore() as StoreV3,
   view: "generate" as ViewName,
   corrupted: false,
   errorMessage: null as string | null,
   noticeMessage: null as string | null,
   updateReady: false,
   generated: null as GeneratedRecord | null,
-  busy: false,
-  /** 最近一次导入的备注（迁移/兼容提示），仅界面展示。 */
-  importNotes: [] as string[],
-  /** 迁移提示：本次启动是否从 v1 存储升级。 */
-  migratedFromV1: false,
+  /** 迁移提示（本次会话内展示一次），内容来自 loadStore().migration.notes。 */
+  migrationNotes: [] as string[],
+  migratedFromLegacy: false,
+  /** 迁移前的原始存储文本（仅内存；用于“下载旧数据”按钮）。 */
+  legacyRawText: null as string | null,
+  backupKey: null as string | null,
 });
 
-export function initStore(): void {
-  const outcome = loadStore();
+export async function initStore(): Promise<void> {
+  const outcome = await loadStore();
   state.store = outcome.store;
   state.corrupted = outcome.corrupted;
-  state.migratedFromV1 = outcome.migrated;
   state.errorMessage = outcome.error;
+  state.migratedFromLegacy = outcome.migrated;
+  state.legacyRawText = outcome.legacyRawText;
+  state.migrationNotes = outcome.store.migration.notes.slice();
   if (outcome.corrupted) {
-    // 损坏时不覆盖原数据：保留原始字符串等待用户导出/重置。
+    // 损坏时不覆盖原数据：保留原始文本等待用户导出/重置。
     return;
   }
   if (outcome.migrated) {
-    // 迁移结果立即落盘，保证下次启动按 v2 读取。
+    if (outcome.legacyRawText) state.backupKey = backupLegacyText(outcome.legacyRawText);
     try {
       saveStore(outcome.store);
     } catch (error) {
@@ -81,91 +86,130 @@ export function persist(): void {
   }
 }
 
-/** 当前唯一活动配置；没有则返回 null（界面提示创建或导入）。 */
-export function activeProfile(): Profile | null {
-  return state.store.profiles.find((profile) => !profile.archived) ?? null;
-}
-
-export function archivedProfiles(): Profile[] {
-  return state.store.profiles.filter((profile) => profile.archived);
+export function activeProfile(): GlobalProfile | null {
+  return state.store.profile;
 }
 
 export function setNotice(message: string | null): void {
   state.noticeMessage = message;
 }
 
-/** 仅可修改展示字段；派生字段的修改会被数据层拒绝（见 profile.derivationFieldsChanged）。 */
-export function saveActiveMeta(meta: { name?: string; siteInput?: string }): Profile {
-  const current = activeProfile();
-  if (!current) throw new Error("当前没有活动配置");
-  const next = applyMetaEdit(current, meta);
-  // 运行时兜底：展示字段的保存绝不允许顺带改动任何影响密码结果的字段。
-  const changed = derivationFieldsChanged(current, next);
-  if (changed.length > 0) {
-    throw new Error(`保存被拒绝：不允许原地修改派生参数（${changed.join("、")}）；请创建或导入新配置。`);
-  }
-  state.store.profiles = state.store.profiles.map((profile) => (profile.id === current.id ? next : profile));
-  persist();
-  return next;
-}
-
-function archiveActive(reason: string): void {
-  state.store.profiles = state.store.profiles.map((profile) =>
-    profile.archived ? profile : { ...profile, archived: true, archivedReason: reason },
-  );
-}
-
-/**
- * 创建新配置。旧配置自动归档（原因 replaced），数据不删除，避免误删与不可逆。
- * 新配置成为唯一活动配置。
- */
-export async function createConfig(args: Parameters<typeof buildProfile>[0]): Promise<Profile> {
-  const profile = await buildProfile(args);
-  archiveActive("replaced");
-  state.store.profiles = [...state.store.profiles, profile];
-  state.store.preferences.activeProfileId = profile.id;
-  persist();
-  return profile;
-}
-
-/** 导入单文档配置；旧活动配置归档，导入项成为唯一活动配置。 */
-export async function importConfig(text: string): Promise<ImportOutcome> {
-  const outcome = await importDocument(text);
-  const existing = activeProfile();
-  let profile = outcome.profile;
-  if (existing && existing.id === profile.id) profile = { ...profile, id: randomId() };
-  if (state.store.profiles.some((item) => item.id === profile.id)) profile = { ...profile, id: randomId() };
-  archiveActive("replaced");
-  state.store.profiles = [...state.store.profiles, profile];
-  state.store.preferences.activeProfileId = profile.id;
-  state.importNotes = outcome.notes;
-  persist();
-  return { ...outcome, profile };
-}
-
-export function exportActive(): string {
-  const current = activeProfile();
-  if (!current) throw new Error("当前没有活动配置，无法导出");
-  return exportDocument(current);
-}
-
-export function resetStore(): void {
-  resetStoreStorage();
-  state.store = emptyStore();
-  state.corrupted = false;
-  state.errorMessage = null;
-  state.noticeMessage = null;
-  state.generated = null;
-  state.importNotes = [];
-  state.migratedFromV1 = false;
+export function setView(view: ViewName): void {
+  state.view = view;
 }
 
 export function clearGenerated(): void {
   state.generated = null;
 }
 
-export function setView(view: ViewName): void {
-  state.view = view;
+export function resetAll(): void {
+  resetStoreStorage();
+  state.store = emptyStore();
+  state.corrupted = false;
+  state.errorMessage = null;
+  state.noticeMessage = null;
+  state.generated = null;
+  state.migrationNotes = [];
+  state.migratedFromLegacy = false;
+  state.legacyRawText = null;
+  state.backupKey = null;
 }
 
-export { STORE_KEY };
+/** 保存全局 Profile（创建或替换）；调用方负责在替换前提示备份。 */
+export function setProfile(profile: GlobalProfile): void {
+  state.store.profile = profile;
+  state.store.migration = { pending: false, candidateId: null, notes: state.store.migration.notes };
+  persist();
+}
+
+/** 修改全局默认规则（Salt 不变）。只在用户显式确认后调用。 */
+export async function saveDefaults(defaults: PolicyDefaults): Promise<GlobalProfile> {
+  const current = activeProfile();
+  if (!current) throw new Error("当前没有全局配置");
+  const next = await updateGlobalDefaults(current, defaults);
+  state.store.profile = next;
+  persist();
+  return next;
+}
+
+/** 迁移待确认：useCandidate=true 用候选旧配置的 Salt/规则建全局配置；false 从空开始。 */
+export async function resolveMigration(useCandidate: boolean): Promise<void> {
+  const migration = state.store.migration;
+  const candidate = useCandidate
+    ? state.store.legacy.find((entry) => entry.id === migration.candidateId && entry.usable)
+    : undefined;
+  if (useCandidate && !candidate) throw new Error("候选旧配置不存在或不可用");
+  const profile = candidate ? await globalProfileFromLegacy(candidate) : null;
+  state.store.profile = profile;
+  state.store.migration = {
+    pending: false,
+    candidateId: null,
+    notes: [
+      ...state.store.migration.notes,
+      candidate ? "已将所选旧配置的 Salt 与默认规则转为全局配置。" : "已从空配置开始；旧数据仍保留在历史数据中。",
+    ],
+  };
+  persist();
+}
+
+export async function importProfile(text: string): Promise<{ notes: string[]; droppedSiteFields: string[] }> {
+  const outcome = await importGlobalDocument(text);
+  state.store.profile = outcome.profile;
+  state.store.migration = { pending: false, candidateId: null, notes: [] };
+  persist();
+  return { notes: outcome.notes, droppedSiteFields: outcome.droppedSiteFields };
+}
+
+export function exportProfile(): string {
+  const current = activeProfile();
+  if (!current) throw new Error("当前没有全局配置，无法导出");
+  return exportGlobalDocument(current);
+}
+
+/** 下载任意文本（界面按钮用；不触碰秘密数据）。 */
+export function downloadText(filename: string, text: string): void {
+  const blob = new Blob([text], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function exportLegacyEntry(entryId: string): string {
+  const entry = state.store.legacy.find((item) => item.id === entryId);
+  if (!entry) throw new Error("历史配置不存在");
+  return JSON.stringify(
+    {
+      schema: "onepass.v1.legacy-entry",
+      sourceVersion: entry.sourceVersion,
+      label: entry.label,
+      usable: entry.usable,
+      reason: entry.reason,
+      profile: entry.raw,
+    },
+    null,
+    2,
+  );
+}
+
+export function allLegacyDocument(): string {
+  return JSON.stringify(
+    {
+      schema: "onepass.v1.legacy-export",
+      exportedAt: new Date().toISOString(),
+      entries: state.store.legacy.map((entry) => ({
+        sourceVersion: entry.sourceVersion,
+        label: entry.label,
+        usable: entry.usable,
+        reason: entry.reason,
+        profile: entry.raw,
+      })),
+    },
+    null,
+    2,
+  );
+}
+
+export { STORE_KEY, rawStoreText };
