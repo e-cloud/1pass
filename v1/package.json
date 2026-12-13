@@ -1,0 +1,26 @@
+{
+  "name": "onepass-v1",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "test:vectors": "node scripts/verify-vectors.mjs"
+  },
+  "dependencies": {
+    "argon2id": "1.0.1",
+    "tldts": "7.6.7",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "puppeteer-core": "26.1.0",
+    "typescript": "~5.9.2",
+    "vite": "^8.4.2",
+    "vue-tsc": "^3.1.0"
+  }
+}

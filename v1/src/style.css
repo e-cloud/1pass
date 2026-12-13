@@ -1,0 +1,290 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --panel: #121b2b;
+  --panel-2: #17233a;
+  --border: #24334d;
+  --text: #e6edf7;
+  --muted: #93a4bf;
+  --accent: #5aa9ff;
+  --danger: #ff6b6b;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+#app {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+header.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 0 16px;
+}
+
+header.top h1 {
+  font-size: 22px;
+  margin: 0;
+}
+
+.badge {
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: var(--muted);
+}
+
+nav.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+nav.tabs button {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+
+nav.tabs button.active {
+  border-color: var(--accent);
+  background: var(--panel-2);
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.panel h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+
+label.field {
+  display: block;
+  margin-bottom: 12px;
+}
+
+label.field span,
+.field-title {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="file"],
+select,
+textarea {
+  width: 100%;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: #0d1523;
+  color: var(--text);
+  font-size: 14px;
+}
+
+textarea {
+  min-height: 90px;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+button.primary,
+button.ghost,
+button.danger {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #06101f;
+  font-weight: 600;
+}
+
+button.danger {
+  border-color: #7f2a2a;
+  color: var(--danger);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 13px;
+  margin: 8px 0;
+}
+
+.ok {
+  color: var(--ok);
+  font-size: 13px;
+}
+
+.warn {
+  color: var(--warn);
+  font-size: 13px;
+}
+
+.banner {
+  border: 1px solid #6b4b13;
+  background: #2a2109;
+  color: var(--warn);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.banner.danger {
+  border-color: #7f2a2a;
+  background: #2a1010;
+  color: #fecaca;
+}
+
+.pw-box {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #07101d;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 10px 0;
+}
+
+.pw-value {
+  flex: 1;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 20px;
+  word-break: break-all;
+  letter-spacing: 0.5px;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 6px 12px;
+  font-size: 13px;
+}
+
+.kv dt {
+  color: var(--muted);
+}
+
+.kv dd {
+  margin: 0;
+  word-break: break-all;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-item {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.profile-item.active {
+  border-color: var(--accent);
+}
+
+.account-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.secret-input {
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+footer.foot {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 12px 0 24px;
+  line-height: 1.8;
+}
+
+footer.foot a {
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
