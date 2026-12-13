@@ -1,8 +1,8 @@
 # Stage 2 实现总结（v0 → v1 迁移与统一发布）
 
 > 本文件记录 Stage 2 的实际执行结果；未完成/未验证部分明确标注 PARTIAL 或未执行。
-> 基线：`master@31d6c43`（v0 0.5.0，2018-05-26）+ `onepass-modern-stage1/`（Stage 1 证据，未提交前）。
-> 环境：Windows 10、Node 24.16.0、pnpm 10.14.0、Chrome/Edge 本机、`v0` 构建用 `node@10.24.1`（npx）。
+> 基线：`master@31d6c43`（v0 0.5.0，2018-05-26）+ `validation/stage1/`（Stage 1 证据，已入库）。
+> 环境：Windows 10、Node v24.20.0、npm 10.8.1、Chrome/Edge 本机、`v0` 构建用 `node@10.24.1`（npx）。
 
 ## 1. 任务完成状态
 
@@ -11,13 +11,14 @@
 | T01 | 盘点 v0 现状（源码/构建/部署/测试） | 完成 | `reports/Stage2_验证/_raw/t01_repo.json`、`t01_build.json`、`t01_live.json`、`gh-pages-compare.json` |
 | T02 | v0 移入 `v0/`、构建产物忽略、基线归档 | 完成 | `7513b35`；`validation/baseline-v0-0.5.0`（32 文件 + `SHA256SUMS.txt`） |
 | T03 | v0 基线修复（SW 前缀/存储白名单/模板变量） | 完成 | `f8dd680`、`9390a34`、`5d8d003`；v0 0.5.1 构建成功；`v0_mocha.log` |
-| T04 | 根入口壳 + 统一构建 + v0/v1 子目录 | 完成 | `8057a8b`；`dist/` 50 文件；`e2e_root.json` |
+| T04 | 根入口壳 + 统一构建 + v0/v1 子目录 | 完成 | `8057a8b`；`dist/` 51 文件；`e2e_root.json` |
 | T05 | v1 页内实现（生成/配置/设置） | 完成 | `2b609f7`；`v1/src/` + `v1/vite.config.ts` 构建产物 |
 | T06 | v1 E2E（黄金向量、冻结、域/账号、离线、SW 隔离） | 完成 | `fcede39`、`9390a34`；`e2e_v1.json` 23/23 |
-| T07 | 根入口数据路径 E2E（导入/导出/损坏容错/缓存） | 完成 | `5d8d003`；`e2e_root.json` 20/20 |
+| T07 | 根入口数据路径 E2E（导入/导出/损坏容错/缓存/旧链接重定向） | 完成 | `5d8d003`；`e2e_root.json` 21/21 |
 | T08 | 主路径/边界/离线/隔离 | 完成（桌面）；真机 PARTIAL | 同 T06/T07；Android/iOS 真机未测 |
 | T09 | 文档（迁移/部署/实现总结） | 完成 | 本文件、`MIGRATION_v0_to_v1.md`、`DEPLOY_STRUCTURE.md`、`Stage2_验证计划.md` |
 | T10 | 汇报 | 进行中 | 最终答复 |
+| T11 | 评审决策落实（重定向/缓存命名/Stage 1 收敛） | 完成 | `pwa.html` 重定向 + E2E、缓存名去双前缀、`validation/stage1` 收敛说明 |
 
 ## 2. v0（Legacy）基线修复
 
@@ -43,12 +44,14 @@ npm run build      # v1 (vite) → v0 (node@10 + gulp) → 根入口 → dist/
 npm run serve      # 127.0.0.1:48100
 ```
 
-- `scripts/build.mjs`：生成 `root-<ts>`/`v1-<ts>` 构建 ID，组装 `dist/v1/`、`dist/v0/`、根入口文件与 `dist/build-meta.json`，
+- `scripts/build.mjs`：生成 `<ts>` 构建令牌（可用于 `ONEPASS_BUILD_ID`/`ONEPASS_V1_BUILD_ID` 覆盖），组装
+  `dist/v1/`、`dist/v0/`、根入口文件（含旧书签兼容页 `pwa.html`）与 `dist/build-meta.json`，
   并注入两套 SW 的缓存名与根入口 `window.__DSH_BUILD__`。
 - `scripts/serve-dist.mjs`：静态服务，支持 `/`、`/v0`、`/v1` 目录索引与 `/v1/*` SPA 回退；
   默认发送 COOP/COEP 头，`isolation:false` 时关闭（供 v0 兼容性排查）。
-- 当前产物：`buildId=root-mxlu2nsy`、`v1BuildId=v1-mxlu2nsy`、`v0Version=0.5.1`、50 文件（根 6 + v1 12 + v0 32）；
-  v1 主包 386,556 B（gzip ≈158.9 KB），根入口 3,405 B + 5,151 B，v0 353,955 B。
+- 当前产物：`buildId=mxlvbnp5`、`v1BuildId=mxlvbnp5`、`v0Version=0.5.1`、51 文件（根 7 + v1 12 + v0 32）；
+  缓存名 `onepass-root-<ts>`、`onepass-v1-<ts>`（无双前缀）。
+  v1 主包 386,553 B（gzip ≈158.9 KB），根入口 3,389 B + 5,151 B，v0 353,955 B。
 
 **DOM/入口隔离**：根入口不加载 v0/v1 业务脚本；`/v1/` 与 `/v0/` 各自独立目录与 SW scope；
 根 SW 只清理 `onepass-root-*`，v1 SW 不删任何缓存，v0 由 Workbox 管理自身 precache（详见 `DEPLOY_STRUCTURE.md`）。
@@ -83,6 +86,7 @@ npm run serve      # 127.0.0.1:48100
 | 根入口导入（1 配置，指纹重算 `F5C5-70C8-9E20`）/导出（schema 校验）/拒绝含主密码 | PASS | `e2e_root.json` |
 | 损坏存储保留原文、不覆盖 | PASS | 同上 |
 | 旧根缓存默认保留 + 显式清理只删 `onepass-root-*` | PASS | 同上 |
+| 旧 `/pwa.html` 返回重定向页（meta refresh → `./v0/pwa.html`） | PASS | 同上 |
 | v0 安装页标题、`./pwa.html?` 链接、书签面板占位符已替换 | PASS | 同上 |
 | v0 SW scope `/v0/`、脚本 `/v0/sw.js`、两套 v1/根缓存并存 | PASS | `e2e_v1.json` |
 | 生产目录（`dist/`）加载、`/v1/` 主包与 manifest 可访问 | PASS | `t01_build.json`、`e2e_root.json` |
@@ -91,7 +95,7 @@ E2E 运行方式（单实例串行，避免端口冲突）：
 
 ```powershell
 npm run test:pwa    # 23/23
-npm run test:root   # 20/20
+npm run test:root   # 21/21
 ```
 
 ## 6. 未覆盖 / PARTIAL
@@ -102,11 +106,13 @@ npm run test:root   # 20/20
 - **v1 密码管理器集成**：未做。
 - **v0 的 8 个既有测试失败**：未修复（冻结基线），已记录为已知缺陷。
 
-## 7. 待确认决策
+## 7. 决策记录（2026-12-13 确认）
 
-1. 是否接受 v0 的 8 个既有 BaseN 长字符串测试失败作为“冻结基线”的已知缺陷（不修 v0 算法）。
-2. gh-pages 根路径复用 `/index.html` 是否保留旧 `/pwa.html` 重定向（旧书签会 404）。
-3. v1 是否需要在 v1.1 增加“从 v0 参数导入”的辅助表单（仅辅助填写，不做算法迁移）。
-4. 是否把 Stage 1 的 `onepass-modern-stage1/` 证据目录一并提交到主仓库（当前已提交，67 MB 级别，含 wasm 依赖）。
-5. 真机验证（Android/iOS）排期与责任方；未完成前 Stage 2 保持 PARTIAL。
-6. 根缓存名 `onepass-root-root-<ts>` 的双前缀是否需在 v1.1 统一（当前按实现记录，不影响正确性）。
+| # | 决策 | 处置 |
+| --- | --- | --- |
+| 1 | 接受 v0 的 8 个既有 BaseN 长字符串测试失败为“冻结基线”已知缺陷 | 已接受；不修 v0 算法，记录于 §2 与 `MIGRATION_v0_to_v1.md` |
+| 2 | 保留旧 `/pwa.html` 重定向 | 已实现 `dist/pwa.html`（meta refresh → `./v0/pwa.html`），并纳入根 SW 预缓存与 E2E |
+| 3 | 增加“从 v0 参数导入”的辅助表单 | 不增加（用户决定） |
+| 4 | Stage 1 证据目录是否长期保留 | 不长期保留独立目录；证据已收敛到 `validation/stage1/`（111 文件），可从 `2087240` 恢复 |
+| 5 | 真机验证排期与责任方 | 用户明确暂不处理；相关结论保持 PARTIAL |
+| 6 | 根缓存名双前缀 | 已修复：构建令牌不再带 `root-`/`v1-` 前缀，缓存名为 `onepass-root-<ts>` / `onepass-v1-<ts>` |

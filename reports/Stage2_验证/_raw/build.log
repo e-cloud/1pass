@@ -1,0 +1,61 @@
+
+> onepass-site@2.0.0 build
+> node scripts/build.mjs
+
+[site] buildId=mxlvbnp5 · v1BuildId=mxlvbnp5 · v0Version=0.5.1
+(node:30112) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+> onepass-v1@1.0.0 build
+> vue-tsc --noEmit -p tsconfig.json && vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 42 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                      0.61 kB │ gzip:   0.34 kB
+dist/assets/no-simd-ByNQZFmN.wasm    3.66 kB │ gzip:   1.33 kB
+dist/assets/simd-D3K7xn2B.wasm       4.41 kB │ gzip:   0.98 kB
+dist/assets/worker-BZJBIE99.js      15.24 kB
+dist/assets/index-D4Wdnw0s.css       3.49 kB │ gzip:   1.21 kB
+dist/assets/index-BUQEkroB.js      386.55 kB │ gzip: 158.99 kB
+
+✓ built in 321ms
+[v1] build mxlvbnp5 · cache onepass-v1-mxlvbnp5 · precache 11 files
+[v0] 使用 Node 10.24.1 执行 gulp build（NODE_ENV=Production）
+(node:35556) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[[90m21:17:15[39m] Failed to load external module @babel/register
+[[90m21:17:15[39m] Requiring external module babel-register
+[[90m21:17:16[39m] Using gulpfile E:\github\group-e-cloud\1pass\v0\gulpfile.babel.js
+[[90m21:17:16[39m] Starting 'build'...
+[[90m21:17:16[39m] Starting 'clean'...
+[[90m21:17:16[39m] Finished 'clean' after 19 ms
+[[90m21:17:16[39m] Starting 'install'...
+[[90m21:17:16[39m] Starting 'build-install-tpl'...
+[[90m21:17:16[39m] Starting 'mobile'...
+[[90m21:17:16[39m] Starting 'mobile:pwa:index'...
+[[90m21:17:16[39m] Starting 'mobile:pwa:deps'...
+[[90m21:17:16[39m] Starting 'assets'...
+(node:28628) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+[[90m21:17:17[39m] Finished 'mobile:pwa:index' after 157 ms
+[[90m21:17:17[39m] Finished 'build-install-tpl' after 170 ms
+[[90m21:17:17[39m] Starting 'build-install-js'...
+[[90m21:17:17[39m] Finished 'mobile:pwa:deps' after 357 ms
+[[90m21:17:17[39m] Starting 'mobile:pwa'...
+[[90m21:17:17[39m] Finished 'build-install-js' after 354 ms
+[[90m21:17:17[39m] Finished 'install' after 524 ms
+[[90m21:17:18[39m] Finished 'mobile' after 1.48 s
+[[90m21:17:18[39m] Finished 'mobile:pwa' after 1.12 s
+[[90m21:17:18[39m] Starting 'mobile:all'...
+[[90m21:17:18[39m] Finished 'mobile:all' after 15 ms
+[[90m21:17:18[39m] Finished 'assets' after 1.51 s
+[[90m21:17:18[39m] Starting 'build-service-worker'...
+[[90m21:17:18[39m] Finished 'build-service-worker' after 23 ms
+[[90m21:17:18[39m] Starting 'bundle'...
+[[90m21:17:18[39m] Finished 'bundle' after 430 ms
+[[90m21:17:18[39m] Finished 'build' after 2 s
+[v0] build ok · version 0.5.1 · E:\github\group-e-cloud\1pass\v0\dist
+[site] build ok · cache=onepass-root-mxlvbnp5
+[site] dist 文件数 58 · 见 dist/build-meta.json

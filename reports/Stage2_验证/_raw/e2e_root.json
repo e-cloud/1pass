@@ -1,10 +1,10 @@
 {
-  "startedAt": "2026-12-13T12:42:22.072Z",
+  "startedAt": "2026-12-13T13:17:48.590Z",
   "environment": {
     "executablePath": "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
     "browserVersion": "Chrome/159.0.8154.58",
-    "buildId": "root-mxlu2nsy",
-    "v1BuildId": "v1-mxlu2nsy"
+    "buildId": "mxlvbnp5",
+    "v1BuildId": "mxlvbnp5"
   },
   "checks": [
     {
@@ -75,17 +75,22 @@
     {
       "name": "旧入口缓存默认保留",
       "ok": true,
-      "detail": "onepass-root-root-mxlu2nsy,onepass-v1-v1-mxlu2nsy,onepass-root-old-test"
+      "detail": "onepass-root-mxlvbnp5,onepass-v1-mxlvbnp5,onepass-root-old-test"
     },
     {
       "name": "显式清理旧入口缓存",
       "ok": true,
-      "detail": "onepass-root-root-mxlu2nsy,onepass-v1-v1-mxlu2nsy"
+      "detail": "onepass-root-mxlvbnp5,onepass-v1-mxlvbnp5"
     },
     {
       "name": "清理不影响当前入口缓存",
       "ok": true,
-      "detail": "onepass-root-root-mxlu2nsy,onepass-v1-v1-mxlu2nsy"
+      "detail": "onepass-root-mxlvbnp5,onepass-v1-mxlvbnp5"
+    },
+    {
+      "name": "旧 /pwa.html 返回重定向页",
+      "ok": true,
+      "detail": ""
     },
     {
       "name": "v0 安装页标题",
@@ -126,5 +131,5 @@
     "bookmarkletBytes": 26834
   },
   "result": "PASS",
-  "finishedAt": "2026-12-13T12:42:28.359Z"
+  "finishedAt": "2026-12-13T13:17:54.744Z"
 }

@@ -54,7 +54,7 @@
 ```powershell
 npm run build
 npm run test:pwa     # v1 E2E 23/23
-npm run test:root    # 根 E2E 20/20
+npm run test:root    # 根 E2E 21/21
 ```
 
 - `reports/Stage2_验证/_raw/e2e_v1.json`：GV-001 密码、冻结结果、SW scope、缓存命名空间、离线外壳。

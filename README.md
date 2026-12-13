@@ -35,7 +35,7 @@ npm ci; npm ci --prefix v1; npm ci --prefix v0
 npm run build       # v1 → v0 → 根入口，产物在 dist/
 npm run serve       # http://127.0.0.1:48100
 npm run test:pwa    # v1 E2E 23 项
-npm run test:root   # 根入口 E2E 20 项
+npm run test:root   # 根入口 E2E 21 项
 ```
 
 安全提示：本阶段未冻结任何候选参数，未向远端推送；v1 主密码不落盘、导出不包含主密码。

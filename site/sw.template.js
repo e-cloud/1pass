@@ -49,7 +49,9 @@ self.addEventListener("fetch", (event) => {
           /* 离线走缓存 */
         }
         const cache = await caches.open(CACHE_NAME);
-        return (await cache.match("./index.html")) || Response.error();
+        // 旧书签的 /pwa.html 是纯重定向页，离线时也返回它，避免落到根壳。
+        const fallback = url.pathname.endsWith("/pwa.html") ? "./pwa.html" : "./index.html";
+        return (await cache.match(fallback)) || Response.error();
       })(),
     );
     return;

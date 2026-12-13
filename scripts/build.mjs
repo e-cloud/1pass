@@ -18,10 +18,12 @@ const DIST = path.join(ROOT, "dist");
 const V1_DIR = path.join(ROOT, "v1");
 const V0_DIR = path.join(ROOT, "v0");
 
-function makeId(prefix, envValue) {
+function makeId(envValue) {
   const provided = (envValue ?? "").trim();
   if (provided) return provided;
-  return `${prefix}-${Date.now().toString(36)}`;
+  // 只返回时间戳令牌；缓存名前缀由使用方拼接（onepass-root-/onepass-v1-），
+  // 避免出现 onepass-root-root-<ts> 这类双前缀。
+  return Date.now().toString(36);
 }
 
 function run(command, commandArgs, options = {}) {
@@ -33,8 +35,8 @@ function run(command, commandArgs, options = {}) {
   });
 }
 
-const buildId = makeId("root", process.env.ONEPASS_BUILD_ID);
-const v1BuildId = makeId("v1", process.env.ONEPASS_V1_BUILD_ID);
+const buildId = makeId(process.env.ONEPASS_BUILD_ID);
+const v1BuildId = makeId(process.env.ONEPASS_V1_BUILD_ID);
 const v0Version = JSON.parse(readFileSync(path.join(V0_DIR, "package.json"), "utf8")).version;
 
 console.log(`[site] buildId=${buildId} · v1BuildId=${v1BuildId} · v0Version=${v0Version}`);
@@ -59,9 +61,10 @@ const entryIndex = fillTokens(await readText(path.join(ROOT, "site", "index.html
 await writeText(path.join(DIST, "index.html"), entryIndex);
 await cp(path.join(ROOT, "site", "styles.css"), path.join(DIST, "styles.css"));
 await cp(path.join(ROOT, "site", "app.js"), path.join(DIST, "app.js"));
+await cp(path.join(ROOT, "site", "pwa.html"), path.join(DIST, "pwa.html"));
 await cp(path.join(V1_DIR, "dist", "favicon.ico"), path.join(DIST, "favicon.ico"));
 
-const precache = ["./", "./index.html", "./styles.css", "./app.js", "./build-meta.json", "./favicon.ico"];
+const precache = ["./", "./index.html", "./styles.css", "./app.js", "./pwa.html", "./build-meta.json", "./favicon.ico"];
 const swSource = fillTokens(await readText(path.join(ROOT, "site", "sw.template.js")), {
   BUILD_ID: buildId,
   PRECACHE: JSON.stringify(precache),

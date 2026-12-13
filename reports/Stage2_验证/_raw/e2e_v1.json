@@ -1,23 +1,23 @@
 {
   "browser": "Chrome/159.0.8154.58",
   "meta": {
-    "buildId": "root-mxlu2nsy",
-    "v1BuildId": "v1-mxlu2nsy",
+    "buildId": "mxlvbnp5",
+    "v1BuildId": "mxlvbnp5",
     "v0Version": "0.5.1",
-    "builtAt": "2026-12-13T12:42:21.215Z",
+    "builtAt": "2026-12-13T13:17:18.978Z",
     "caches": {
-      "root": "onepass-root-root-mxlu2nsy",
-      "v1": "onepass-v1-v1-mxlu2nsy",
+      "root": "onepass-root-mxlvbnp5",
+      "v1": "onepass-v1-mxlvbnp5",
       "v0": "onepass-v0-*"
     },
     "sizes": {
-      "rootIndexBytes": 3405,
+      "rootIndexBytes": 3389,
       "rootAppBytes": 5151,
-      "v1AssetsBytes": 413383,
+      "v1AssetsBytes": 413380,
       "v0TotalBytes": 353955
     }
   },
-  "startedAt": "2026-12-13T12:42:29.446Z",
+  "startedAt": "2026-12-13T13:17:35.945Z",
   "checks": [
     {
       "name": "入口标题",
@@ -52,7 +52,7 @@
     {
       "name": "入口 SW 缓存已建立",
       "ok": true,
-      "detail": "onepass-root-root-mxlu2nsy"
+      "detail": "onepass-root-mxlvbnp5"
     },
     {
       "name": "v1 生成页渲染",
@@ -82,7 +82,7 @@
     {
       "name": "GV-001 attempts=1",
       "ok": true,
-      "detail": "E2E example.com · example.com · 无账号 · 尝试 1 次 · 派生 247 ms · 120 秒后自动隐藏   生成结果只显示在内存中，不写入任何存储；复制后请留意剪贴板可能被其它应用读取。 "
+      "detail": "E2E example.com · example.com · 无账号 · 尝试 1 次 · 派生 215 ms · 120 秒后自动隐藏   生成结果只显示在内存中，不写入任何存储；复制后请留意剪贴板可能被其它应用读取。 "
     },
     {
       "name": "v1 由 /v1/sw.js 控制",
@@ -92,7 +92,7 @@
     {
       "name": "v1 缓存命名空间",
       "ok": true,
-      "detail": "onepass-root-root-mxlu2nsy,onepass-v1-v1-mxlu2nsy"
+      "detail": "onepass-root-mxlvbnp5,onepass-v1-mxlvbnp5"
     },
     {
       "name": "v1 SW 不删除入口缓存",
@@ -127,7 +127,7 @@
     {
       "name": "加载 v0 后 v1 缓存仍在",
       "ok": true,
-      "detail": "onepass-root-root-mxlu2nsy,onepass-v1-v1-mxlu2nsy,onepass-v0-precache-http://127.0.0.1:48101/v0/-temp"
+      "detail": "onepass-root-mxlvbnp5,onepass-v1-mxlvbnp5,onepass-v0-precache-http://127.0.0.1:48101/v0/-temp"
     },
     {
       "name": "断网后入口可加载",
@@ -137,11 +137,11 @@
   ],
   "observations": {
     "rootCaches": [
-      "onepass-root-root-mxlu2nsy"
+      "onepass-root-mxlvbnp5"
     ],
     "v1Caches": [
-      "onepass-root-root-mxlu2nsy",
-      "onepass-v1-v1-mxlu2nsy"
+      "onepass-root-mxlvbnp5",
+      "onepass-v1-mxlvbnp5"
     ],
     "v0Title": "OnePass - Mobile Version",
     "v0ServiceWorker": {
@@ -151,5 +151,5 @@
     }
   },
   "result": "PASS",
-  "finishedAt": "2026-12-13T12:42:34.271Z"
+  "finishedAt": "2026-12-13T13:17:40.912Z"
 }

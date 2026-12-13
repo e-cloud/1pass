@@ -172,6 +172,10 @@ try {
   check("显式清理旧入口缓存", !cachesAfterPurge.includes("onepass-root-old-test"), cachesAfterPurge.join(","));
   check("清理不影响当前入口缓存", cachesAfterPurge.includes(`onepass-root-${meta.buildId}`), cachesAfterPurge.join(","));
 
+  // ---- 旧书签兼容：/pwa.html 重定向到 /v0/pwa.html ----
+  const legacyPwa = await fetch(`${server.url}/pwa.html`).then((res) => res.text());
+  check("旧 /pwa.html 返回重定向页", /http-equiv="refresh"[^>]*url=\.\/v0\/pwa\.html/i.test(legacyPwa) && legacyPwa.includes('href="./v0/pwa.html"'));
+
   // ---- v0 安装页 ----
   const v0Page = await browser.newPage();
   await v0Page.goto(`${server.url}/v0/`, { waitUntil: "networkidle0" });

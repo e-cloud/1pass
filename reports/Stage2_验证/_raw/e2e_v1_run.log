@@ -1,0 +1,28 @@
+
+> onepass-site@2.0.0 test:pwa
+> node scripts/test-pwa.mjs
+
+[PASS] 入口标题 · OnePass
+[PASS] 入口包含 v1 链接
+[PASS] 入口包含 v0 链接
+[PASS] 入口不加载 v1 资源
+[PASS] 入口不加载 v0 业务脚本
+[PASS] 入口无三方请求
+[PASS] 入口 SW 缓存已建立 · onepass-root-mxlvbnp5
+[PASS] v1 生成页渲染
+[PASS] v1 无三方请求
+[PASS] v1 不请求 v0 资源
+[PASS] 存在生成按钮 · 生成|配置|设置|生成密码
+[PASS] GV-001 密码一致 · YFyzkdYua9m$Z6_p
+[PASS] GV-001 attempts=1 · E2E example.com · example.com · 无账号 · 尝试 1 次 · 派生 215 ms · 120 秒后自动隐藏   生成结果只显示在内存中，不写入任何存储；复制后请留意剪贴板可能被其它应用读取。 
+[PASS] v1 由 /v1/sw.js 控制 · http://127.0.0.1:48101/v1/sw.js
+[PASS] v1 缓存命名空间 · onepass-root-mxlvbnp5,onepass-v1-mxlvbnp5
+[PASS] v1 SW 不删除入口缓存
+[PASS] 断网后 v1 外壳可加载
+[PASS] v0 页面可加载 · OnePass - Mobile Version
+[PASS] v0 SW 作用域 /v0/ · http://127.0.0.1:48101/v0/
+[PASS] v0 SW 脚本 /v0/sw.js · http://127.0.0.1:48101/v0/sw.js
+[PASS] v0 页面不请求 v1 资源
+[PASS] 加载 v0 后 v1 缓存仍在 · onepass-root-mxlvbnp5,onepass-v1-mxlvbnp5,onepass-v0-precache-http://127.0.0.1:48101/v0/-temp
+[PASS] 断网后入口可加载
+E2E 全部通过（23 项）
