@@ -9,13 +9,13 @@
   },
   "meta": {
     "schemaVersion": 2,
-    "buildId": "mxm4flpz",
-    "v1BuildId": "mxm4flq0",
+    "buildId": "mxm60nzy",
+    "v1BuildId": "mxm60nzy",
     "v0Version": "0.5.1",
-    "builtAt": "2026-12-13T17:32:26.237Z",
+    "builtAt": "2026-12-13T18:16:42.593Z",
     "serviceWorker": {
       "root": "none",
-      "v1": "onepass-v1-mxm4flq0",
+      "v1": "onepass-v1-mxm60nzy",
       "v0": "onepass-v0-*"
     },
     "entry": {
@@ -29,11 +29,11 @@
       "rootAppBytes": 1910,
       "rootStylesBytes": 2890,
       "rootPwaBytes": 1430,
-      "v1AssetsBytes": 438959,
+      "v1AssetsBytes": 479998,
       "v0TotalBytes": 353955
     }
   },
-  "startedAt": "2026-12-13T17:32:29.429Z",
+  "startedAt": "2026-12-13T18:16:43.506Z",
   "checks": [
     {
       "name": "入口标题",
@@ -93,7 +93,7 @@
     {
       "name": "U01 只有一份全局配置",
       "ok": true,
-      "detail": "\"cePB6a5Lp0ExtAw5zcSLyA\""
+      "detail": "\"XiGl4tMbu2ryqQkp7TW5hg\""
     },
     {
       "name": "U02 GV-001 密码一致",
@@ -408,5 +408,5 @@
     }
   },
   "result": "PASS",
-  "finishedAt": "2026-12-13T17:33:02.109Z"
+  "finishedAt": "2026-12-13T18:17:11.380Z"
 }

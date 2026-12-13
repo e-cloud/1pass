@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
+import tailwindcss from "@tailwindcss/vite";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,7 +48,7 @@ function serviceWorkerPlugin(): Plugin {
 
 export default defineConfig({
   base: "./",
-  plugins: [vue(), serviceWorkerPlugin()],
+  plugins: [vue(), tailwindcss(), serviceWorkerPlugin()],
   define: {
     __V1_BUILD_ID__: JSON.stringify(BUILD_ID),
   },

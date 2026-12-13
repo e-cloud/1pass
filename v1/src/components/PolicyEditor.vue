@@ -75,28 +75,29 @@ function onCharset(event: Event): void {
 </script>
 
 <template>
-  <section class="policy" data-testid="policy-editor">
-    <div class="policy-row presets" role="group" aria-label="密码规则预设">
+  <section class="flex flex-col gap-4" data-testid="policy-editor">
+    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="密码规则预设">
       <button
         v-for="item in PRESET_DEFS"
         :key="item.id"
         type="button"
         class="chip"
-        :class="{ active: preset === item.id }"
+        :class="{ 'chip-active': preset === item.id }"
         :title="item.hint"
         :data-testid="`preset-${item.id}`"
         @click="choosePreset(item.id)"
       >
         {{ item.label }}
       </button>
-      <span v-if="preset === 'custom'" class="chip active" data-testid="preset-custom">自定义</span>
+      <span v-if="preset === 'custom'" class="chip chip-active" data-testid="preset-custom">自定义</span>
     </div>
 
-    <div class="policy-row">
-      <label class="field inline">
-        <span>长度</span>
+    <div class="flex flex-wrap items-end gap-4">
+      <label class="field w-28">
+        <span class="label">长度</span>
         <input
           :value="modelValue.length"
+          class="input h-10 text-center font-mono tabular-nums"
           type="number"
           min="1"
           max="128"
@@ -106,18 +107,35 @@ function onCharset(event: Event): void {
           @input="onLength"
         />
       </label>
-      <p class="muted small" data-testid="policy-summary">{{ summary }}</p>
+      <p class="mb-2.5 text-[12.5px] text-muted" data-testid="policy-summary">{{ summary }}</p>
     </div>
 
-    <div class="class-grid">
-      <div v-for="item in states" :key="item.key" class="class-row" :data-testid="`class-row-${item.key}`">
-        <span class="class-name">{{ item.label }} <code>{{ item.short }}</code></span>
-        <div class="seg" role="group" :aria-label="`${item.label}状态`">
+    <div class="flex flex-col divide-y divide-line rounded-[12px] border border-line">
+      <div
+        v-for="item in states"
+        :key="item.key"
+        class="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+        :data-testid="`class-row-${item.key}`"
+      >
+        <span class="text-[13px] font-medium">
+          {{ item.label }}
+          <code class="ml-1 text-[12px] text-muted">{{ item.short }}</code>
+        </span>
+        <div class="flex items-center gap-1" role="group" :aria-label="`${item.label}状态`">
           <button
             v-for="state in ['forbidden', 'allowed', 'required']"
             :key="state"
             type="button"
-            :class="{ active: item.state === state }"
+            class="rounded-full px-3 py-1 text-[12px] transition-colors"
+            :class="
+              item.state === state
+                ? state === 'required'
+                  ? 'bg-primary text-white'
+                  : state === 'allowed'
+                    ? 'bg-primary-soft text-primary'
+                    : 'bg-danger-soft text-danger'
+                : 'text-muted hover:bg-[#f4f8f7]'
+            "
             :aria-pressed="item.state === state"
             :data-testid="`class-${item.key}-${state}`"
             @click="toggleClass(item.key, state as 'forbidden' | 'allowed' | 'required')"
@@ -128,27 +146,28 @@ function onCharset(event: Event): void {
       </div>
     </div>
 
-    <details class="advanced" :open="!compact">
-      <summary>精确字符集（顺序敏感，不会自动排序或去重）</summary>
+    <details class="group rounded-[12px] border border-line bg-[#f8fbfa] px-3 py-2" :open="!compact">
+      <summary class="cursor-pointer text-[13px] font-medium text-muted">精确字符集（顺序敏感，不会自动排序或去重）</summary>
       <textarea
         :value="modelValue.charset"
+        class="textarea-mono mt-2"
         rows="3"
         spellcheck="false"
         data-testid="policy-charset"
         @input="onCharset"
       />
-      <p class="muted small">
+      <p class="mt-1.5 text-[12px] leading-relaxed text-muted">
         共 {{ [...modelValue.charset].length }} 个字符。协议要求 2–94 个互异的可打印非空格 ASCII 字符；
         “允许”只表示可以出现，“必含”才会保证至少出现一次。
       </p>
     </details>
 
-    <ul v-if="errors.length > 0" class="errors" data-testid="policy-errors">
+    <ul v-if="errors.length > 0" class="flex flex-col gap-1 text-[12.5px] text-danger" data-testid="policy-errors">
       <li v-for="error in errors" :key="error">{{ error }}</li>
     </ul>
 
-    <div class="policy-row">
-      <button v-if="defaults" type="button" class="ghost" data-testid="policy-reset-defaults" @click="emit('reset')">
+    <div v-if="defaults">
+      <button type="button" class="btn-quiet" data-testid="policy-reset-defaults" @click="emit('reset')">
         恢复默认规则
       </button>
     </div>
