@@ -1,8 +1,8 @@
 {
   "schema": "onepass-modern-stage1/domain-compare/v1",
-  "generatedAt": "2026-12-13T07:43:36.999Z",
+  "generatedAt": "2026-12-13T14:58:35.657Z",
   "ruleId": "modern-domain-v1",
-  "inputs": "E:\\github\\group-e-cloud\\1pass\\onepass-modern-stage1\\reference\\vectors\\v05_domain_inputs.json",
+  "inputs": "E:\\github\\group-e-cloud\\1pass\\validation\\stage1\\reference\\vectors\\v05_domain_inputs.json",
   "js": {
     "ruleId": "modern-domain-v1",
     "steps": [
@@ -36,7 +36,7 @@
   "python": {
     "implementation": "python-reference (urllib + idna + own PSL matcher)",
     "pslSnapshot": {
-      "path": "E:\\github\\group-e-cloud\\1pass\\onepass-modern-stage1\\.venv\\Lib\\site-packages\\tldextract\\.tld_set_snapshot",
+      "path": "tldextract/.tld_set_snapshot",
       "bytes": 318581,
       "sha256": "b69315c085d53972724b8f2df111ffc329b0c84fe0a47d62c8c91655cc774a38",
       "version": ": 2025-04-07_15-51-09_UTC",

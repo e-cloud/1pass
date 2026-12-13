@@ -19,7 +19,7 @@
 | 3 | V02 称 m=64MiB/t=2 `kdf`（130.7ms）> `derive`（128.8ms），超出 0.75–1.04 界 | **基准脚本相位缺陷**：先测 `kdf` 再测 `derive`，两个计时区间分属不同相位（模块/对象/WASM 预热差异），且输入形态不同（string vs bytes） | 重写 `worker.js` 基准为逐轮交错测量（复用同一输入字节）+ 归一化；v12 相位比 A 0.99 / B 0.99 / C 1.01 / D 0.98；V02 补根因说明 |
 | 4 | V02 把配置 B（64MiB/3/1）称作 RFC 9106 第二推荐配置 | RFC 9106 §4 第二推荐配置为 **64MiB / 3 / 4（配置 A）**；B 并非 RFC 配置 | 更正 V02/总览；删除“安全性 = 内存 × 迭代 × 并行度乘积”等无依据表述，改为不做乘积式断言 |
 | 5 | 冷启动指标混用（将“相对热路径增量”与“总耗时”并列） | Stage 1 文案混用两种口径 | 统一口径：冷路径=新 Worker→模块加载→首次派生→终止→密码（命令行 p50 366.6 ms；页面内 206 ms 因页面已预热，单独标注）；删除“+230–290 ms”对照表 |
-| 6 | V04 对“非法用例数”“字符集最小长度”“质量门”描述不精确 | 原始 `v04_boundary.json` 的 `invalid_input` 分类为 28 = 27 条非法 + 1 条对照（H99 `kdfCalls=1`）；长度/门限表需按 `v04_distribution.json` 复算 | 更正 V04：27 条非法输入、H99 为对照；最小长度表按原始数据重排；质量门 q/P 数值逐项复算（pFail 最坏 0.5637）；保留“q 假设有偏”的证据说明 |
+| 6 | V04 对“非法用例数”“字符集最小长度”“质量门”描述不精确 | 原始 `v04_python.json`/`v04_js.json` 的 `invalid_input` 分类为 28 = 27 条非法 + 1 条对照（H99 `kdfCalls=1`）；长度/门限表需按 `v04_probability.json` 复算 | 更正 V04：27 条非法输入、H99 为对照；最小长度表按原始数据重排；质量门 q/P 数值逐项复算（pFail 最坏 0.5637）；保留“q 假设有偏”的证据说明 |
 | 7 | 决策编号重复：总览 D-V02-* 与 V02 报告不一致；D-V01-01 与 D-V02-03 重复 | 跨阶段文档未统一 | 统一为 **22 项唯一决策**，V02 正文改为 D-V02-01..03 并重映射；总览新增 D-V05-01..05，删除重复项；各报告交叉引用同步 |
 
 ## 2. 测试结果（实际执行）
@@ -39,7 +39,7 @@
 | `wasm-poc\scripts\v05-check.mjs` | Chrome 53/53；Edge 53/53（各 55 例，2 例登记差异） | `reports/_raw/v05_browser_chrome.json`、`v05_browser_edge.json` |
 | `wasm-poc\scripts\android-page-check.mjs` | 桌面 HTTPS 走完三个按钮：**PASS**（25 向量 0 不匹配、B/A p50 176.7/173.3 ms、冷 206 ms、取消 83.2 ms、errors=0） | `reports/_raw/android_page_check.json` |
 
-失败记录：首轮 `android-page-check` 因 Chrome 路径与自签证书两次失败（`net::ERR_CERT_AUTHORITY_INVALID`），均已修复并有日志（`reports/_raw/android_page_run.log`）；无其它失败遗留。
+失败记录：首轮 `android-page-check` 因 Chrome 路径与自签证书两次失败（`net::ERR_CERT_AUTHORITY_INVALID`），均已修复；修复后的页面检查结果见 `reports/_raw/android_page_check.json`（当时的控制台日志未入库，仅在本文记录）；无其它失败遗留。
 
 ## 3. 输出影响
 

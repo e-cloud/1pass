@@ -3,7 +3,6 @@
   "ruleId": "modern-domain-v1",
   "status": "DRAFT-NOT-FROZEN",
   "statement": "期望值由 JS 规范实现（shared/domain.mjs）产生，并已与 Python 独立参考实现（urllib + idna + 自写 PSL 匹配）逐字段一致。仍缺 Android/Chrome-Android 与多浏览器验证，未冻结。",
-  "generatedAt": "2026-12-13T07:43:37.001Z",
   "pslDependency": {
     "name": "tldts",
     "version": "7.6.7",
@@ -17,7 +16,7 @@
   "pythonReference": {
     "implementation": "python-reference (urllib + idna + own PSL matcher)",
     "pslSnapshot": {
-      "path": "E:\\github\\group-e-cloud\\1pass\\onepass-modern-stage1\\.venv\\Lib\\site-packages\\tldextract\\.tld_set_snapshot",
+      "path": "tldextract/.tld_set_snapshot",
       "bytes": 318581,
       "sha256": "b69315c085d53972724b8f2df111ffc329b0c84fe0a47d62c8c91655cc774a38",
       "version": ": 2025-04-07_15-51-09_UTC",

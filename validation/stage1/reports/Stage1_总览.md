@@ -1,6 +1,6 @@
 # OnePass Modern Stage 1 总览：V01–V05 最小验证交付
 
-> 基线文档：《OnePass Modern Technical Design v0.2.1 Final》（`E:\github\group-e-cloud\1pass\OnePass_Modern_Technical_Design_v0.2.1_Final.md`，sha256 见 §5）。
+> 基线文档：《OnePass Modern Technical Design v0.2.1 Final》（`docs/OnePass_Modern_Technical_Design_v0.2.1_Final.md`，sha256 见 §5）。
 > 本总览只汇总事实与证据索引；各项细节以对应验证报告与原始数据为准。
 > 生成日期：2026-12-12 至 2026-12-13（Asia/Shanghai）。
 
@@ -52,7 +52,7 @@
 | --- | --- |
 | `reference/vectors/golden_vectors.json` | 25 协议向量 + 5 Profile 指纹；聚合 SHA-256 `2ff9d13ed25674cd0a2331c36db1212df94cc9a0646c8f72a0892590cc346f53`；`DRAFT-NOT-FROZEN` |
 | `reference/vectors/kdf_cross.json` | 10 组 Argon2id 交叉输入/输出（含 RFC 9106 官方向量） |
-| `reference/vectors/v05_domain_inputs.json` / `v05_domain.json` | 41 个域名用例与浏览器黄金向量（含 2 条登记差异） |
+| `reference/vectors/v05_domain_inputs.json` / `v05_domain.json` | 55 个域名用例与浏览器黄金向量（含 2 条登记差异） |
 | `reports/_raw/*.json` / `*.md` / `*.txt` | 全部原始测量与逐用例结果（清单见 §7） |
 | `reports/evidence/v01_poc.png`、`v05_domain.png` | 页面截图 |
 
@@ -66,7 +66,7 @@
 
 ```powershell
 # 0) 环境
-cd E:\github\group-e-cloud\1pass\onepass-modern-stage1
+cd E:\github\group-e-cloud\1pass\validation\stage1
 .\.venv\Scripts\python.exe -m pip install -r reference\requirements.txt
 npm --prefix wasm-poc install --no-audit --no-fund
 
@@ -107,15 +107,15 @@ node scripts\probe_memory.mjs
 | 指标 | 结果 | 出处 |
 | --- | --- | --- |
 | 协议黄金向量 | 25 条 + 5 指纹，660 项断言，失败 0 | `verify_node.json` |
-| 浏览器复现 | 协议页 Chrome 50/50（25 向量 × 2 后端）；域名页 Chrome 39/39、Edge 39/39 | `poc_browser.json`、`v05_browser_chrome.json`、`v05_browser_edge.json` |
+| 浏览器复现 | 协议页 Chrome 50/50（25 向量 × 2 后端）；域名页 Chrome 53/53、Edge 53/53（另有 2 条登记差异） | `poc_browser.json`、`v05_browser_chrome.json`、`v05_browser_edge.json` |
 | KDF 一致性 | Node argon2id 与 Python argon2-cffi 10 组逐字节一致（含 RFC 9106 secret+AD `0d640df5…`）；hash-wasm 仅 8 组无 AD 输入一致（其 AD 参数被静默忽略，Stage 1.1 更正） | `kdf_cross.json`、`secret_ad_probe.json` |
 | 热派生 p50（桌面 Chrome，SIMD） | Stage 1：A 170.28 / B 161.16 / C 349.80 / D 502.90 ms；Stage 1.1 复测：A 176.57 / B 167.05 / C 360.29 / D 511.99 ms | `perf_desktop.json`、`perf_desktop_v11.json` |
 | 冷路径首次密码总计 p50 | Stage 1：287.15 ms（argon2id-lib）/254.71 ms（hash-wasm）；Stage 1.1 复测：190.43 ms（argon2id-lib，spawn+setup+首次派生），属运行间波动 | `perf_desktop.json`、`perf_desktop_v11.json` |
 | 边界用例 | Python 84/84、JS 84/84、跨实现 84/84 | `v04_python.json`、`v04_js.json` |
 | 概率最坏合法字符集 | P(4096 次失败)≈56.37%（mask=7、L=3、N=35） | `v04_probability.json` |
 | 字节预算最紧点 | N=86、L=128：均值 780,336 B，切比雪夫超额界 ≤5.296e-6 | `v04_probability.json` |
-| 域名用例 | 41 例：一致 39、登记差异 2、意外差异 0 | `v05_domain_compare.json` |
-| PoC 体积/内存 | 应用代码 59,217 B（22,399 B gzip）；页面内存 1.40 MB；WASM 堆 65→128.06 MiB 不回落 | `poc_page_bundle.json`、`perf_desktop.json` |
+| 域名用例 | 55 例：一致 53、登记差异 2、意外差异 0 | `v05_domain_compare.json` |
+| PoC 体积/内存 | 应用代码 59,217 B（22,399 B gzip）；页面内存 1.40 MB；WASM 堆 65→128.06 MiB 不回落 | `poc_browser.json`、`perf_desktop.json` |
 
 ---
 
@@ -206,7 +206,7 @@ node scripts\probe_memory.mjs
 
 | 类别 | 路径 |
 | --- | --- |
-| 设计基线 | `..\OnePass_Modern_Technical_Design_v0.2.1_Final.md` |
+| 设计基线 | `..\..\..\docs\OnePass_Modern_Technical_Design_v0.2.1_Final.md` |
 | 报告 | `reports\V01_验证报告.md` … `V05_验证报告.md`、本文件 |
 | 原始数据 | `reports\_raw\`（见 `reports\_raw\MANIFEST.txt`） |
 | 截图 | `reports\evidence\v01_poc.png`、`v05_domain.png` |

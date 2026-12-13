@@ -1,6 +1,6 @@
 {
  "schema": "onepass-modern-stage1/boundary-v11/v1",
- "generatedAt": "2026-12-13T07:51:35.767251+00:00",
+ "generatedAt": "2026-12-13T14:24:37.639579+00:00",
  "impl": "python-onepass_ref",
  "note": "m=8/t=1/p=1 仅为测试速度；非生产参数",
  "caseCount": 49,

@@ -24,7 +24,25 @@ const tldtsPkg = require("tldts/package.json");
 const inputsPath = join(stage1, "reference/vectors/v05_domain_inputs.json");
 const pyRef = join(stage1, "reference/v05_domain.py");
 const pyOut = join(stage1, "reports/_raw/v05_domain_py.json");
-const py = join(stage1, ".venv/Scripts/python.exe");
+
+/** 跨平台解析 Python：显式环境变量 → 仓库 venv → 系统 python3/python。 */
+function resolvePython() {
+  const candidates = [
+    process.env.ONEPASS_PYTHON,
+    join(stage1, ".venv/Scripts/python.exe"),
+    join(stage1, ".venv/bin/python"),
+    "python3",
+    "python",
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    const isPath = candidate.includes("/") || candidate.includes("\\");
+    if (!isPath) return candidate;
+    if (existsSync(candidate)) return candidate;
+  }
+  return "python3";
+}
+
+const py = resolvePython();
 
 const COMPARE_FIELDS = [
   "ok",
@@ -144,7 +162,6 @@ function main() {
     status: "DRAFT-NOT-FROZEN",
     statement:
       "期望值由 JS 规范实现（shared/domain.mjs）产生，并已与 Python 独立参考实现（urllib + idna + 自写 PSL 匹配）逐字段一致。仍缺 Android/Chrome-Android 与多浏览器验证，未冻结。",
-    generatedAt: new Date().toISOString(),
     pslDependency: jsRunner.pslDependency,
     pythonReference: { implementation: pyPayload.implementation, pslSnapshot: pyPayload.pslSnapshot },
     expectations: agreed,

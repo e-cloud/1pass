@@ -1,0 +1,23 @@
+
+> onepass-modern-stage1-wasm-poc@0.0.1-stage1 build
+> node scripts/copy-vectors.mjs && vite build
+
+[copy-vectors] E:\github\group-e-cloud\1pass\onepass-modern-stage1\wasm-poc\public\vectors\golden_vectors.json
+[copy-vectors] sha256=9f11d585655981d761868d22f9572651daa9ccaa3aeb691ddba752886f969819 bytes=100985
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 26 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                      0.73 kB │ gzip:   0.50 kB
+dist/v05.html                        0.74 kB │ gzip:   0.55 kB
+dist/android.html                    2.31 kB │ gzip:   1.34 kB
+dist/assets/no-simd-ByNQZFmN.wasm    3.66 kB │ gzip:   1.33 kB
+dist/assets/simd-D3K7xn2B.wasm       4.41 kB │ gzip:   0.98 kB
+dist/assets/worker-bTO5jNgA.js      47.60 kB
+dist/assets/style-z6NhQdCx.css       0.76 kB │ gzip:   0.42 kB
+dist/assets/main-D1EXBzY1.js         4.24 kB │ gzip:   1.88 kB
+dist/assets/android-D5IZf8CL.js      5.36 kB │ gzip:   2.40 kB
+dist/assets/v05-DAfxOLvw.js        283.35 kB │ gzip: 120.07 kB
+
+✓ built in 134ms

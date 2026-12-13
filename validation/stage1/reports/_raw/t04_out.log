@@ -1,0 +1,5 @@
+[t04] A_isolated: PASS
+[t04] B_no_coop_coep: PASS
+[t04] C_forced_nosimd: PASS
+[t04] D_oneshot_lifecycle: PASS
+[t04] 总体 PASS；输出 E:\github\group-e-cloud\1pass\onepass-modern-stage1\reports\_raw\t04_browser.json

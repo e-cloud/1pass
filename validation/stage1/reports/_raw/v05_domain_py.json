@@ -1,7 +1,7 @@
 {
   "implementation": "python-reference (urllib + idna + own PSL matcher)",
   "pslSnapshot": {
-    "path": "E:\\github\\group-e-cloud\\1pass\\onepass-modern-stage1\\.venv\\Lib\\site-packages\\tldextract\\.tld_set_snapshot",
+    "path": "tldextract/.tld_set_snapshot",
     "bytes": 318581,
     "sha256": "b69315c085d53972724b8f2df111ffc329b0c84fe0a47d62c8c91655cc774a38",
     "version": ": 2025-04-07_15-51-09_UTC",

@@ -57,7 +57,8 @@ def psl_snapshot_info() -> dict:
     version = next((line[10:].strip() for line in head.splitlines() if line.startswith("// VERSION:")), None)
     commit = next((line[9:].strip() for line in head.splitlines() if line.startswith("// COMMIT:")), None)
     return {
-        "path": str(path),
+        # 只记录实现内的相对位置，避免把机器绝对路径写进黄金向量（跨机器/CI 可复现）。
+        "path": f"tldextract/{path.name}",
         "bytes": len(data),
         "sha256": hashlib.sha256(data).hexdigest(),
         "version": version,

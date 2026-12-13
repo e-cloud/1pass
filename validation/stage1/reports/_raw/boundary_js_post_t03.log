@@ -1,0 +1,51 @@
+[PASS] B-OK-01 基准：16B salt、默认策略
+[PASS] B-OK-02 Revision=0xFFFFFFFF
+[PASS] B-OK-03 Length=1 + mask=0 + 2 字符集
+[PASS] B-OK-04 Length=128 + ASCII94 + mask=0
+[PASS] B-OK-05 主密码 4096 字节（恰好上限）
+[PASS] B-OK-06 Site ID 1024 字节（恰好上限）
+[PASS] B-OK-07 Account ID 1024 字节（恰好上限）
+[PASS] B-OK-08 mask=0 且 length=1、字符集 94 字符
+[PASS] B-BAD-S15 Salt 15 字节
+[PASS] B-BAD-S17 Salt 17 字节
+[PASS] B-BAD-S32 Salt 32 字节
+[PASS] B-BAD-S64 Salt 64 字节
+[PASS] B-BAD-S65 Salt 65 字节
+[PASS] B-BAD-SSTR Salt 以字符串传入
+[PASS] B-BAD-C1 字符集长度 1
+[PASS] B-BAD-C95 字符集长度 95
+[PASS] B-BAD-DUP 字符集重复
+[PASS] B-BAD-NONASCII 字符集含 U+00E9
+[PASS] B-BAD-CLS mask=8 但字符集无数字
+[PASS] B-BAD-LEN4 length=2 但 mask=15 需 4 类
+[PASS] B-BAD-M16 requiredMask=16
+[PASS] B-BAD-MBOOL requiredMask=true
+[PASS] B-BAD-RNEG Revision=-1
+[PASS] B-BAD-RU32 Revision=2^32
+[PASS] B-BAD-RFRAC Revision=1.5
+[PASS] B-BAD-L0 Length=0
+[PASS] B-BAD-L129 Length=129
+[PASS] B-BAD-LFRAC Length=16.5
+[PASS] B-BAD-M7 m_kib=7（低于库下限 8）
+[PASS] B-BAD-T0 t=0
+[PASS] B-BAD-P0 p=0
+[PASS] B-BAD-MEMPTY 主密码空串
+[PASS] B-BAD-MINT 主密码非字符串
+[PASS] B-BAD-MBYTES 主密码 4097 字节
+[PASS] B-BAD-MUNITS 主密码 16385 码元
+[PASS] B-BAD-SURR 主密码含孤立代理项
+[PASS] B-BAD-SEMPTY Site ID 空串
+[PASS] B-BAD-SBYTES Site ID 1025 字节
+[PASS] B-BAD-AUNITS Account ID 4097 码元
+[PASS] B-B64-OK1 规范 16B：AAECAwQFBgcICQoLDA0ODw
+[PASS] B-B64-OK2 空串解码为空字节
+[PASS] B-B64-OK3 2 字节规范编码 AAA
+[PASS] B-B64-BAD1 'A' 长度 %4==1
+[PASS] B-B64-BAD2 'AB' 非规范尾比特
+[PASS] B-B64-BAD3 带 '=' 填充
+[PASS] B-B64-BAD4 含 '+' 字符
+[PASS] B-B64-BAD5 含空格
+[PASS] B-B64-BAD6 非字符串
+[PASS] B-OK-NFC NFC 等价：é 与 e+组合尖音符
+
+失败 0/49
