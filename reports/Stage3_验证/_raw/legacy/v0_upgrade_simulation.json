@@ -1,0 +1,1140 @@
+{
+  "stage": "Stage3 · 历史升级模拟（0.5.0 → 统一构建 dist）",
+  "generatedAt": "2026-12-13T16:09:55.781Z",
+  "environment": {
+    "node": "v24.20.0",
+    "platform": "win32",
+    "chromePath": "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    "chromeVersion": "Chrome/159.0.8154.58"
+  },
+  "baseline": {
+    "dir": "E:\\github\\group-e-cloud\\1pass\\validation\\baseline-v0-0.5.0"
+  },
+  "distSnapshot": {
+    "dir": "E:\\github\\group-e-cloud\\1pass\\reports\\Stage3_验证\\_raw\\legacy\\dist-snapshot-mxm1foq2-2026-12-13T16-09-55-786Z",
+    "buildMeta": {
+      "schemaVersion": 2,
+      "buildId": "mxm1foq2",
+      "v1BuildId": "mxm1foq2",
+      "v0Version": "0.5.1",
+      "builtAt": "2026-12-13T16:08:23.936Z",
+      "serviceWorker": {
+        "root": "none",
+        "v1": "onepass-v1-mxm1foq2",
+        "v0": "onepass-v0-*"
+      },
+      "entry": {
+        "root": "/",
+        "v0": "/v0/",
+        "v1": "/v1/",
+        "legacyPwa": "/pwa.html"
+      },
+      "sizes": {
+        "rootIndexBytes": 8022,
+        "rootAppBytes": 1910,
+        "rootStylesBytes": 2890,
+        "rootPwaBytes": 1430,
+        "v1AssetsBytes": 432488,
+        "v0TotalBytes": 353955
+      }
+    },
+    "fileCount": 50,
+    "totalBytes": 908311,
+    "requiredFiles": [
+      "index.html",
+      "pwa.html",
+      "app.js",
+      "styles.css",
+      "build-meta.json",
+      "v0/pwa.html",
+      "v0/app.js",
+      "v0/sw.js",
+      "v1/index.html",
+      "v1/sw.js"
+    ],
+    "rootSwPresent": false,
+    "rootSwMode": "none"
+  },
+  "fictionalConfig": {
+    "salt": "Stage3-Upgrade-Fictional-Salt-2026",
+    "itCount": "777",
+    "passOutLen": "24",
+    "charset": "62"
+  },
+  "testCase": {
+    "site": "upgrade.example.test",
+    "account": "legacy-user",
+    "password": "Legacy-Parity-Secret-2026",
+    "params": {
+      "charset": 62,
+      "passOutLen": 24,
+      "itCount": 777,
+      "salt": "Stage3-Upgrade-Fictional-Salt-2026"
+    }
+  },
+  "phases": {
+    "A0_legacy_root_install": {
+      "at": "2026-12-13T16:09:57.606Z",
+      "url": "http://127.0.0.1:50680/index.html",
+      "snapshot": {
+        "url": "http://127.0.0.1:50680/index.html",
+        "title": "OnePass 安装",
+        "localStorage": {},
+        "sessionStorageSize": 0,
+        "caches": {},
+        "registrations": [],
+        "controller": null,
+        "dataset": {},
+        "serviceWorkerSupported": true
+      },
+      "pageState": {
+        "url": "http://127.0.0.1:50680/index.html",
+        "title": "OnePass 安装",
+        "versionLabel": null,
+        "saltValue": "9rjixtK35p091K2glFZWDgueRFqmSNfX",
+        "passOutLenOptions": 0,
+        "charsetOptions": [
+          "94",
+          "64",
+          "62",
+          "10"
+        ],
+        "itCountValue": null,
+        "hasPanel": false
+      },
+      "httpRequests": []
+    },
+    "A1_legacy_sw_ready": {
+      "at": "2026-12-13T16:09:58.984Z",
+      "url": "http://127.0.0.1:50680/pwa.html",
+      "snapshot": {
+        "url": "http://127.0.0.1:50680/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "localStorage": {},
+        "sessionStorageSize": 0,
+        "caches": {
+          "1pass-precache-http://127.0.0.1:50680/-temp": 0,
+          "1pass-precache-http://127.0.0.1:50680/": 22
+        },
+        "registrations": [
+          {
+            "scope": "http://127.0.0.1:50680/",
+            "scriptURL": "http://127.0.0.1:50680/sw.js",
+            "activeState": "activated",
+            "hasWaiting": false,
+            "hasInstalling": false
+          }
+        ],
+        "controller": null,
+        "dataset": {},
+        "serviceWorkerSupported": true
+      },
+      "pageState": {
+        "url": "http://127.0.0.1:50680/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "versionLabel": "v0.5.0",
+        "saltValue": "I am a dummy salt. Do not use me.",
+        "passOutLenOptions": 123,
+        "charsetOptions": [
+          "94",
+          "64",
+          "62",
+          "10"
+        ],
+        "itCountValue": "100",
+        "hasPanel": true
+      },
+      "httpRequests": [],
+      "swReady": true,
+      "precacheReady": true
+    },
+    "A2_config_written_reloaded": {
+      "at": "2026-12-13T16:09:59.040Z",
+      "url": "http://127.0.0.1:50680/pwa.html",
+      "snapshot": {
+        "url": "http://127.0.0.1:50680/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "localStorage": {
+          "onepass.user-confirm": "true",
+          "onepass.itCount": "777",
+          "onepass.salt": "Stage3-Upgrade-Fictional-Salt-2026",
+          "onepass.charset": "62",
+          "onepass.passOutLen": "24"
+        },
+        "sessionStorageSize": 0,
+        "caches": {
+          "1pass-precache-http://127.0.0.1:50680/-temp": 0,
+          "1pass-precache-http://127.0.0.1:50680/": 22
+        },
+        "registrations": [
+          {
+            "scope": "http://127.0.0.1:50680/",
+            "scriptURL": "http://127.0.0.1:50680/sw.js",
+            "activeState": "activated",
+            "hasWaiting": false,
+            "hasInstalling": false
+          }
+        ],
+        "controller": "http://127.0.0.1:50680/sw.js",
+        "dataset": {},
+        "serviceWorkerSupported": true
+      },
+      "pageState": {
+        "url": "http://127.0.0.1:50680/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "versionLabel": "v0.5.0",
+        "saltValue": "Stage3-Upgrade-Fictional-Salt-2026",
+        "passOutLenOptions": 123,
+        "charsetOptions": [
+          "94",
+          "64",
+          "62",
+          "10"
+        ],
+        "itCountValue": "777",
+        "hasPanel": true
+      },
+      "httpRequests": []
+    },
+    "A3_before_switch": {
+      "at": "2026-12-13T16:09:59.098Z",
+      "url": "http://127.0.0.1:50680/pwa.html",
+      "snapshot": {
+        "url": "http://127.0.0.1:50680/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "localStorage": {
+          "onepass.user-confirm": "true",
+          "other.app.data": "{\"app\":\"other\",\"marker\":\"stage3-other-app\",\"version\":1}",
+          "onepass.itCount": "777",
+          "onepass.salt": "Stage3-Upgrade-Fictional-Salt-2026",
+          "onepass.charset": "62",
+          "onepass.passOutLen": "24"
+        },
+        "sessionStorageSize": 0,
+        "caches": {
+          "1pass-precache-http://127.0.0.1:50680/-temp": 0,
+          "1pass-precache-http://127.0.0.1:50680/": 22,
+          "other-cache": 1
+        },
+        "registrations": [
+          {
+            "scope": "http://127.0.0.1:50680/",
+            "scriptURL": "http://127.0.0.1:50680/sw.js",
+            "activeState": "activated",
+            "hasWaiting": false,
+            "hasInstalling": false
+          }
+        ],
+        "controller": "http://127.0.0.1:50680/sw.js",
+        "dataset": {},
+        "serviceWorkerSupported": true
+      },
+      "pageState": {
+        "url": "http://127.0.0.1:50680/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "versionLabel": "v0.5.0",
+        "saltValue": "Stage3-Upgrade-Fictional-Salt-2026",
+        "passOutLenOptions": 123,
+        "charsetOptions": [
+          "94",
+          "64",
+          "62",
+          "10"
+        ],
+        "itCountValue": "777",
+        "hasPanel": true
+      },
+      "httpRequests": []
+    },
+    "B2_reload_pwa_only": {
+      "at": "2026-12-13T16:10:00.329Z",
+      "url": "http://127.0.0.1:50680/pwa.html",
+      "snapshot": {
+        "url": "http://127.0.0.1:50680/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "localStorage": {
+          "onepass.user-confirm": "true",
+          "other.app.data": "{\"app\":\"other\",\"marker\":\"stage3-other-app\",\"version\":1}",
+          "onepass.itCount": "777",
+          "onepass.salt": "Stage3-Upgrade-Fictional-Salt-2026",
+          "onepass.charset": "62",
+          "onepass.passOutLen": "24"
+        },
+        "sessionStorageSize": 0,
+        "caches": {
+          "1pass-precache-http://127.0.0.1:50680/-temp": 0,
+          "1pass-precache-http://127.0.0.1:50680/": 22,
+          "other-cache": 1
+        },
+        "registrations": [
+          {
+            "scope": "http://127.0.0.1:50680/",
+            "scriptURL": "http://127.0.0.1:50680/sw.js",
+            "activeState": "activated",
+            "hasWaiting": false,
+            "hasInstalling": false
+          }
+        ],
+        "controller": "http://127.0.0.1:50680/sw.js",
+        "dataset": {},
+        "serviceWorkerSupported": true
+      },
+      "pageState": {
+        "url": "http://127.0.0.1:50680/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "versionLabel": "v0.5.0",
+        "saltValue": "Stage3-Upgrade-Fictional-Salt-2026",
+        "passOutLenOptions": 123,
+        "charsetOptions": [
+          "94",
+          "64",
+          "62",
+          "10"
+        ],
+        "itCountValue": "777",
+        "hasPanel": true
+      },
+      "httpRequests": []
+    },
+    "B3_root_entry_loaded": {
+      "at": "2026-12-13T16:10:00.415Z",
+      "url": "http://127.0.0.1:50680/index.html",
+      "snapshot": {
+        "url": "http://127.0.0.1:50680/index.html",
+        "title": "OnePass",
+        "localStorage": {
+          "onepass.user-confirm": "true",
+          "other.app.data": "{\"app\":\"other\",\"marker\":\"stage3-other-app\",\"version\":1}",
+          "onepass.itCount": "777",
+          "onepass.salt": "Stage3-Upgrade-Fictional-Salt-2026",
+          "onepass.charset": "62",
+          "onepass.passOutLen": "24"
+        },
+        "sessionStorageSize": 0,
+        "caches": {
+          "other-cache": 1
+        },
+        "registrations": [],
+        "controller": "http://127.0.0.1:50680/sw.js",
+        "dataset": {
+          "legacyRootSwUnregistered": "1",
+          "legacyRootCacheDeleted": "3",
+          "legacyRootSw": "retired"
+        },
+        "serviceWorkerSupported": true
+      },
+      "pageState": {
+        "url": "http://127.0.0.1:50680/index.html",
+        "title": "OnePass",
+        "versionLabel": null,
+        "saltValue": null,
+        "passOutLenOptions": 0,
+        "charsetOptions": [],
+        "itCountValue": null,
+        "hasPanel": false
+      },
+      "httpRequests": [],
+      "retired": true
+    },
+    "B4_root_after_retirement": {
+      "at": "2026-12-13T16:10:01.273Z",
+      "url": "http://127.0.0.1:50680/index.html",
+      "snapshot": {
+        "url": "http://127.0.0.1:50680/index.html",
+        "title": "OnePass",
+        "localStorage": {
+          "onepass.user-confirm": "true",
+          "other.app.data": "{\"app\":\"other\",\"marker\":\"stage3-other-app\",\"version\":1}",
+          "onepass.itCount": "777",
+          "onepass.salt": "Stage3-Upgrade-Fictional-Salt-2026",
+          "onepass.charset": "62",
+          "onepass.passOutLen": "24"
+        },
+        "sessionStorageSize": 0,
+        "caches": {
+          "other-cache": 1
+        },
+        "registrations": [],
+        "controller": null,
+        "dataset": {
+          "legacyRootSwUnregistered": "0",
+          "legacyRootCacheDeleted": "0",
+          "legacyRootSw": "retired"
+        },
+        "serviceWorkerSupported": true
+      },
+      "pageState": {
+        "url": "http://127.0.0.1:50680/index.html",
+        "title": "OnePass",
+        "versionLabel": null,
+        "saltValue": null,
+        "passOutLenOptions": 0,
+        "charsetOptions": [],
+        "itCountValue": null,
+        "hasPanel": false
+      },
+      "httpRequests": []
+    },
+    "B5_redirect_to_v0": {
+      "at": "2026-12-13T16:10:02.461Z",
+      "url": "http://127.0.0.1:50680/v0/pwa.html",
+      "snapshot": {
+        "url": "http://127.0.0.1:50680/v0/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "localStorage": {
+          "onepass.user-confirm": "true",
+          "other.app.data": "{\"app\":\"other\",\"marker\":\"stage3-other-app\",\"version\":1}",
+          "onepass.itCount": "777",
+          "onepass.salt": "Stage3-Upgrade-Fictional-Salt-2026",
+          "onepass.charset": "62",
+          "onepass.passOutLen": "24"
+        },
+        "sessionStorageSize": 0,
+        "caches": {
+          "other-cache": 1,
+          "image-cache": 0,
+          "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp": 0,
+          "onepass-v0-precache-http://127.0.0.1:50680/v0/": 22
+        },
+        "registrations": [
+          {
+            "scope": "http://127.0.0.1:50680/v0/",
+            "scriptURL": "http://127.0.0.1:50680/v0/sw.js",
+            "activeState": "activated",
+            "hasWaiting": false,
+            "hasInstalling": false
+          }
+        ],
+        "controller": null,
+        "dataset": {},
+        "serviceWorkerSupported": true
+      },
+      "pageState": {
+        "url": "http://127.0.0.1:50680/v0/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "versionLabel": "v0.5.1",
+        "saltValue": "Stage3-Upgrade-Fictional-Salt-2026",
+        "passOutLenOptions": 123,
+        "charsetOptions": [
+          "94",
+          "64",
+          "62",
+          "10"
+        ],
+        "itCountValue": "100",
+        "hasPanel": true
+      },
+      "httpRequests": [],
+      "redirected": true,
+      "v0SwReady": true,
+      "probesCleared": true
+    },
+    "B6_v0_pwa_recovered": {
+      "at": "2026-12-13T16:10:03.011Z",
+      "url": "http://127.0.0.1:50680/v0/pwa.html",
+      "snapshot": {
+        "url": "http://127.0.0.1:50680/v0/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "localStorage": {
+          "onepass.user-confirm": "true",
+          "other.app.data": "{\"app\":\"other\",\"marker\":\"stage3-other-app\",\"version\":1}",
+          "onepass.itCount": "777",
+          "onepass.salt": "Stage3-Upgrade-Fictional-Salt-2026",
+          "onepass.charset": "62",
+          "onepass.passOutLen": "24"
+        },
+        "sessionStorageSize": 0,
+        "caches": {
+          "other-cache": 1,
+          "image-cache": 0,
+          "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp": 0,
+          "onepass-v0-precache-http://127.0.0.1:50680/v0/": 22
+        },
+        "registrations": [
+          {
+            "scope": "http://127.0.0.1:50680/v0/",
+            "scriptURL": "http://127.0.0.1:50680/v0/sw.js",
+            "activeState": "activated",
+            "hasWaiting": false,
+            "hasInstalling": false
+          }
+        ],
+        "controller": "http://127.0.0.1:50680/v0/sw.js",
+        "dataset": {},
+        "serviceWorkerSupported": true
+      },
+      "pageState": {
+        "url": "http://127.0.0.1:50680/v0/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "versionLabel": "v0.5.1",
+        "saltValue": "Stage3-Upgrade-Fictional-Salt-2026",
+        "passOutLenOptions": 123,
+        "charsetOptions": [
+          "94",
+          "64",
+          "62",
+          "10"
+        ],
+        "itCountValue": "100",
+        "hasPanel": true
+      },
+      "httpRequests": [],
+      "v0Controlled": true
+    },
+    "B7_v1_registered": {
+      "at": "2026-12-13T16:10:04.148Z",
+      "url": "http://127.0.0.1:50680/v1/",
+      "snapshot": {
+        "url": "http://127.0.0.1:50680/v1/",
+        "title": "OnePass v1",
+        "localStorage": {
+          "onepass.user-confirm": "true",
+          "other.app.data": "{\"app\":\"other\",\"marker\":\"stage3-other-app\",\"version\":1}",
+          "onepass.itCount": "777",
+          "onepass.salt": "Stage3-Upgrade-Fictional-Salt-2026",
+          "onepass.charset": "62",
+          "onepass.passOutLen": "24"
+        },
+        "sessionStorageSize": 0,
+        "caches": {
+          "other-cache": 1,
+          "image-cache": 0,
+          "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp": 0,
+          "onepass-v0-precache-http://127.0.0.1:50680/v0/": 22,
+          "onepass-v1-mxm1foq2": 11
+        },
+        "registrations": [
+          {
+            "scope": "http://127.0.0.1:50680/v0/",
+            "scriptURL": "http://127.0.0.1:50680/v0/sw.js",
+            "activeState": "activated",
+            "hasWaiting": false,
+            "hasInstalling": false
+          },
+          {
+            "scope": "http://127.0.0.1:50680/v1/",
+            "scriptURL": "http://127.0.0.1:50680/v1/sw.js",
+            "activeState": "activated",
+            "hasWaiting": false,
+            "hasInstalling": false
+          }
+        ],
+        "controller": "http://127.0.0.1:50680/v1/sw.js",
+        "dataset": {},
+        "serviceWorkerSupported": true
+      },
+      "pageState": {
+        "url": "http://127.0.0.1:50680/v1/",
+        "title": "OnePass v1",
+        "versionLabel": null,
+        "saltValue": null,
+        "passOutLenOptions": 0,
+        "charsetOptions": [],
+        "itCountValue": null,
+        "hasPanel": false
+      },
+      "httpRequests": [],
+      "v1Registered": true,
+      "v1CacheReady": true
+    },
+    "B8_v0_after_v1": {
+      "at": "2026-12-13T16:10:04.986Z",
+      "url": "http://127.0.0.1:50680/v0/pwa.html",
+      "snapshot": {
+        "url": "http://127.0.0.1:50680/v0/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "localStorage": {
+          "onepass.user-confirm": "true",
+          "other.app.data": "{\"app\":\"other\",\"marker\":\"stage3-other-app\",\"version\":1}",
+          "onepass.itCount": "777",
+          "onepass.salt": "Stage3-Upgrade-Fictional-Salt-2026",
+          "onepass.charset": "62",
+          "onepass.passOutLen": "24"
+        },
+        "sessionStorageSize": 0,
+        "caches": {
+          "other-cache": 1,
+          "image-cache": 0,
+          "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp": 0,
+          "onepass-v0-precache-http://127.0.0.1:50680/v0/": 22,
+          "onepass-v1-mxm1foq2": 11
+        },
+        "registrations": [
+          {
+            "scope": "http://127.0.0.1:50680/v0/",
+            "scriptURL": "http://127.0.0.1:50680/v0/sw.js",
+            "activeState": "activated",
+            "hasWaiting": false,
+            "hasInstalling": false
+          },
+          {
+            "scope": "http://127.0.0.1:50680/v1/",
+            "scriptURL": "http://127.0.0.1:50680/v1/sw.js",
+            "activeState": "activated",
+            "hasWaiting": false,
+            "hasInstalling": false
+          }
+        ],
+        "controller": "http://127.0.0.1:50680/v0/sw.js",
+        "dataset": {},
+        "serviceWorkerSupported": true
+      },
+      "pageState": {
+        "url": "http://127.0.0.1:50680/v0/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "versionLabel": "v0.5.1",
+        "saltValue": "Stage3-Upgrade-Fictional-Salt-2026",
+        "passOutLenOptions": 123,
+        "charsetOptions": [
+          "94",
+          "64",
+          "62",
+          "10"
+        ],
+        "itCountValue": "100",
+        "hasPanel": true
+      },
+      "httpRequests": []
+    },
+    "C1_after_v0_reset": {
+      "at": "2026-12-13T16:10:06.025Z",
+      "url": "http://127.0.0.1:50680/v0/pwa.html#",
+      "snapshot": {
+        "url": "http://127.0.0.1:50680/v0/pwa.html#",
+        "title": "OnePass - Mobile Version",
+        "localStorage": {
+          "other.app.data": "{\"app\":\"other\",\"marker\":\"stage3-other-app\",\"version\":1}"
+        },
+        "sessionStorageSize": 0,
+        "caches": {
+          "other-cache": 1,
+          "image-cache": 0,
+          "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp": 0,
+          "onepass-v0-precache-http://127.0.0.1:50680/v0/": 22,
+          "onepass-v1-mxm1foq2": 11
+        },
+        "registrations": [
+          {
+            "scope": "http://127.0.0.1:50680/v0/",
+            "scriptURL": "http://127.0.0.1:50680/v0/sw.js",
+            "activeState": "activated",
+            "hasWaiting": false,
+            "hasInstalling": false
+          },
+          {
+            "scope": "http://127.0.0.1:50680/v1/",
+            "scriptURL": "http://127.0.0.1:50680/v1/sw.js",
+            "activeState": "activated",
+            "hasWaiting": false,
+            "hasInstalling": false
+          }
+        ],
+        "controller": "http://127.0.0.1:50680/v0/sw.js",
+        "dataset": {},
+        "serviceWorkerSupported": true
+      },
+      "pageState": {
+        "url": "http://127.0.0.1:50680/v0/pwa.html#",
+        "title": "OnePass - Mobile Version",
+        "versionLabel": "v0.5.1",
+        "saltValue": "Stage3-Upgrade-Fictional-Salt-2026",
+        "passOutLenOptions": 123,
+        "charsetOptions": [
+          "94",
+          "64",
+          "62",
+          "10"
+        ],
+        "itCountValue": "100",
+        "hasPanel": true
+      },
+      "httpRequests": [
+        {
+          "method": "GET",
+          "url": "/v0/sw.js",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "url": "/v0/libs/workbox-sw/build/workbox-sw.js",
+          "status": 200
+        }
+      ]
+    }
+  },
+  "generations": {
+    "before": {
+      "output": "AA7AIfzBAAAAxLbBCBAAAA79",
+      "echo": {
+        "domain": "upgrade.example.test",
+        "name": "legacy-user",
+        "charset": "62",
+        "passOutLen": "24",
+        "itCount": "777",
+        "salt": "Stage3-Upgrade-Fictional-Salt-2026",
+        "optionCount": 123
+      },
+      "charsetCheck": {
+        "valid": true
+      }
+    },
+    "b2Version": "v0.5.0",
+    "b3RetiredWithoutProbe": true,
+    "b3NaturalRetired": true,
+    "after": {
+      "output": "AA7AIfzBAAAAxLbBCBAAAA79",
+      "echo": {
+        "domain": "upgrade.example.test",
+        "name": "legacy-user",
+        "charset": "62",
+        "passOutLen": "24",
+        "itCount": "777",
+        "salt": "Stage3-Upgrade-Fictional-Salt-2026",
+        "optionCount": 123
+      },
+      "charsetCheck": {
+        "valid": true
+      }
+    },
+    "equalBeforeAfter": true
+  },
+  "assertions": [
+    {
+      "name": "A0：0.5.0 安装页（index.html）本身不注册 SW",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "A1：旧根 SW 注册（scope=/、脚本 /sw.js）",
+      "pass": true,
+      "detail": [
+        {
+          "scope": "http://127.0.0.1:50680/",
+          "scriptURL": "http://127.0.0.1:50680/sw.js",
+          "activeState": "activated",
+          "hasWaiting": false,
+          "hasInstalling": false
+        }
+      ]
+    },
+    {
+      "name": "A1：旧根预缓存 1pass-precache-* 建立",
+      "pass": true,
+      "detail": [
+        "1pass-precache-http://127.0.0.1:50680/-temp",
+        "1pass-precache-http://127.0.0.1:50680/"
+      ]
+    },
+    {
+      "name": "A1：0.5.0 页面版本标签为 v0.5.0",
+      "pass": true,
+      "detail": {
+        "url": "http://127.0.0.1:50680/pwa.html",
+        "title": "OnePass - Mobile Version",
+        "versionLabel": "v0.5.0",
+        "saltValue": "I am a dummy salt. Do not use me.",
+        "passOutLenOptions": 123,
+        "charsetOptions": [
+          "94",
+          "64",
+          "62",
+          "10"
+        ],
+        "itCountValue": "100",
+        "hasPanel": true
+      }
+    },
+    {
+      "name": "A2：salt 由 localStorage 回填",
+      "pass": true,
+      "detail": "Stage3-Upgrade-Fictional-Salt-2026"
+    },
+    {
+      "name": "A2：itCount 由 localStorage 回填",
+      "pass": true,
+      "detail": "777"
+    },
+    {
+      "name": "A3：升级前生成密码长度=24",
+      "pass": true,
+      "detail": 24
+    },
+    {
+      "name": "A3：升级前密码只含字母数字",
+      "pass": true,
+      "detail": {
+        "valid": true
+      }
+    },
+    {
+      "name": "A3：升级前 other.app.data 存在",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "A3：升级前 other-cache 存在",
+      "pass": true,
+      "detail": {
+        "1pass-precache-http://127.0.0.1:50680/-temp": 0,
+        "1pass-precache-http://127.0.0.1:50680/": 22,
+        "other-cache": 1
+      }
+    },
+    {
+      "name": "A3：升级前页面已受旧根 SW 控制",
+      "pass": true,
+      "detail": "http://127.0.0.1:50680/sw.js"
+    },
+    {
+      "name": "B2：仅刷新 /pwa.html 时旧 SW 仍从预缓存返回 0.5.0 页面（升级需先访问根入口）",
+      "pass": true,
+      "detail": {
+        "version": "v0.5.0",
+        "url": "http://127.0.0.1:50680/pwa.html",
+        "controller": "http://127.0.0.1:50680/sw.js"
+      }
+    },
+    {
+      "name": "B3：根入口执行业绩：data-legacy-root-sw=retired",
+      "pass": true,
+      "detail": {
+        "legacyRootSwUnregistered": "1",
+        "legacyRootCacheDeleted": "3",
+        "legacyRootSw": "retired"
+      }
+    },
+    {
+      "name": "B3：退役在自然刷新路径完成（未回退到绕过探针）",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "name": "B3：旧根注册已注销（legacy-root-sw-unregistered ≥ 1）",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "B3：旧根缓存已删除（legacy-root-cache-deleted ≥ 1）",
+      "pass": true,
+      "detail": "3"
+    },
+    {
+      "name": "B4：根入口不再被 SW 控制",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "B4：根 scope 无 SW 注册",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "B4：1pass-precache-* / 1pass-runtime-* 已清理",
+      "pass": true,
+      "detail": [
+        "other-cache"
+      ]
+    },
+    {
+      "name": "B4：image-cache 已清理（根入口显式删除）",
+      "pass": true,
+      "detail": [
+        "other-cache"
+      ]
+    },
+    {
+      "name": "B4：other-cache 未被根入口删除",
+      "pass": true,
+      "detail": {
+        "other-cache": 1
+      }
+    },
+    {
+      "name": "B4：other.app.data 未被根入口删除",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "B5：/pwa.html 重定向到 /v0/pwa.html",
+      "pass": true,
+      "detail": "http://127.0.0.1:50680/v0/pwa.html"
+    },
+    {
+      "name": "B5：0.5.1 页面版本标签为 v0.5.1",
+      "pass": true,
+      "detail": "v0.5.1"
+    },
+    {
+      "name": "B5：/v0/ 新 SW 注册（scope=/v0/）",
+      "pass": true,
+      "detail": [
+        {
+          "scope": "http://127.0.0.1:50680/v0/",
+          "scriptURL": "http://127.0.0.1:50680/v0/sw.js",
+          "activeState": "activated",
+          "hasWaiting": false,
+          "hasInstalling": false
+        }
+      ]
+    },
+    {
+      "name": "B5：v0 SW activate 清理 1pass-precache/runtime 探针",
+      "pass": true,
+      "detail": [
+        "other-cache",
+        "image-cache",
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp",
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/"
+      ]
+    },
+    {
+      "name": "B5：image-cache 探针保留（v0 SW 不删图片缓存）",
+      "pass": true,
+      "detail": [
+        "other-cache",
+        "image-cache",
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp",
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/"
+      ]
+    },
+    {
+      "name": "B5：other-cache 未被 v0 SW 删除",
+      "pass": true,
+      "detail": {
+        "other-cache": 1,
+        "image-cache": 0,
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp": 0,
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/": 22
+      }
+    },
+    {
+      "name": "B5：虚构配置 5 键仍在 localStorage",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "B6：/v0/pwa.html 受 scope=/v0/ 的 SW 控制",
+      "pass": true,
+      "detail": "http://127.0.0.1:50680/v0/sw.js"
+    },
+    {
+      "name": "B6：salt 仍由 localStorage 回填",
+      "pass": true,
+      "detail": "Stage3-Upgrade-Fictional-Salt-2026"
+    },
+    {
+      "name": "B6：升级后生成结果与升级前字节级一致",
+      "pass": true,
+      "detail": {
+        "before": "AA7AIfzBAAAAxLbBCBAAAA79",
+        "after": "AA7AIfzBAAAAxLbBCBAAAA79"
+      }
+    },
+    {
+      "name": "B6：升级后密码长度=24 且只含字母数字",
+      "pass": true,
+      "detail": {
+        "valid": true
+      }
+    },
+    {
+      "name": "B7：v1 SW 注册（scope=/v1/）",
+      "pass": true,
+      "detail": [
+        {
+          "scope": "http://127.0.0.1:50680/v0/",
+          "scriptURL": "http://127.0.0.1:50680/v0/sw.js",
+          "activeState": "activated",
+          "hasWaiting": false,
+          "hasInstalling": false
+        },
+        {
+          "scope": "http://127.0.0.1:50680/v1/",
+          "scriptURL": "http://127.0.0.1:50680/v1/sw.js",
+          "activeState": "activated",
+          "hasWaiting": false,
+          "hasInstalling": false
+        }
+      ]
+    },
+    {
+      "name": "B7：v1 版本化缓存 onepass-v1-* 存在",
+      "pass": true,
+      "detail": [
+        "onepass-v1-mxm1foq2"
+      ]
+    },
+    {
+      "name": "B8：v1 SW 注册仍在",
+      "pass": true,
+      "detail": [
+        {
+          "scope": "http://127.0.0.1:50680/v0/",
+          "scriptURL": "http://127.0.0.1:50680/v0/sw.js",
+          "activeState": "activated",
+          "hasWaiting": false,
+          "hasInstalling": false
+        },
+        {
+          "scope": "http://127.0.0.1:50680/v1/",
+          "scriptURL": "http://127.0.0.1:50680/v1/sw.js",
+          "activeState": "activated",
+          "hasWaiting": false,
+          "hasInstalling": false
+        }
+      ]
+    },
+    {
+      "name": "B8：v1 缓存仍在",
+      "pass": true,
+      "detail": [
+        "other-cache",
+        "image-cache",
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp",
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/",
+        "onepass-v1-mxm1foq2"
+      ]
+    },
+    {
+      "name": "B8：onepass-v0-* 缓存存在且未被在途删除",
+      "pass": true,
+      "detail": [
+        "other-cache",
+        "image-cache",
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp",
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/",
+        "onepass-v1-mxm1foq2"
+      ]
+    },
+    {
+      "name": "B8：other-cache 仍在",
+      "pass": true,
+      "detail": {
+        "other-cache": 1,
+        "image-cache": 0,
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp": 0,
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/": 22,
+        "onepass-v1-mxm1foq2": 11
+      }
+    },
+    {
+      "name": "B8：other.app.data 仍在",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "B8：根 scope 仍无 SW 注册",
+      "pass": true,
+      "detail": [
+        {
+          "scope": "http://127.0.0.1:50680/v0/",
+          "scriptURL": "http://127.0.0.1:50680/v0/sw.js",
+          "activeState": "activated",
+          "hasWaiting": false,
+          "hasInstalling": false
+        },
+        {
+          "scope": "http://127.0.0.1:50680/v1/",
+          "scriptURL": "http://127.0.0.1:50680/v1/sw.js",
+          "activeState": "activated",
+          "hasWaiting": false,
+          "hasInstalling": false
+        }
+      ]
+    },
+    {
+      "name": "C1：v0 自己的 5 个 localStorage 键已清除",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "C1：other.app.data 未被重置删除",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "C1：other-cache 未被重置删除",
+      "pass": true,
+      "detail": {
+        "other-cache": 1,
+        "image-cache": 0,
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp": 0,
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/": 22,
+        "onepass-v1-mxm1foq2": 11
+      }
+    },
+    {
+      "name": "C1：onepass-v1-* 缓存未被重置删除",
+      "pass": true,
+      "detail": {
+        "other-cache": 1,
+        "image-cache": 0,
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp": 0,
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/": 22,
+        "onepass-v1-mxm1foq2": 11
+      }
+    },
+    {
+      "name": "C1：onepass-v0-* 缓存未被重置删除",
+      "pass": true,
+      "detail": {
+        "other-cache": 1,
+        "image-cache": 0,
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/-temp": 0,
+        "onepass-v0-precache-http://127.0.0.1:50680/v0/": 22,
+        "onepass-v1-mxm1foq2": 11
+      }
+    },
+    {
+      "name": "C1：v1 SW 注册未被重置影响",
+      "pass": true,
+      "detail": [
+        {
+          "scope": "http://127.0.0.1:50680/v0/",
+          "scriptURL": "http://127.0.0.1:50680/v0/sw.js",
+          "activeState": "activated",
+          "hasWaiting": false,
+          "hasInstalling": false
+        },
+        {
+          "scope": "http://127.0.0.1:50680/v1/",
+          "scriptURL": "http://127.0.0.1:50680/v1/sw.js",
+          "activeState": "activated",
+          "hasWaiting": false,
+          "hasInstalling": false
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "totalChecks": 47,
+    "passed": 47,
+    "failed": 0,
+    "beforeOutput": "AA7AIfzBAAAAxLbBCBAAAA79",
+    "afterOutput": "AA7AIfzBAAAAxLbBCBAAAA79",
+    "equalBeforeAfter": true,
+    "b3NaturalRetired": true,
+    "b3RetiredAfterProbe": true
+  },
+  "server": {
+    "origin": "http://127.0.0.1:50680",
+    "mountsInitial": [
+      {
+        "prefix": "/",
+        "root": "E:\\github\\group-e-cloud\\1pass\\validation\\baseline-v0-0.5.0"
+      }
+    ],
+    "mountsAfterSwitch": [
+      {
+        "prefix": "/",
+        "root": "E:\\github\\group-e-cloud\\1pass\\reports\\Stage3_验证\\_raw\\legacy\\dist-snapshot-mxm1foq2-2026-12-13T16-09-55-786Z"
+      }
+    ]
+  },
+  "serverRequests": {
+    "total": 93,
+    "byStatus": {
+      "200": 93
+    }
+  }
+}

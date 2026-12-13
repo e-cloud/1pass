@@ -1,0 +1,17 @@
+{
+  "name": "OnePass v1",
+  "short_name": "OnePass",
+  "description": "OnePass Modern v1 —— 本地密码派生（Stage 2 构建，协议候选版本 onepass-modern-v1）",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-310.png", "sizes": "310x310", "type": "image/png", "purpose": "any" }
+  ]
+}

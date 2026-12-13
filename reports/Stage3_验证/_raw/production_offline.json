@@ -1,0 +1,171 @@
+{
+  "browser": "Chrome/159.0.8154.58",
+  "executablePath": "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+  "base": "http://127.0.0.1:48140/1pass/",
+  "startedAt": "2026-12-13T16:08:58.567Z",
+  "checks": [
+    {
+      "name": "子路径加载 v1",
+      "ok": true,
+      "detail": "http://127.0.0.1:48140/1pass/v1/"
+    },
+    {
+      "name": "非跨源隔离环境",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "name": "v1 无三方请求",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无 COOP/COEP 响应头",
+      "ok": true,
+      "detail": "{\"connection\":\"keep-alive\",\"date\":\"Sun, 13 Dec 2026 16:08:58 GMT\",\"keep-alive\":\"timeout=5\",\"cache-control\":\"no-store\",\"content-length\":\"616\",\"content-type\":\"text/html; charset=utf-8\"}"
+    },
+    {
+      "name": "在线 GV-001",
+      "ok": true,
+      "detail": "YFyzkdYua9m$Z6_p"
+    },
+    {
+      "name": "生成元信息展示长度 16",
+      "ok": true,
+      "detail": " 配置：prod example.com · Site ID：example.com · 账号：（空） · 长度 16 · 0.23s · 120 秒后自动清除"
+    },
+    {
+      "name": "v1 SW scope 位于子路径",
+      "ok": true,
+      "detail": "http://127.0.0.1:48140/1pass/v1/"
+    },
+    {
+      "name": "v1 缓存已建立",
+      "ok": true,
+      "detail": "onepass-v1-mxm1foq2"
+    },
+    {
+      "name": "v1 缓存名与 build-meta.v1BuildId 一致",
+      "ok": true,
+      "detail": "onepass-v1-mxm1foq2 vs mxm1foq2"
+    },
+    {
+      "name": "本地存储无主密码/密码",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "断网后重开 v1 外壳",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "断网重开后 GV-001 一致",
+      "ok": true,
+      "detail": "YFyzkdYua9m$Z6_p "
+    },
+    {
+      "name": "断网生成元信息展示长度 16",
+      "ok": true,
+      "detail": " 配置：prod example.com · Site ID：example.com · 账号：（空） · 长度 16 · 0.22s · 120 秒后自动清除"
+    },
+    {
+      "name": "manifest 200",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "manifest 使用相对 start_url",
+      "ok": true,
+      "detail": "./"
+    },
+    {
+      "name": "子路径加载 v0",
+      "ok": true,
+      "detail": "http://127.0.0.1:48140/1pass/v0/"
+    },
+    {
+      "name": "v0 不请求 v1 资源",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "v0 SW scope 子路径",
+      "ok": true,
+      "detail": "http://127.0.0.1:48140/1pass/v0/"
+    },
+    {
+      "name": "生产包无测试密钥/参考库/调试入口",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "observations": {
+    "isolation": {
+      "coi": false,
+      "href": "http://127.0.0.1:48140/1pass/v1/"
+    },
+    "v1HtmlHeaders": {
+      "connection": "keep-alive",
+      "date": "Sun, 13 Dec 2026 16:08:58 GMT",
+      "keep-alive": "timeout=5",
+      "cache-control": "no-store",
+      "content-length": "616",
+      "content-type": "text/html; charset=utf-8"
+    },
+    "serviceWorker": {
+      "scope": "http://127.0.0.1:48140/1pass/v1/",
+      "controller": "http://127.0.0.1:48140/1pass/v1/sw.js",
+      "keys": [
+        "onepass-v1-mxm1foq2"
+      ]
+    },
+    "buildMeta": {
+      "buildId": "mxm1foq2",
+      "v1BuildId": "mxm1foq2",
+      "v0Version": "0.5.1"
+    },
+    "offlineConsole": [
+      "[DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o"
+    ],
+    "manifest": {
+      "name": "OnePass v1",
+      "short_name": "OnePass",
+      "description": "OnePass Modern v1 —— 本地密码派生（Stage 2 构建，协议候选版本 onepass-modern-v1）",
+      "id": "./",
+      "scope": "./",
+      "start_url": "./",
+      "display": "standalone",
+      "orientation": "portrait-primary",
+      "background_color": "#0b1220",
+      "theme_color": "#0b1220",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        },
+        {
+          "src": "./icons/icon-512.png",
+          "sizes": "512x512",
+          "type": "image/png",
+          "purpose": "any"
+        },
+        {
+          "src": "./icons/icon-310.png",
+          "sizes": "310x310",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    "v0ServiceWorker": {
+      "scope": "http://127.0.0.1:48140/1pass/v0/",
+      "script": "http://127.0.0.1:48140/1pass/v0/sw.js"
+    },
+    "forbiddenMarkers": []
+  },
+  "result": "PASS",
+  "finishedAt": "2026-12-13T16:09:06.303Z"
+}

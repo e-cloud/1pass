@@ -1,0 +1,18 @@
+
+> onepass-v1@1.0.0 build
+> vue-tsc --noEmit -p tsconfig.json && vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 45 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                      0.61 kB │ gzip:   0.34 kB
+dist/assets/no-simd-ByNQZFmN.wasm    3.66 kB │ gzip:   1.33 kB
+dist/assets/simd-D3K7xn2B.wasm       4.41 kB │ gzip:   0.98 kB
+dist/assets/worker-B9lCRSHa.js      16.42 kB
+dist/assets/index-pI8SRULY.css       3.76 kB │ gzip:   1.27 kB
+dist/assets/index-CPE-i7zF.js      404.21 kB │ gzip: 164.18 kB
+
+✓ built in 254ms
+[v1] build mxm19pf7 · cache onepass-v1-mxm19pf7 · precache 11 files

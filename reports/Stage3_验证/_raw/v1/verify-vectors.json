@@ -1,0 +1,650 @@
+{
+  "generatedAt": "2026-12-13T16:09:15.574Z",
+  "vectorFile": "validation/stage1/reference/vectors/golden_vectors.json",
+  "vectorFileStatus": "DRAFT-NOT-FROZEN",
+  "vectorFileProtocol": "onepass-modern-v1-draft",
+  "productKdf": "65536/3/1/32",
+  "total": 25,
+  "passed": 25,
+  "failed": [],
+  "candidateBVectors": 21,
+  "candidateBProductPassed": 21,
+  "kdfImplementation": "hash-wasm 4.13.0 (devDependency, test reference only)",
+  "rows": [
+    {
+      "vectorId": "GV-001",
+      "description": "默认路径：16 位 common72、mask=15、空 accountId、rev=0、候选参数 B",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "YFyzkdYua9m$Z6_p",
+      "expectedPassword": "YFyzkdYua9m$Z6_p",
+      "attempts": 1,
+      "bytesConsumed": 17,
+      "elapsedMs": 208,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "YFyzkdYua9m$Z6_p"
+      }
+    },
+    {
+      "vectorId": "GV-002",
+      "description": "异常路径：15 位字母数字、mask=7、多级域名、非空 account、rev=2",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "tT8H2whsBErlxMu",
+      "expectedPassword": "tT8H2whsBErlxMu",
+      "attempts": 1,
+      "bytesConsumed": 15,
+      "elapsedMs": 186,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "tT8H2whsBErlxMu"
+      }
+    },
+    {
+      "vectorId": "GV-003",
+      "description": "同站点不同账号（alice）必须与空账号不同",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "l*H!%R^HHge#x1i1",
+      "expectedPassword": "l*H!%R^HHge#x1i1",
+      "attempts": 1,
+      "bytesConsumed": 17,
+      "elapsedMs": 220,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "l*H!%R^HHge#x1i1"
+      }
+    },
+    {
+      "vectorId": "GV-004",
+      "description": "同站点不同账号（bob）",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "-!8pW@m0^0oi7!Xa",
+      "expectedPassword": "-!8pW@m0^0oi7!Xa",
+      "attempts": 1,
+      "bytesConsumed": 20,
+      "elapsedMs": 186,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "-!8pW@m0^0oi7!Xa"
+      }
+    },
+    {
+      "vectorId": "GV-005",
+      "description": "Revision=1 必须改变输出",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "VsuHAUG&Mn-*4ub$",
+      "expectedPassword": "VsuHAUG&Mn-*4ub$",
+      "attempts": 1,
+      "bytesConsumed": 16,
+      "elapsedMs": 185,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "VsuHAUG&Mn-*4ub$"
+      }
+    },
+    {
+      "vectorId": "GV-006",
+      "description": "Revision=0xFFFFFFFF（U32 极值）",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "L*gOFIkBmtb1tgTi",
+      "expectedPassword": "L*gOFIkBmtb1tgTi",
+      "attempts": 1,
+      "bytesConsumed": 18,
+      "elapsedMs": 179,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "L*gOFIkBmtb1tgTi"
+      }
+    },
+    {
+      "vectorId": "GV-007",
+      "description": "长度 1、digits（N=10，limit=250）、mask=0",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "7",
+      "expectedPassword": "7",
+      "attempts": 1,
+      "bytesConsumed": 1,
+      "elapsedMs": 202,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "7"
+      }
+    },
+    {
+      "vectorId": "GV-008",
+      "description": "长度 128 上限、ascii94、mask=15",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "LEM,;gQtD\"l>2La++%x{GEFwc5(=sxbQPfP'2LwO*<5.bz*$~Pb.RB#+YQ$@:L`MXD@PgZ7zz(Y6.ju2-Ccl;Y>0;NLD'Qc\"gE[]2i'0dt,Auqh6?)e,,m]p</1c7\\\\f",
+      "expectedPassword": "LEM,;gQtD\"l>2La++%x{GEFwc5(=sxbQPfP'2LwO*<5.bz*$~Pb.RB#+YQ$@:L`MXD@PgZ7zz(Y6.ju2-Ccl;Y>0;NLD'Qc\"gE[]2i'0dt,Auqh6?)e,,m]p</1c7\\\\f",
+      "attempts": 1,
+      "bytesConsumed": 192,
+      "elapsedMs": 178,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "LEM,;gQtD\"l>2La++%x{GEFwc5(=sxbQPfP'2LwO*<5.bz*$~Pb.RB#+YQ$@:L`MXD@PgZ7zz(Y6.ju2-Ccl;Y>0;NLD'Qc\"gE[]2i'0dt,Auqh6?)e,,m]p</1c7\\\\f"
+      }
+    },
+    {
+      "vectorId": "GV-009",
+      "description": "长度 4 = 必含类别数，common72、mask=15（可能出现整串重采样）",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "z8^C",
+      "expectedPassword": "z8^C",
+      "attempts": 14,
+      "bytesConsumed": 69,
+      "elapsedMs": 184,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "z8^C"
+      }
+    },
+    {
+      "vectorId": "GV-010",
+      "description": "mask=0、字母数字、长度 8",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "W5qL1ABI",
+      "expectedPassword": "W5qL1ABI",
+      "attempts": 1,
+      "bytesConsumed": 8,
+      "elapsedMs": 186,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "W5qL1ABI"
+      }
+    },
+    {
+      "vectorId": "GV-011",
+      "description": "仅必含小写（mask=1）、字母数字、长度 6",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "a7Ds0a",
+      "expectedPassword": "a7Ds0a",
+      "attempts": 1,
+      "bytesConsumed": 6,
+      "elapsedMs": 187,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "a7Ds0a"
+      }
+    },
+    {
+      "vectorId": "GV-012",
+      "description": "仅必含符号（mask=8）、长度 20、common72",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "zGCMF*6DuehsRy!4idED",
+      "expectedPassword": "zGCMF*6DuehsRy!4idED",
+      "attempts": 1,
+      "bytesConsumed": 29,
+      "elapsedMs": 205,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "zGCMF*6DuehsRy!4idED"
+      }
+    },
+    {
+      "vectorId": "GV-013",
+      "description": "组合字符 NFC 基准：master/site 正常形式",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "q__zxP1kmegS5OAX",
+      "expectedPassword": "q__zxP1kmegS5OAX",
+      "attempts": 1,
+      "bytesConsumed": 17,
+      "elapsedMs": 188,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "q__zxP1kmegS5OAX"
+      }
+    },
+    {
+      "vectorId": "GV-014",
+      "description": "组合字符 NFD 形式；必须与 GV-013 得到相同 K 与密码",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "q__zxP1kmegS5OAX",
+      "expectedPassword": "q__zxP1kmegS5OAX",
+      "attempts": 1,
+      "bytesConsumed": 17,
+      "elapsedMs": 187,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "q__zxP1kmegS5OAX"
+      }
+    },
+    {
+      "vectorId": "GV-015",
+      "description": "不做 trim/大小写折叠：站点与账号含空格、斜杠、冒号",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "$8p5PyCgBN36oZfu",
+      "expectedPassword": "$8p5PyCgBN36oZfu",
+      "attempts": 1,
+      "bytesConsumed": 18,
+      "elapsedMs": 191,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "$8p5PyCgBN36oZfu"
+      }
+    },
+    {
+      "vectorId": "GV-016",
+      "description": "CJK 站点 + emoji 主密码（星面字符按 2 个 UTF-16 码元）",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "2xn0mPq&0tvK80ym",
+      "expectedPassword": "2xn0mPq&0tvK80ym",
+      "attempts": 1,
+      "bytesConsumed": 19,
+      "elapsedMs": 183,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "2xn0mPq&0tvK80ym"
+      }
+    },
+    {
+      "vectorId": "GV-017",
+      "description": "候选参数 A（p=4）同输入必须产生不同 K/密码",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 4
+      },
+      "password": "Lae6&eQqKmoN_gKO",
+      "expectedPassword": "Lae6&eQqKmoN_gKO",
+      "attempts": 1,
+      "bytesConsumed": 17,
+      "elapsedMs": 185,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params"
+    },
+    {
+      "vectorId": "GV-018",
+      "description": "候选参数 C（128 MiB）",
+      "params": {
+        "m_kib": 131072,
+        "t": 3,
+        "p": 1
+      },
+      "password": "VNh7_3Hh^cK7#E$j",
+      "expectedPassword": "VNh7_3Hh^cK7#E$j",
+      "attempts": 1,
+      "bytesConsumed": 24,
+      "elapsedMs": 374,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params"
+    },
+    {
+      "vectorId": "GV-019",
+      "description": "候选参数 D（256 MiB、t=2）",
+      "params": {
+        "m_kib": 262144,
+        "t": 2,
+        "p": 1
+      },
+      "password": "$v@eZtckNIT6cqjQ",
+      "expectedPassword": "$v@eZtckNIT6cqjQ",
+      "attempts": 2,
+      "bytesConsumed": 42,
+      "elapsedMs": 520,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params"
+    },
+    {
+      "vectorId": "GV-020",
+      "description": "CI 快速回归参数（1024 KiB/t=1），不进入候选集",
+      "params": {
+        "m_kib": 1024,
+        "t": 1,
+        "p": 1
+      },
+      "password": "Qoe70kvS@#IDWunu",
+      "expectedPassword": "Qoe70kvS@#IDWunu",
+      "attempts": 1,
+      "bytesConsumed": 18,
+      "elapsedMs": 2,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params"
+    },
+    {
+      "vectorId": "GV-021",
+      "description": "全零 Profile Salt",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "&c7scUB-RS-08CqM",
+      "expectedPassword": "&c7scUB-RS-08CqM",
+      "attempts": 1,
+      "bytesConsumed": 22,
+      "elapsedMs": 184,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "&c7scUB-RS-08CqM"
+      }
+    },
+    {
+      "vectorId": "GV-022",
+      "description": "全 FF Profile Salt",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "ffyF!ZM^^yj9EXZu",
+      "expectedPassword": "ffyF!ZM^^yj9EXZu",
+      "attempts": 1,
+      "bytesConsumed": 18,
+      "elapsedMs": 179,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "ffyF!ZM^^yj9EXZu"
+      }
+    },
+    {
+      "vectorId": "GV-023",
+      "description": "主密码 NFC 后恰好 4096 UTF-8 字节（上限边界）",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "ix4dH9#xenpY",
+      "expectedPassword": "ix4dH9#xenpY",
+      "attempts": 1,
+      "bytesConsumed": 13,
+      "elapsedMs": 179,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "ix4dH9#xenpY"
+      }
+    },
+    {
+      "vectorId": "GV-024",
+      "description": "原始 4096 码元经 NFC 收缩为 4096 字节；顺序应为先码元限额再 NFC",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "^qtxTkACsqG7",
+      "expectedPassword": "^qtxTkACsqG7",
+      "attempts": 1,
+      "bytesConsumed": 17,
+      "elapsedMs": 180,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "^qtxTkACsqG7"
+      }
+    },
+    {
+      "vectorId": "GV-025",
+      "description": "零宽连接符不被规范化移除；站点内含空格",
+      "params": {
+        "m_kib": 65536,
+        "t": 3,
+        "p": 1
+      },
+      "password": "2YjPJl!Na71fJRf_",
+      "expectedPassword": "2YjPJl!Na71fJRf_",
+      "attempts": 2,
+      "bytesConsumed": 40,
+      "elapsedMs": 179,
+      "passed": true,
+      "mismatches": [],
+      "mode": "vector-params",
+      "productPath": {
+        "params": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1
+        },
+        "passed": true,
+        "mismatches": [],
+        "password": "2YjPJl!Na71fJRf_"
+      }
+    }
+  ]
+}

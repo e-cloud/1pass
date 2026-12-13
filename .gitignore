@@ -62,3 +62,6 @@ __pycache__/
 # 自签测试证书不入库（仅本机联调产物）
 # 自签测试证书不入库；san.txt（证书主题说明）保持入库以便复现
 validation/stage1/reports/_raw/android-page-cert/*.pem
+
+# Stage 3 本地发行包（构建产物，不入库）
+release/

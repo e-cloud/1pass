@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 2,
+  "buildId": "mxm1482h",
+  "v1BuildId": "mxm1482h",
+  "v0Version": "0.5.1",
+  "builtAt": "2026-12-13T15:59:29.185Z",
+  "serviceWorker": {
+    "root": "none",
+    "v1": "onepass-v1-mxm1482h",
+    "v0": "onepass-v0-*"
+  },
+  "entry": {
+    "root": "/",
+    "v0": "/v0/",
+    "v1": "/v1/",
+    "legacyPwa": "/pwa.html"
+  },
+  "sizes": {
+    "rootIndexBytes": 7402,
+    "rootAppBytes": 1910,
+    "rootStylesBytes": 2890,
+    "rootPwaBytes": 1430,
+    "v1AssetsBytes": 431946,
+    "v0TotalBytes": 353955
+  }
+}

@@ -1,0 +1,50 @@
+[PASS] 迁移后存储版本为 2 · 2
+[PASS] 迁移后唯一活动配置（kdf 合法者） · p-e2e-golden
+[PASS] 自定义 kdf 的旧配置被归档 · true
+[PASS] 归档原因标记 legacy-kdf · legacy-kdf
+[PASS] 归档配置数据未删除 · 2
+[PASS] v1 存储内不再出现 kdf 字段
+[PASS] 迁移提示可见
+[PASS] v1 无三方请求
+[PASS] v1 不请求 v0 资源
+[PASS] 生成页只有账号下拉，无后端选择 · account-select
+[PASS] 页面无后端选项文案 · 0
+[PASS] 生成页展示固定 KDF · KDF：Argon2id 64 MiB / t=3 / p=1 / 32 字节（固定，不可自定义）；没有后端或参数选择项。
+[PASS] GV-001 密码一致（固定参数 B） · YFyzkdYua9m$Z6_p
+[PASS] 默认遮蔽显示 · ••••••••••••••••
+[PASS] 显示后明文可见 · YFyzkdYua9m$Z6_p
+[PASS] 再次遮蔽 · ••••••••••••••••
+[PASS] 成功后 Worker 已终止 · {"workerAlive":false,"pending":0,"generation":3,"active":false}
+[PASS] 主密码变化后旧结果失效
+[PASS] 参数变化不清空正在输入的主密码 · test-only-master-🔒-changed
+[PASS] 参数变化后 Worker 已终止 · {"workerAlive":false,"pending":0,"generation":6,"active":false}
+[PASS] 取消提示出现
+[PASS] 取消后没有结果
+[PASS] 取消后 Worker 已终止且无在途 · {"workerAlive":false,"pending":0,"generation":8,"active":false}
+[PASS] 例外元数据自包含直出 GV-001 · YFyzkdYua9m$Z6_p
+[PASS] 结果来源标记为例外 · exception
+[PASS] 例外自定义 kdf 被明确拒绝 · 例外元数据：kdf 参数 131072/3/1/32 与本实现固定的 65536/3/1/32 不一致，已拒绝。不同 KDF 参数会得到不同密码，请使用与该备份匹配的版本，或新建配置。
+[PASS] 例外缺少 accountId 被拒绝
+[PASS] 派生字段只读（无输入控件）
+[PASS] 配置页仅名称/站点输入可编辑 · 2
+[PASS] 阻止编辑提示指向“创建或导入新配置” · 已投入使用的 Site ID、长度、字符集、必需字符类、账号、修订号与 Salt 不能在此修改；如需更换， 请创建或导入新配置（新配置会替换当前配置，旧配置归档保留）。
+[PASS] 当前长度只读展示 16 · 16
+[PASS] 当前 KDF 固定值展示 · Argon2id 64 MiB / t=3 / p=1 / 32 字节（固定，不可自定义）
+[PASS] 导出为单文档 schema · onepass.v1.export
+[PASS] 导出写入固定 kdf · {"m_kib":65536,"t":3,"p":1,"hash_len":32}
+[PASS] 导出协议为 onepass-modern-v1 · onepass-modern-v1
+[PASS] 导出不含 kdfPreset/自定义参数
+[PASS] 含自定义 kdf 的导入被拒绝 · 导入文档：kdf 参数 131072/3/1/32 与本实现固定的 65536/3/1/32 不一致，已拒绝。不同 KDF 参数会得到不同密码，请使用与该备份匹配的版本，或新建配置。
+[PASS] 导入单文档成功 · 已导入配置「E2E example.com」并设为当前配置。 1 条配置的指纹不一致，已按内容重算。 关闭
+[PASS] 导入后按内容重算指纹（与参考实现一致） · 11DA-DEFB-BDA1
+[PASS] 旧配置进入归档列表 · 2
+[PASS] 设置页展示固定 KDF · Argon2id 64 MiB / t=3 / p=1 / 32 字节（固定，不可自定义）
+[PASS] 设置页无后端/参数选择项 · 0
+[PASS] 设置页将 onepass-v0-* 归类为 v0 · onepass-v0-e2e-probe	v0	1	0
+[PASS] 设置页可清理 v0 缓存
+[PASS] v1 由自身 sw.js 控制 · http://127.0.0.1:48101/sw.js
+[PASS] v1 缓存使用 onepass-v1- 前缀 · onepass-v1-mxm19pf7
+[PASS] v1 缓存不残留入口前缀 · onepass-v1-mxm19pf7
+[PASS] v1 SW 不删除其它前缀缓存
+[PASS] 断网后 v1 外壳可加载
+E2E 全部通过（49 项）

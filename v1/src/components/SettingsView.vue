@@ -1,206 +1,239 @@
 <script setup lang="ts">
+/**
+ * 设置页：信息展示、会话选项、单文档导入导出、缓存清点、重置。
+ *
+ * Stage 3 §三-B/C：这里不再出现任何后端选择或 KDF 参数编辑，只展示固定参数；
+ * 导入导出均以“当前唯一活动配置”的单文档为单位。
+ */
 import { onMounted, ref } from "vue";
+import { exportActive, importConfig, resetStore, setNotice, state } from "../lib/state";
 import {
   APP_VERSION,
   DOMAIN_RULE_ID,
   PROTOCOL_ID,
   STORE_KEY,
+  fixedKdfLabel,
   listCaches,
   purgeCaches,
+  rawStoreText,
   type CacheEntry,
 } from "../lib/profile";
-import { state, persist, resetStore, importIntoStore } from "../lib/state";
-import { exportDocument } from "../lib/profile";
-import { clearMasterPassword } from "../lib/session";
 
-const props = defineProps<{ swState: string; buildId: string }>();
+const props = defineProps<{ swState: "unknown" | "active" | "unsupported" | "error"; buildId: string }>();
 
-const cachesList = ref<CacheEntry[]>([]);
-const cacheNote = ref("");
-const importNote = ref("");
-const importError = ref("");
-const rawCopied = ref(false);
-
-const currentCache = `onepass-v1-${props.buildId}`;
+const caches = ref<CacheEntry[]>([]);
+const cacheError = ref("");
+const actionError = ref("");
+const actionNotice = ref("");
+const importText = ref("");
+const busy = ref(false);
 
 async function refreshCaches(): Promise<void> {
+  cacheError.value = "";
   try {
-    cachesList.value = await listCaches();
-    cacheNote.value = "";
-  } catch (cause) {
-    cacheNote.value = `读取缓存失败：${(cause as Error).message}`;
+    caches.value = await listCaches();
+  } catch (err) {
+    cacheError.value = (err as Error).message;
   }
 }
 
-async function purgeOldV1(): Promise<void> {
-  const names = cachesList.value
-    .filter((entry) => entry.scope === "v1" && entry.name !== currentCache)
-    .map((entry) => entry.name);
-  if (names.length === 0) {
-    cacheNote.value = "没有旧版本 v1 缓存";
-    return;
+async function purge(names: string[], label: string): Promise<void> {
+  cacheError.value = "";
+  try {
+    const removed = await purgeCaches(names);
+    actionNotice.value = `${label}：已删除 ${removed.length} 个缓存`;
+    await refreshCaches();
+  } catch (err) {
+    cacheError.value = (err as Error).message;
   }
-  if (!window.confirm(`删除 ${names.length} 个旧 v1 缓存（保留当前 ${currentCache}）？\n${names.join("\n")}`)) return;
-  const removed = await purgeCaches(names);
-  cacheNote.value = `已删除 ${removed.length} 个旧 v1 缓存`;
-  await refreshCaches();
 }
 
 async function purgeV0(): Promise<void> {
-  const names = cachesList.value.filter((entry) => entry.scope === "v0").map((entry) => entry.name);
-  if (names.length === 0) {
-    cacheNote.value = "没有 v0 缓存";
-    return;
-  }
-  if (
-    !window.confirm(
-      `删除 ${names.length} 个 v0 缓存？\n${names.join("\n")}\n\n注意：若仍在使用 /v0/ 离线页面，删除后需要联网重新加载。`,
-    )
-  ) {
-    return;
-  }
-  const removed = await purgeCaches(names);
-  cacheNote.value = `已删除 ${removed.length} 个 v0 缓存`;
-  await refreshCaches();
+  await purge(
+    caches.value.filter((entry) => entry.scope === "v0").map((entry) => entry.name),
+    "清理 v0 缓存",
+  );
 }
 
-function downloadExport(): void {
-  const blob = new Blob([exportDocument(state.store)], { type: "application/json" });
+async function purgeAllV1(): Promise<void> {
+  await purge(
+    caches.value.filter((entry) => entry.scope === "v1").map((entry) => entry.name),
+    "清理 v1 缓存",
+  );
+}
+
+function download(name: string, text: string): void {
+  const blob = new Blob([text], { type: "application/json" });
   const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `onepass-profile-export-${props.buildId}.json`;
-  link.click();
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = name;
+  anchor.click();
   URL.revokeObjectURL(url);
 }
 
-function copyRawStorage(): void {
-  const raw = localStorage.getItem(STORE_KEY) ?? "";
-  void navigator.clipboard.writeText(raw).then(() => {
-    rawCopied.value = true;
-    window.setTimeout(() => {
-      rawCopied.value = false;
-    }, 2500);
-  });
+function exportConfig(): void {
+  actionError.value = "";
+  try {
+    download(`onepass-v1-config-${props.buildId}.json`, exportActive());
+    actionNotice.value = "已导出当前配置（单文档）。";
+  } catch (err) {
+    actionError.value = (err as Error).message;
+  }
 }
 
-async function onImportFile(event: Event): Promise<void> {
+function exportRawStorage(): void {
+  const raw = rawStoreText();
+  if (!raw) {
+    actionError.value = "本地存储中没有可导出的内容";
+    return;
+  }
+  download(`onepass-v1-raw-storage-${props.buildId}.json`, raw);
+}
+
+async function importFromText(): Promise<void> {
+  actionError.value = "";
+  actionNotice.value = "";
+  if (!importText.value.trim()) {
+    actionError.value = "请先粘贴配置 JSON 或选择文件";
+    return;
+  }
+  busy.value = true;
+  try {
+    const outcome = await importConfig(importText.value);
+    actionNotice.value = `已导入「${outcome.profile.name}」并设为当前配置。`;
+    importText.value = "";
+  } catch (err) {
+    actionError.value = (err as Error).message;
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function onFile(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
-  importNote.value = "";
-  importError.value = "";
   try {
-    const text = await file.text();
-    const outcome = await importIntoStore(text);
-    const parts = [`导入 ${outcome.profiles.length} 个配置`];
-    if (outcome.skipped.length > 0) parts.push(`跳过 ${outcome.skipped.length} 个无效条目`);
-    if (outcome.fingerprintIssues.length > 0) {
-      parts.push(`指纹不一致 ${outcome.fingerprintIssues.length} 个（已按实际内容重算并标出）`);
-    }
-    importNote.value = parts.join("，");
-    if (outcome.fingerprintIssues.length > 0) {
-      importNote.value += `；不一致：${outcome.fingerprintIssues.map((item) => item.id).join(", ")}`;
-    }
-  } catch (cause) {
-    importError.value = (cause as Error).message;
+    importText.value = await file.text();
+    await importFromText();
   } finally {
     input.value = "";
   }
 }
 
 function toggleRemember(event: Event): void {
-  const checked = (event.target as HTMLInputElement).checked;
-  state.store.preferences.rememberMasterInSession = checked;
-  if (!checked) clearMasterPassword();
-  persist();
+  state.store.preferences.rememberMasterInSession = (event.target as HTMLInputElement).checked;
+  setNotice(
+    state.store.preferences.rememberMasterInSession ? "将在本标签页内记住主密码（仅内存/会话）。" : "已关闭会话内记住主密码。",
+  );
 }
 
 function reset(): void {
-  if (!window.confirm("重置将删除本机全部 v1 配置（不影响已复制的密码），确定继续？")) return;
-  if (!window.confirm("再次确认：重置后无法撤销。")) return;
+  if (!window.confirm("重置会删除本地全部配置（含归档）与偏好设置，且不可恢复。确认重置？")) return;
+  if (!window.confirm("再次确认：确定要清空本地配置吗？")) return;
   resetStore();
-  importNote.value = "已重置";
+  actionNotice.value = "本地配置已重置。";
 }
 
 onMounted(refreshCaches);
 </script>
 
 <template>
-  <section class="panel">
-    <h2>设置</h2>
+  <section class="panel" data-testid="settings-info">
+    <h2>协议与构建信息</h2>
     <dl class="kv">
-      <dt>协议版本</dt>
-      <dd><code>{{ PROTOCOL_ID }}</code>（Stage 1 验证基线；候选参数尚未冻结）</dd>
+      <dt>协议</dt>
+      <dd><code>{{ PROTOCOL_ID }}</code></dd>
       <dt>域名规则</dt>
-      <dd><code>{{ DOMAIN_RULE_ID }}</code>（tldts 7.6.7 + 固定 PSL）</dd>
-      <dt>应用 / 构建号</dt>
-      <dd>{{ APP_VERSION }} · <code>{{ buildId }}</code></dd>
+      <dd><code>{{ DOMAIN_RULE_ID }}</code></dd>
+      <dt>KDF</dt>
+      <dd data-testid="settings-kdf">{{ fixedKdfLabel() }}</dd>
+      <dt>应用版本 / 构建号</dt>
+      <dd>{{ APP_VERSION }} / <code>{{ buildId }}</code></dd>
       <dt>Service Worker</dt>
-      <dd>{{ swState === "unsupported" ? "不支持（浏览器未提供服务）" : swState === "error" ? "注册失败" : "已注册" }}</dd>
-      <dt>配置存储键</dt>
-      <dd><code>{{ STORE_KEY }}</code>（不含主密码与生成结果）</dd>
+      <dd>{{ props.swState }}</dd>
+      <dt>存储键</dt>
+      <dd><code>{{ STORE_KEY }}</code></dd>
+      <dt>本地存储状态</dt>
+      <dd>{{ state.corrupted ? "损坏（已停止写入）" : "正常" }}</dd>
     </dl>
+    <p class="hint">
+      KDF 参数固定为候选 B，界面不提供自定义入口；协议仍为 DRAFT，尚未冻结。
+    </p>
+  </section>
 
-    <h2 style="margin-top: 18px">会话与安全</h2>
-    <label class="row">
+  <section class="panel" data-testid="settings-session">
+    <h2>会话与安全</h2>
+    <label style="display: inline-flex; gap: 8px; align-items: center">
       <input
         type="checkbox"
         :checked="state.store.preferences.rememberMasterInSession"
+        data-testid="settings-remember"
         @change="toggleRemember"
       />
-      <span class="hint">本标签页记住主密码（sessionStorage；默认关闭，关闭标签页即清除）</span>
+      本标签页记住主密码（仅内存/sessionStorage；关闭后立即清除）
     </label>
-    <p class="hint">主密码永不写入 localStorage/IndexedDB，也不进入导出文件；导出内容仅包含站点/账号/策略/KDF 参数与指纹。</p>
+    <p class="hint">主密码与生成结果从不写入 localStorage；页面切换、取消、参数变化、配置切换都会终止 Worker 并清空主密码。</p>
+  </section>
 
-    <h2 style="margin-top: 18px">导入 / 导出</h2>
+  <section class="panel" data-testid="settings-transfer">
+    <h2>导入 / 导出（单文档）</h2>
     <div class="row">
-      <button class="primary" type="button" @click="downloadExport">导出配置 JSON</button>
-      <input type="file" accept="application/json" @change="onImportFile" />
-      <button v-if="state.corrupted" class="ghost" type="button" @click="copyRawStorage">
-        {{ rawCopied ? "已复制原始存储" : "复制原始存储文本" }}
+      <button class="ghost" type="button" data-testid="settings-export" @click="exportConfig">导出当前配置</button>
+      <button class="ghost" type="button" data-testid="settings-export-raw" @click="exportRawStorage">导出原始存储文本</button>
+    </div>
+    <label class="field" style="margin-top: 12px">
+      <span>粘贴单配置文档（onepass.v1.export）；含不同 KDF 的文档会被拒绝</span>
+      <textarea v-model="importText" data-testid="settings-import-text"></textarea>
+    </label>
+    <div class="row">
+      <button class="primary" type="button" :disabled="busy || !importText.trim()" data-testid="settings-import" @click="importFromText">
+        导入并设为当前配置
       </button>
+      <label class="ghost" style="padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer">
+        选择文件
+        <input type="file" accept="application/json,.json" style="display: none" data-testid="settings-import-file" @change="onFile" />
+      </label>
     </div>
-    <p v-if="importNote" class="ok">{{ importNote }}</p>
-    <p v-if="importError" class="error">{{ importError }}</p>
-    <p class="hint">
-      导入只接受 <code>onepass.v1.export</code> 文档；会逐条校验并重算 Profile 指纹。Legacy v0 不保存站点列表，
-      因此没有可自动迁移的配置：请在 v0 记录站点/账号后在此手动重建（相同 Site ID、账号与修订号即可复现同一密码）。
-    </p>
+    <p v-if="actionError" class="error" data-testid="settings-error">{{ actionError }}</p>
+    <p v-if="actionNotice" class="ok" data-testid="settings-notice">{{ actionNotice }}</p>
+  </section>
 
-    <h2 style="margin-top: 18px">缓存（按版本命名空间）</h2>
-    <p class="hint">
-      当前 v1 缓存：<code>{{ currentCache }}</code>。升级只新增命名空间，不会在 activate 阶段删除旧缓存；
-      旧版本缓存需在此显式确认后清理。
-    </p>
+  <section class="panel" data-testid="settings-cache">
+    <h2>缓存管理</h2>
     <div class="row">
-      <button class="ghost" type="button" @click="refreshCaches">刷新列表</button>
-      <button class="ghost" type="button" @click="purgeOldV1">清理旧 v1 缓存</button>
-      <button class="danger" type="button" @click="purgeV0">清理 v0 缓存</button>
+      <button class="ghost" type="button" @click="refreshCaches">刷新</button>
+      <button class="ghost" type="button" @click="purgeV0">清理 v0 缓存</button>
+      <button class="ghost" type="button" @click="purgeAllV1">清理 v1 缓存</button>
     </div>
-    <p v-if="cacheNote" class="warn">{{ cacheNote }}</p>
-    <table v-if="cachesList.length > 0">
+    <p v-if="cacheError" class="error">{{ cacheError }}</p>
+    <table style="margin-top: 10px">
       <thead>
         <tr>
           <th>缓存名</th>
-          <th>作用域</th>
-          <th>条目</th>
-          <th>约字节</th>
+          <th>归属</th>
+          <th>条目数</th>
+          <th>已知字节</th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="entry in cachesList" :key="entry.name">
+        <tr v-for="entry in caches" :key="entry.name">
           <td><code>{{ entry.name }}</code></td>
           <td>{{ entry.scope }}</td>
           <td>{{ entry.count }}</td>
           <td>{{ entry.bytes }}</td>
         </tr>
+        <tr v-if="caches.length === 0">
+          <td colspan="4" class="hint">没有可列出的缓存（或当前环境不支持 Cache API）。</td>
+        </tr>
       </tbody>
     </table>
-    <p v-else class="hint">当前没有可见缓存（或浏览器不支持 CacheStorage）。</p>
+  </section>
 
-    <h2 style="margin-top: 18px">重置</h2>
-    <p class="hint">重置只删除本机 v1 配置与主密码；不清理 Service Worker 缓存，不触碰 v0 数据。</p>
-    <button class="danger" type="button" @click="reset">重置本机 v1 配置</button>
+  <section class="panel" data-testid="settings-reset">
+    <h2>重置</h2>
+    <p class="hint">删除本地全部配置（含归档配置）与偏好设置；不影响已导出的文件。</p>
+    <button class="danger" type="button" data-testid="settings-reset-button" @click="reset">重置本地配置</button>
   </section>
 </template>

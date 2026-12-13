@@ -17,15 +17,18 @@ Please refer to the [this article](http://en.zhenghui.org/2012/02/21/one-pass-fo
 > “根入口 + v1（Modern）+ v0（冻结）” 三代同源部署，v0 源码已移至 `v0/`。旧安装页链接
 > （`/dist/install.html`、`/pwa.html`）在统一布局下已迁移为 `/v0/`（安装入口）与 `/v0/pwa.html`。
 
-## 当前仓库结构（Stage 2）
+## 当前仓库结构（Stage 3）
 
 ```text
 v1/                       # v1（Modern）源码：Vue 3 + TypeScript + Vite，Argon2id worker
 site/                     # 统一入口页源码（版本选择、缓存清理、构建信息）
 v0/                       # v0（Legacy）冻结基线，0.5.1
 scripts/                  # build.mjs / build-v0.mjs / serve-dist.mjs / test-pwa.mjs / test-root.mjs
+scripts/release/          # package.mjs / archive.mjs / verify-package.mjs（发行包与校验）
 docs/                     # 设计基线、迁移说明（MIGRATION_v0_to_v1.md）、部署结构（DEPLOY_STRUCTURE.md）
 reports/Stage2_验证/_raw/ # E2E 与构建原始证据（JSON/日志）
+reports/Stage3_验证/_raw/ # v0 维护 / 根入口 / v1 收敛 / 生产离线 / 发行包原始证据
+release/                  # 本地发行包（site / offline-v1 / offline-v0 / prebuilt-v0 / SHA256SUMS）
 ```
 
 构建与验证：
@@ -34,8 +37,11 @@ reports/Stage2_验证/_raw/ # E2E 与构建原始证据（JSON/日志）
 npm ci; npm ci --prefix v1; npm ci --prefix v0
 npm run build       # v1 → v0 → 根入口，产物在 dist/
 npm run serve       # http://127.0.0.1:48100
-npm run test:pwa    # v1 E2E 23 项
-npm run test:root   # 根入口 E2E 21 项
+npm run test:pwa    # v1 E2E 61 项（--dist v1/dist 时为 v1 单包 49 项）
+npm run test:root   # 根入口 E2E 68 项
+npm run verify:production   # 子路径生产/离线验收（19 项）
+npm run release:package     # 生成 release/onepass-<版本>-<构建号>/
+npm run release:verify      # 解包复验（SHA-256 128 项 + 站点复验）
 ```
 
 CI 门禁（GitHub Actions，见 `.github/workflows/ci.yml`）：
@@ -45,9 +51,13 @@ CI 门禁（GitHub Actions，见 `.github/workflows/ci.yml`）：
 | `static` | v1 类型检查；`npm run ci:integrity`（文档/依赖锁定/WASM/向量哈希/敏感串）；三处 `npm audit --omit=dev` |
 | `vectors` | Stage 1 双实现黄金向量 660 项、域名规则 55 例、Python KAT 与边界向量 |
 | `build` | v1 + v0 + 根入口全量构建；`npm run ci:dist` 校验产物结构与 `build-meta` 尺寸 |
-| `e2e` | 真实 Chrome 内核运行 `test:pwa`（23 项）与 `test:root`（21 项） |
+| `e2e` | 真实 Chrome 内核运行 `test:pwa`（61 项）与 `test:root`（68 项） |
 
 本地等价命令与固定哈希清单见 [`docs/CI.md`](docs/CI.md)。
+
+Stage 3 发布准备（v0 维护验收 / 根入口收敛 / v1 收敛 / 生产离线 / 发行包）见
+[`docs/Stage3_发布准备总结.md`](docs/Stage3_发布准备总结.md) 与
+[`docs/PROTOCOL_FREEZE_CANDIDATE.md`](docs/PROTOCOL_FREEZE_CANDIDATE.md)。
 
 安全提示：本阶段未冻结任何候选参数，未向远端推送；v1 主密码不落盘、导出不包含主密码。
 

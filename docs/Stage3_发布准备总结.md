@@ -1,0 +1,240 @@
+# Stage 3 发布准备总结
+
+> 日期：2026-12-14（构建时间 2026-12-13T16:08:23Z）
+> 依据：`docs/OnePass_Modern_Technical_Design_v0.2.1_Final.md` §14.2 决策 D01–D08、§14.3 阶段目标
+> 最终构建：`buildId = mxm1foq2`、`v1BuildId = mxm1foq2`、`v0Version = 0.5.1`、`dist/` 50 个文件 / 887.0 KiB
+> 本轮只做收敛、协议冻结候选、发布准备；**未推送远端、未冻结 PROTOCOL.md**，所有参数仍标 CANDIDATE。
+
+## 0. 结论摘要
+
+1. **V0 历史输出未改变**：0.5.0 归档与 0.5.1 当前构建在 37/37 组参数下字节级一致；BaseN 8 个失败测试按历史行为冻结（76 passing / 0 failing），算法源码未动。
+2. **V1 密码输出未改变**：`protocol.mjs` / `domain.mjs` 与 Stage 1.1 参考实现 SHA-256 逐字节相同，25/25 向量、21/21 候选 B 产品路径、5/5 指纹、浏览器 GV-001 全部一致。唯一展示层变化是指纹协议标识从 `onepass-modern-v1` 变为 `onepass-modern-v1-draft`（对齐 PF 向量，不参与派生）。
+3. **根入口收敛完成**：单一版本选择页，无根 Service Worker；旧 0.5.x 根 SW 在页面加载时**自动注销并只清理** `1pass-*` / `image-cache` / `onepass-root-*`，不触碰 `/v0/`、`/v1/` 子 scope 与其它同源应用数据；退役脚本内联，入口资源带 `?v=<buildId>`，破解了旧 SW cacheFirst 造成的升级死锁。
+4. **生产/离线验收通过**：GitHub Pages 等价子路径（`/1pass/`）、零额外响应头、非跨源隔离，19/19 断言通过；完整离线路径“在线生成→关页面→断网→重开→生成”复现 GV-001。
+5. **发布物可交付**：`release/onepass-0.5.1-mxm1foq2/`（site / offline-v1 / offline-v0 / prebuilt-v0 / SHA256SUMS / RECOVERY.md）、`.zip`（sha256 `41ef1e03…`）与 `.tar.gz`（sha256 `7b77ce88…`）；解包后 SHA256 128/128 校验一致，完整站点与“仅 offline-v1”挂载均自检通过。
+
+## 1. 本阶段实际执行的命令与结果
+
+| 命令 | 结果 |
+| --- | --- |
+| `node scripts/build.mjs` | build ok，`mxm1foq2`，50 文件 / 887.0 KiB，root SW=none |
+| `node scripts/ci/verify-dist.mjs` | 25/25 PASS |
+| `node scripts/test-pwa.mjs` | 61/61 PASS（真实 Chrome 159） |
+| `node scripts/test-root.mjs` | 68/68 PASS |
+| `node scripts/verify-production.mjs --dist=dist --base=/1pass --port=48140` | 19/19 PASS（子路径/非隔离/在线与断网 GV-001/manifest/v0 scope/生产包扫描） |
+| `node scripts/legacy/v0-browser-parity.mjs` | 37/37 组字节一致 |
+| `npx -y node@10.24.1 …mocha` | 76 passing / 0 failing |
+| `node scripts/legacy/v0-upgrade-simulation.mjs` | 47/47 PASS（`mxm1foq2` 上复跑；`mxm18q8e` 同口径） |
+| `node v1/scripts/verify-vectors.mjs` | 25/25；候选 B 产品路径 21/21 |
+| `node v1/scripts/check-fingerprints.mjs` | 5/5 |
+| `node v1/scripts/test-derive-gate.mjs` / `test-exception.mjs` | 11/11、9/9 |
+| `node scripts/release/package.mjs` → `archive.mjs` → `verify-package.mjs` | 128 条校验和；解包站点验收通过；仅 offline-v1 可独立挂载 |
+
+## 2. §一 V0 维护版本验收
+
+### 2.1 历史密码不变
+
+- 对照对象：`validation/baseline-v0-0.5.0/`（归档的 0.5.0 构建）与当前 0.5.1 构建。
+- 方法：同一浏览器（Chrome 159）、同一表单路径、默认参数 + 36 组参数矩阵（charset 10/62/64/94 × passOutLen 6/16/32 × itCount 1/10/100）。
+- 结果：37/37 组输出完全一致；默认输出 `KC]YEe/]y8}CNfe)`；无空输出。
+- 证据：`reports/Stage3_验证/_raw/legacy/v0_browser_parity.json`。
+
+### 2.2 BaseN 既有 8 个失败测试
+
+- 根因：`BaseN` 块宽 63/59 超过 32 位，历史实现对 charset 10/62 发生截断；这是**既有行为**，不是本阶段引入。
+- 处理：仅在 `v0/test/BaseN.spec.js` 中把 8 个期望锁定为历史行为，并新增 2 条冻结测试；算法源码未修改。
+- 结果：66 passing / 8 failing → 76 passing / 0 failing（无 skip/only）。
+- 证据：`_raw/legacy/v0_mocha_before.log`、`v0_mocha_after.log`、`capture-basn-historical.cjs`（node@10 采集）。
+
+### 2.3 旧入口与历史升级
+
+- `/pwa.html` 改为跳转 `./v0/pwa.html` 并保留 `query` 与 `#fragment`（`<noscript>` meta refresh 兜底）。
+- 升级模拟：同源根路径先运行 0.5.0 PWA（注册根 SW、写 `1pass-*` 缓存、写虚构配置），再切换到 0.5.1 版本化部署；断言 47 项全部通过：
+  - 旧根注册被注销（`unregistered=1`），根 scope 无注册，`controller=null`；
+  - 删除 `1pass-precache-temp`/`1pass-precache`/`1pass-runtime` 共 3 个旧缓存；`onepass-v0-*`（22 条）、`onepass-v1-*`（11 条）、`other-cache`、`other.app.data` 保留；
+  - 升级前后同一虚构配置输出均 `AA7AIfzBAAAAxLbBCBAAAA79`（charset 62 / len 24 / itCount 777）；
+  - v0 “重置”只清 v0 的 5 个 localStorage 键，不触发全源清空。
+- 证据：`_raw/legacy/v0_upgrade_simulation.json`、`dist-snapshot-mxm18q8e-…/`（含 `SNAPSHOT_SHA256SUMS.json`）。
+
+### 2.4 V0 验收口径
+
+- 0.5.0 归档无 `install.html`（文件名为 `index.html`），已按实际形态服务；不影响对照结论。
+- `gulp test` 在本仓库不存在，实际入口为 `mocha --compilers js:babel-core/register "test/**.spec.js"`（node@10）。
+
+## 3. §二 根入口收敛
+
+- `site/index.html` 只保留版本选择与构建元数据；`site/app.js` 只读取 `./build-meta.json`，不读写任何版本配置、不注册 SW。
+- `scripts/build.mjs` 不再生成 `dist/sw.js`（存在即构建失败）；根文件显式清单，缺 `__BUILD_ID__` 占位符即失败。
+- 历史 SW 退役（内联脚本）四条边界：
+  1. 只退役根 scope（scope=本页目录、脚本=该目录 `sw.js`）；
+  2. 缓存白名单 `1pass-*` / `image-cache` / `onepass-root-*`，绝不触碰 `onepass-v0-*`、`onepass-v1-*` 或其它应用缓存；
+  3. 可观测：`console.info("[root] retired legacy service worker: …")` + `data-legacy-root-*` 属性，不阻塞渲染；
+  4. 幂等：二次刷新计数 0/0、无 pageerror、子 scope 保留。
+- 升级死锁修复：旧 SW 用 cacheFirst 命中根 `/app.js` 时页面仍能退役（内联脚本）且入口资源 `?v=<buildId>` 使旧预缓存键不命中；回归 fixture 6 项覆盖。
+- 证据：`reports/Stage3_验证/根入口收敛.md`、`_raw/root/e2e_root.json`（68/68）。
+
+## 4. §三 V1 密码学收敛
+
+### 4.1 生产仅保留一个 Argon2id 实现
+
+- 运行时代码只依赖 `argon2id@1.0.1`（WASM，SIMD / 非 SIMD 自动选择），构建产物含 `simd-*.wasm` 与 `no-simd-*.wasm` 两份。
+- `hash-wasm` 仅用于 Node 参考测试；生产包全文检索 `hash-wasm` 命中 0。
+- 删除后端选择（原 `backend: "argon2id-lib" | "hash-wasm"`）与设置页/生成页的后端控件；`nosimd=1` 仅解析 URL 参数、不在界面暴露。
+- 证据：`V1_收敛.md` §3、`_raw/v1/`（typecheck/build/unit 日志、bundle 检索）。
+
+### 4.2 固定 KDF
+
+- 产品路径唯一常量 `KDF_FIXED = { m_kib: 65536, t: 3, p: 1, hash_len: 32 }`（设计文档候选 B）；`assertFixedKdf` 拒绝其它取值。
+- Profile 不再保存 `kdf` / `kdfPreset`；旧 v1 存储迁移时，kdf 合法的配置成为唯一活动配置，自定义 kdf 的旧配置归档（`archivedReason: "legacy-kdf"`）但数据保留。
+- 导出/导入：导出只含固定 `kdf`；导入若携带不同 kdf 会被明确拒绝。
+- 证据：`v1/src/crypto/kdf.mjs`、`V1_收敛.md` §4、`_raw/v1/e2e_v1.json`。
+
+### 4.3 与 Stage 1.1 协议的一致性
+
+| 项 | Stage 1.1 | v1 产品 | 差异 |
+| --- | --- | --- | --- |
+| `protocol.mjs` / `domain.mjs` | 基准 | SHA-256 相同（15 316 B / 6 853 B） | 无 |
+| 常量/编码/Context/流/采样/derive | 参考实现 | 同文件逐函数对应 | 无 |
+| KDF 参数来源 | 每向量显式传参 | `KDF_FIXED` + `assertFixedKdf` | 策略封装，不改变派生 |
+| KDF 实现 | Python argon2-cffi | `argon2id@1.0.1` WASM | 载体不同、输出相同 |
+| salt / hash_len | 16 B / 32 B | 16 B / 32 B（旧存储补 32 后校验） | 无 |
+| 指纹协议 ID | PF 向量用 `onepass-modern-v1-draft` | `FINGERPRINT_PROTOCOL = PROTOCOL_DRAFT_ID` | 指纹字符串变化，不影响密码 |
+
+### 4.4 输出与向量
+
+- 25/25 黄金向量与 Stage 1.1 完全一致；候选 B 产品路径 21/21（含默认配置、例外直出、长度边界）。
+- 浏览器 GV-001：`test-only-master-🔒` + `example.com`/空账号/rev0/len16/mask15/common72 → `YFyzkdYua9m$Z6_p`，在线与断网重开一致。
+- 指纹 5/5 与 PF-001…PF-005 一致；`PROTOCOL_DRAFT_ID = "onepass-modern-v1-draft"`。
+- 证据：`_raw/v1/verify-vectors.json`、`fingerprints.json`、`protocol-sha256.txt`、`_raw/production_offline.json`。
+
+## 5. §四 Profile / Metadata 收敛
+
+- 任意时刻最多一条活动配置参与生成；历史配置 `archived=true` 只读保留，界面可见不可切换。
+- 会改变派生结果的字段（Salt/长度/字符集/掩码/Site ID/账号/修订号）不提供原地编辑入口；`applyMetaEdit` 运行时兜底，检测到派生字段变化直接拒绝保存。
+- 换参数只能“创建或导入新配置”；导入使旧活动配置归档（`replaced`），存档必新 ID。
+- 例外/迁移直出：`lib/exception.mjs` 严格自包含——siteId、profileSalt、accountId、revision、length、charset、requiredMask 全部必需；携带 kdf 时必须等于固定参数，否则拒绝；**绝不用当前配置补齐任何影响密码的字段**。
+- 证据：`V1_收敛.md` §5、`v1/scripts/test-exception.mjs`（9/9）、`test-derive-gate.mjs`（11/11）。
+
+## 6. §五 错误语义与生命周期
+
+- 不引入 Master Password / Master Key 校验：错误主密码只得到不同密码，不弹“密码错误”。
+- 错误分类：`INVALID_INPUT`（输入/参数非法）、`INVALID_POLICY`（Profile/例外策略非法）、`POLICY_EXHAUSTED`（采样预算耗尽）、`KDF_FAILED`（KDF 失败）；取消与参数变更不是错误。
+- 生命周期：成功/失败/取消/参数变化/配置切换都会终止 Worker、清空主密码缓存、让旧结果失效；Worker 侧 generation + 页面侧 epoch 双重丢弃迟到消息。
+- 浏览器断言：取消后无结果、迟到结果被丢弃、切换配置使旧结果失效、Worker 被终止（`e2e_v1.json` / `test-pwa.mjs` 61 项内）。
+- 说明：`?e2e=1` 只读诊断钩子（`window.__onepassV1Debug`）随生产 bundle 发布，必须显式参数启用、不含任何秘密；是否在正式冻结版本中剥离，列入待确认决策。
+
+## 7. §六 生产 / 离线验收
+
+- 服务器把 `dist/` 挂在 `/1pass/` 子路径，只发 MIME 与 `cache-control`，**不注入** COOP/COEP/CSP；实测 `crossOriginIsolated=false`、v1 HTML 无 COOP/COEP 头。
+- 在线：v1 外壳加载、GV-001 生成、SW scope `/1pass/v1/`、缓存名与 `build-meta.v1BuildId` 一致、localStorage 无主密码/密码、无三方请求。
+- 断网：关闭页面 → `setOfflineMode` → 重开 `/1pass/v1/` → 外壳可用 → 生成 GV-001 一致（Worker 与 WASM 均来自缓存）。
+- manifest：200，`start_url="./"`；根入口与 v0 均在子路径可用；v0 SW scope `/1pass/v0/`，v0 页面不请求 v1 资源。
+- 生产包扫描：`test-only-master`、`hash-wasm`、`E2E0-E2E0`、`__onepassE2E` 命中均为 0。
+- 未要求 Android；移动端性能与 iOS 存储策略仍未验证（见 §9）。
+
+## 8. §七 构建与发行
+
+### 8.1 V0 独立构建与预构建复用
+
+- `scripts/build-v0.mjs` 支持 `--skip-install`，内部用 node@10 跑 gulp；产物与 `v0/prebuilt/` 复用策略见 `docs/DEPLOY_STRUCTURE.md`。
+- 发行包额外携带 `prebuilt-v0/`（含 `V0_PREBUILT.json` 逐文件 SHA-256），后续发布可直接复用，不必每次依赖 Node 10。
+
+### 8.2 版本化目录与缓存
+
+- 部署结构：`<BASE>/`（根入口）、`<BASE>/v0/`、`<BASE>/v1/`；三个作用域互不覆盖。
+- 缓存命名空间：v1 `onepass-v1-<buildId>`；v0 `onepass-v0-*`（Legacy Workbox）；根入口无 SW；旧根缓存 `1pass-*` / `image-cache` 由根页退役清理。
+- `scripts/release/package.mjs` 产出：`site/`、`offline-v1/`、`offline-v0/`、`prebuilt-v0/`、`version.json`、`SHA256SUMS.txt`、`RECOVERY.md`。
+
+### 8.3 最终发行物
+
+- 目录：`release/onepass-0.5.1-mxm1foq2/`（site 50 文件 / 887.0 KiB；offline-v1 12 文件 / 505.1 KiB；offline-v0 32 文件 / 345.7 KiB；128 条校验和）。
+- 归档：`release/onepass-0.5.1-mxm1foq2.zip`（sha256 `41ef1e03bc1dd11534ea5d309655d86a016410896f8aa98d972381cc0fad6d3a`）、`.tar.gz`（sha256 `7b77ce889ab52c8fd4a6810888a07d2274590db14556c4fe3869ee8ee03b8cac`）。
+- 自检：`verify-package.mjs` 解包后 128/128 SHA-256 一致；解包站点跑 `verify-production.mjs` 通过；“仅 offline-v1”独立挂载 + SW 注册通过。
+- 冻结边界：本阶段未冻结 `PROTOCOL.md`、未推送 `gh-pages`、未改设计文档；冻结需用户确认（见 §9）。
+
+## 9. §八 必须回答的七个问题
+
+### 9.1 修复了哪些架构/安全/兼容性偏差？
+
+| 类别 | 偏差 | 修复 |
+| --- | --- | --- |
+| 安全 | 生产同时打包两套 Argon2id、设置页可选后端与 KDF 预设 | 生产只留 `argon2id@1.0.1`；KDF 固定候选 B；删除后端/预设 UI |
+| 安全 | 多 Profile 可切换、可原地改派生参数 | 单一活动配置 + 派生字段只读 + 运行时兜底拒绝 |
+| 安全 | 例外直出可能用当前配置补齐字段 | 例外元数据严格自包含，缺字段/自定义 kdf 明确拒绝 |
+| 安全 | 迟到 Worker 消息、取消后的结果可能写回 | Worker generation + 页面 epoch 双重失效，生命周期显式 |
+| 兼容 | 旧根 SW cacheFirst 返回旧 `/app.js` 导致升级死锁 | 退役内联进 HTML + 入口资源 `?v=<buildId>`；回归 fixture 6 项 |
+| 兼容 | v0 脱离 gh-pages 构建后 SW 前缀/重置行为不可控 | v0 0.5.1：`onepass-v0` 前缀、重置只清 v0 键、`/pwa.html` 保参跳转 |
+| 兼容 | 根页曾承担 Profile/缓存管理，与 v1 状态耦合 | 根页只做版本选择；各版本自管配置与缓存 |
+| 工程质量 | BaseN 8 个失败测试长期红灯 | 冻结历史行为（76 passing / 0 failing），不改算法 |
+| 发布 | 无发行包与恢复说明 | `release/` 目录 + SHA256SUMS + RECOVERY.md + 自检脚本 |
+
+### 9.2 是否改变 V0 历史密码？
+
+**没有。** 37/37 组浏览器输出字节一致；算法源码未改动；仅测试期望按历史行为锁定。默认输出 `KC]YEe/]y8}CNfe)` 与 0.5.0 相同。
+
+### 9.3 是否改变 V1 候选向量？
+
+**密码没有。** 25/25 向量、21/21 候选 B 产品路径、5/5 指纹一致；`protocol.mjs`/`domain.mjs` 与参考实现 SHA-256 相同。**展示层有变化**：指纹协议标识由 `onepass-modern-v1` 改为 `onepass-modern-v1-draft`（对齐 PF 向量，不参与派生）。旧存储里已存在的指纹可能仍显示旧值，导入/新建会重算。
+
+### 9.4 是否完成历史 SW 迁移与完整离线验证？
+
+- 历史 SW 迁移：**完成**（47/47）。旧 0.5.0 根 SW 被注销、旧 `1pass-*` 缓存被清理、`/v0/` 子 scope 与其它同源应用数据保留、二次刷新幂等。
+- 完整离线：**完成**（19/19）。在线生成 → 关页面 → 断网 → 重开 → 生成 GV-001 一致；v1 外壳、Worker、WASM 均由缓存提供。
+- 部署形态：GitHub Pages 等价子路径、零额外响应头、非跨源隔离。
+
+### 9.5 哪些部分可以正式冻结？
+
+可以进入冻结评审（仍需用户签字）：
+
+1. 密码派生协议：标签、Context、HMAC 流、采样、`mask`/长度语义、错误优先级、域名规则（`modern-domain-v1` + tldts 7.6.7 + PSL 2026-05-24）。
+2. 固定 KDF 参数候选 B（64 MiB / t=3 / p=1 / 32 字节）——**参数本身未获授权冻结**，当前只是产品唯一取值。
+3. 黄金向量集与指纹向量（25 + 5）及其校验方法。
+4. 存储 schema v2 与例外元数据 v1 的字段语义。
+5. V0 0.5.1 的“历史输出不变 + SW 退役”边界。
+
+不宜现在冻结：跨平台（Firefox/Safari）行为、移动端性能、PSL 更新策略、`?e2e` 调试钩子去留。
+
+### 9.6 V0 与 V1 是否具备发布条件？
+
+- **V0 0.5.1（维护版）**：具备条件。历史输出一致、SW 退役与数据隔离已验证、发行包含 v0 离线包与预构建；限制是仍依赖 Node 10 构建（可用预构建复用规避）。
+- **V1（Beta/离线包）**：具备“受控发布”条件，但应标注 Beta：Chrome/Edge 桌面已验证；Firefox/Safari、Android/iOS 未验证；`?e2e` 钩子仍在生产包；指纹标识变化需写入迁移说明。
+- **根入口**：具备条件（68/68；旧 SW 升级回归通过）。
+
+### 9.7 剩余未验证项与待确认决策
+
+| 编号 | 事项 | 状态/影响 |
+| --- | --- | --- |
+| D-S3-01 | 是否正式冻结 KDF 候选 B（64 MiB/t=3/p=1） | 待用户确认；不影响当前实现，只影响文档“FROZEN”措辞 |
+| D-S3-02 | 指纹协议标识是否保持 `-draft` | 待确认；改名会使已展示指纹待重算（不影响密码） |
+| D-S3-03 | `?e2e=1` 调试钩子是否在正式版剥离 | 待确认；当前需显式参数、无秘密 |
+| D-S3-04 | PSL 快照更新策略（是否随版本固定并年检） | 待确认；影响域名归一化的长期一致性 |
+| D-S3-05 | 是否把 store v2 迁移规则写入主设计文档（设计文档当前禁改） | 待确认；现行于代码注释与 `V1_收敛.md` §5.3 |
+| D-S3-06 | 是否向 `gh-pages` 发布、发布时间窗 | 未授权，本轮未推送 |
+| U-01 | Firefox / Safari 行为 | UNVERIFIED（脚本仅 Chrome/Edge 内核） |
+| U-02 | Android / iOS 真机性能、存储清理策略 | UNVERIFIED（任务书不要求 Android） |
+| U-03 | 生产 CDN 是否残留旧 `sw.js`/`pwa.html` | 需按 `DEPLOY_STRUCTURE.md` §6 发布清单核对 |
+| U-04 | 移动端「本标签页记住主密码」在系统杀进程后的行为 | UNVERIFIED（仅 session 内存） |
+
+## 10. 证据索引
+
+| 证据 | 路径 |
+| --- | --- |
+| 构建日志 | `reports/Stage3_验证/_raw/build.log` |
+| 根入口 E2E | `_raw/root/e2e_root.json`（68/68）、`_raw/root/test-root_run.log` |
+| v1 E2E | `_raw/v1/e2e_v1.json`、`_raw/v1/e2e-console.txt` |
+| v1 向量/指纹/单元 | `_raw/v1/verify-vectors.json`、`fingerprints.json`、`unit-*.txt`、`protocol-sha256.txt` |
+| 生产/离线 | `_raw/production_offline.json` |
+| V0 对照/测试/升级 | `_raw/legacy/v0_browser_parity.json`、`v0_mocha_*.log`、`v0_upgrade_simulation.json` |
+| V0 快照 | `_raw/legacy/dist-snapshot-mxm18q8e-*/`（含 `SNAPSHOT_SHA256SUMS.json`） |
+| 报告 | `reports/Stage3_验证/V0_维护验收.md`、`根入口收敛.md`、`V1_收敛.md` |
+| 发行包 | `release/onepass-0.5.1-mxm1foq2/`、`.zip`、`.tar.gz`、`release/onepass-verify/verify_package.json` |
+
+## 11. 本阶段仍未做的事（明确边界）
+
+- 未开发完整 PWA 新功能（无新业务页面、无同步、无账号体系）。
+- 未把 Legacy 集成进 Modern：v0 仍是独立子应用，只是放在同一静态站点的 `/v0/` 下。
+- 未引入多算法框架、插件系统或跨版本统一抽象。
+- 未编造 Android/iOS、Firefox/Safari 结论；相关项保持 UNVERIFIED。
+- 未使用真实账户密码或真实秘密数据；所有测试均为虚构输入。
+- 未冻结协议、未推送远端、未删除既有证据。
+

@@ -123,7 +123,8 @@ jobs:
         with:
           name: dist
           path: dist
+      # 项数以脚本输出为准（v1 收敛阶段其断言仍在调整）。
       - name: v1 PWA E2E
         run: node scripts/test-pwa.mjs
-      - name: 统一入口 E2E
+      - name: 统一入口 E2E（68 项）
         run: node scripts/test-root.mjs

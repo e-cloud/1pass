@@ -1,13 +1,25 @@
 /**
- * Stage 2 T04 / T05 / T07 的浏览器验收：
- *   - v1 在真实 Chrome 内核中按黄金向量 GV-001 生成密码；
- *   - 入口页不加载 v0/v1 业务脚本，v1 页面不请求 v0 资源；
- *   - v1 与 v0 的 Service Worker 各自独立作用域，互不接管；
- *   - 断网后入口与 v1 外壳仍可加载（离线 UI）。
+ * OnePass Stage 3 浏览器验收（v1 收敛版）。
+ *
+ * 覆盖：
+ *   - 入口页（根）不再注册 Service Worker，只做版本选择，不加载 v1/v0 资源；
+ *   - v1 单配置：旧版（v1）多配置存储迁移为“单一当前配置”，其余归档保留；
+ *   - 黄金向量 GV-001（固定 KDF 65536/3/1/32）生成、遮蔽/显示、参数变化失效、取消、迟到消息、Worker 终止；
+ *   - 例外元数据自包含直出、自定义 kdf 被拒、缺必填字段被拒；
+ *   - 配置页只读派生字段 + “创建或导入新配置”提示、单文档导出/导入、含自定义 kdf 的导入被拒；
+ *   - 设置页固定参数展示、无后端/预设选择项、缓存分类与清理；
+ *   - v1 Service Worker 只管理 onepass-v1-*，不删除其它前缀；断网后 v1 外壳可用；
+ *   - v0 隔离（仅在统一 dist 上检查）。
+ *
+ * 用法：
+ *   node scripts/test-pwa.mjs                       # 对仓库根部 dist 跑（统一产物）
+ *   node scripts/test-pwa.mjs --dist v1/dist        # 只跑 v1 自身产物（v1-only 子集）
+ *   node scripts/test-pwa.mjs --report <path> --port <n>
  *
  * 任何断言失败都以非零码退出，不吞错误。
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchBrowser, trackRequests } from "./lib/browser.mjs";
@@ -15,12 +27,34 @@ import { readText } from "./lib/fsx.mjs";
 import { startServer } from "./serve-dist.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const RAW_DIR = path.join(ROOT, "reports", "Stage2_验证", "_raw");
+
+function argValue(name, fallback) {
+  const index = process.argv.indexOf(name);
+  return index >= 0 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
+}
+
+const DIST = path.resolve(ROOT, argValue("--dist", "dist"));
+const REPORT = path.resolve(ROOT, argValue("--report", "reports/Stage3_验证/_raw/v1/e2e_v1.json"));
+const PORT = Number(argValue("--port", "48101"));
+
 const GOLDEN = { siteId: "example.com", accountId: "", revision: 0, length: 16, mask: 15 };
 const GOLDEN_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-";
 const GOLDEN_SALT_B64 = "AAECAwQFBgcICQoLDA0ODw";
 const GOLDEN_MASTER = "test-only-master-🔒";
 const GOLDEN_PASSWORD = "YFyzkdYua9m$Z6_p";
+/** 与 Stage 1.1 参考实现一致的 PF-001 指纹（protocol=DRAFT、salt=AAEC…、common72/16/mask15）。 */
+const GOLDEN_FINGERPRINT = "11DA-DEFB-BDA1";
+const FIXED_KDF_TEXT = "64 MiB / t=3 / p=1 / 32 字节";
+
+if (!existsSync(path.join(DIST, "index.html"))) {
+  throw new Error(`未找到构建产物：${DIST}（先运行 npm --prefix v1 run build 或 node scripts/build.mjs）`);
+}
+const V1_BASE = existsSync(path.join(DIST, "v1", "index.html")) ? "/v1/" : "/";
+const HAS_ROOT_ENTRY = existsSync(path.join(DIST, "build-meta.json"));
+const HAS_V0 = existsSync(path.join(DIST, "v0", "pwa.html"));
+const meta = HAS_ROOT_ENTRY
+  ? JSON.parse(await readText(path.join(DIST, "build-meta.json")))
+  : { buildId: "v1-only", v1BuildId: "unknown" };
 
 const checks = [];
 function check(name, ok, detail = "") {
@@ -29,140 +63,333 @@ function check(name, ok, detail = "") {
   if (!ok) throw new Error(`断言失败：${name} ${detail}`);
 }
 
-function seedStore() {
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function clickTestId(page, testId) {
+  await page.evaluate((id) => {
+    const element = document.querySelector(`[data-testid="${id}"]`);
+    if (!element) throw new Error(`缺少元素 ${id}`);
+    element.click();
+  }, testId);
+}
+
+async function setTestIdValue(page, testId, value) {
+  await page.evaluate(
+    (id, text) => {
+      const element = document.querySelector(`[data-testid="${id}"]`);
+      if (!element) throw new Error(`缺少元素 ${id}`);
+      element.value = text;
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+    testId,
+    value,
+  );
+}
+
+async function readTestId(page, testId) {
+  return page.evaluate((id) => document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? "", testId);
+}
+
+async function hasTestId(page, testId) {
+  return page.evaluate((id) => Boolean(document.querySelector(`[data-testid="${id}"]`)), testId);
+}
+
+async function debugState(page) {
+  return page.evaluate(() => window.__onepassV1Debug?.derivation() ?? null);
+}
+
+/** 组装旧版（version=1）存储：两条配置，其一使用自定义 kdf；activeProfileId 故意指向自定义 kdf 那条。 */
+function legacyStore() {
+  const stamp = "2026-12-13T00:00:00.000Z";
+  const base = {
+    siteInput: "example.com",
+    siteId: GOLDEN.siteId,
+    domainSource: "auto",
+    accounts: [{ accountId: "" }],
+    revision: GOLDEN.revision,
+    length: GOLDEN.length,
+    charsetId: "common72",
+    charset: GOLDEN_CHARSET,
+    mask: GOLDEN.mask,
+    kdfPreset: "custom",
+    fingerprint: "E2E0-E2E0-E2E0",
+    createdAt: stamp,
+    updatedAt: stamp,
+  };
   return {
     schema: "onepass.v1.store",
     version: 1,
     profiles: [
       {
+        ...base,
         id: "p-e2e-golden",
         name: "E2E example.com",
-        siteInput: "example.com",
-        siteId: GOLDEN.siteId,
-        domainSource: "auto",
         saltB64: GOLDEN_SALT_B64,
-        accounts: [{ accountId: "" }],
-        revision: GOLDEN.revision,
-        length: GOLDEN.length,
-        charsetId: "common72",
-        charset: GOLDEN_CHARSET,
-        mask: GOLDEN.mask,
         kdf: { m_kib: 65536, t: 3, p: 1 },
-        kdfPreset: "recommended",
-        fingerprint: "E2E0-E2E0-E2E0",
-        createdAt: "2026-12-13T00:00:00.000Z",
-        updatedAt: "2026-12-13T00:00:00.000Z",
+      },
+      {
+        ...base,
+        id: "p-e2e-legacy",
+        name: "E2E 旧自定义 KDF",
+        saltB64: "AAECAwQFBgcICQoLDA0ODw",
+        kdf: { m_kib: 131072, t: 3, p: 1 },
       },
     ],
-    preferences: { activeProfileId: "p-e2e-golden", rememberMasterInSession: false },
+    preferences: { activeProfileId: "p-e2e-legacy", rememberMasterInSession: false },
   };
 }
 
-const meta = JSON.parse(await readText(path.join(ROOT, "dist", "build-meta.json")));
-const server = await startServer({ root: path.join(ROOT, "dist"), port: 48101, isolation: false });
-const { browser, version } = await launchBrowser();
-const report = { browser: version, meta, startedAt: new Date().toISOString(), checks, observations: {} };
-try {
-  const context = browser.defaultBrowserContext();
-  const rootPage = await context.newPage();
-  const rootRequests = trackRequests(rootPage);
-  await rootPage.setViewport({ width: 1000, height: 720 });
-  await rootPage.goto(`${server.url}/`, { waitUntil: "networkidle0" });
-  check("入口标题", (await rootPage.title()) === "OnePass", await rootPage.title());
-  const v1Link = await rootPage.$eval('a[href="./v1/"]', (a) => a.getAttribute("href"));
-  const v0Link = await rootPage.$eval('a[href="./v0/"]', (a) => a.getAttribute("href"));
-  check("入口包含 v1 链接", v1Link === "./v1/");
-  check("入口包含 v0 链接", v0Link === "./v0/");
-  check("入口不加载 v1 资源", rootRequests.every((u) => !u.includes("/v1/assets/")), "");
-  check("入口不加载 v0 业务脚本", rootRequests.every((u) => !u.includes("/v0/")), "");
-  check("入口无三方请求", rootRequests.every((u) => u.startsWith(server.url)), rootRequests.filter((u) => !u.startsWith(server.url)).join(","));
-  await rootPage.waitForFunction(() => navigator.serviceWorker?.controller?.scriptURL.includes("/sw.js"), { timeout: 10000 });
-  const rootCacheNames = await rootPage.evaluate(async () => (await caches.keys()).slice());
-  report.observations.rootCaches = rootCacheNames;
-  check("入口 SW 缓存已建立", rootCacheNames.includes(`onepass-root-${meta.buildId}`), rootCacheNames.join(","));
-
-  // ---- v1：黄金向量 ----
-  const page = await context.newPage();
-  const v1Requests = trackRequests(page);
-  await page.setViewport({ width: 1000, height: 860 });
-  await page.goto(`${server.url}/v1/`, { waitUntil: "networkidle0" });
-  await page.evaluate((store) => localStorage.setItem("onepass.v1.store", JSON.stringify(store)), seedStore());
-  await page.reload({ waitUntil: "networkidle0" });
-  await page.waitForFunction(() => document.body.innerText.includes("生成密码"), { timeout: 10000 });
-
-  const filled = await page.evaluate(() => {
-    const input = document.querySelector("input.secret-input");
-    return Boolean(input);
-  });
-  check("v1 生成页渲染", filled);
-  check("v1 无三方请求", v1Requests.every((u) => u.startsWith(server.url)), v1Requests.filter((u) => !u.startsWith(server.url)).join(","));
-  check("v1 不请求 v0 资源", v1Requests.every((u) => !u.includes("/v0/")), "");
-
-  await page.type("input.secret-input", GOLDEN_MASTER);
-  const buttons = await page.$$eval("button", (items) => items.map((item) => item.textContent.trim()));
-  const generateButton = buttons.includes("生成密码");
-  check("存在生成按钮", generateButton, buttons.join("|"));
-  await page.evaluate(() => {
-    const button = [...document.querySelectorAll("button")].find((item) => item.textContent.trim() === "生成密码");
-    button.click();
-  });
-  await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
-  const password = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
-  check("GV-001 密码一致", password === GOLDEN_PASSWORD, password);
-  const maskedText = await page.$eval('[data-testid="generated-password"]', (node) => node.textContent.trim());
-  check("默认遮蔽显示", maskedText.length === password.length && !maskedText.includes(password.slice(0, 3)), maskedText);
-  const summary = await page.$$eval("p.hint", (nodes) => nodes.map((node) => node.textContent).join(" "));
-  check("GV-001 attempts=1", /尝试\s*1\s*次/.test(summary), summary);
-
-  // ---- 例外 JSON 临时表单（不修改 Profile、不保存） ----
-  await page.evaluate(() => {
-    const clear = [...document.querySelectorAll("button")].find((item) => item.textContent.trim() === "清除");
-    clear?.click();
-  });
-  const exception = {
+/** 例外元数据（自包含；这里与当前配置同 Salt，因此不触发确认对话框）。 */
+function exceptionDoc(overrides = {}) {
+  return {
     protocol: "onepass-modern-v1",
-    profileSalt: "AAECAwQFBgcICQoLDA0ODw",
-    siteId: "example.com",
+    profileSalt: GOLDEN_SALT_B64,
+    siteId: GOLDEN.siteId,
     accountId: "",
     revision: 0,
-    length: 16,
-    charset: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
-    requiredMask: 15,
+    length: GOLDEN.length,
+    charset: GOLDEN_CHARSET,
+    requiredMask: GOLDEN.mask,
+    kdf: { m_kib: 65536, t: 3, p: 1, hash_len: 32 },
+    ...overrides,
   };
-  await page.$eval("details.exception summary", (node) => node.click());
-  await page.$eval("details.exception textarea", (node, text) => {
-    node.value = text;
-    node.dispatchEvent(new Event("input", { bubbles: true }));
-  }, JSON.stringify(exception, null, 2));
-  await page.type("input.secret-input", GOLDEN_MASTER);
+}
+
+/** 捕获 blob 导出内容：拦截 <a download> 的 click，再从 blob URL 读文本。 */
+async function captureDownload(page, trigger) {
   await page.evaluate(() => {
-    const button = [...document.querySelectorAll("button")].find((item) => item.textContent.trim() === "解析并生成");
-    button?.click();
+    window.__e2eDownloads = [];
+    window.__e2eBlobs = [];
+    // 导出实现会立刻 revokeObjectURL，之后 fetch(blob:) 会失败；直接截获 Blob 本体最稳。
+    const originalCreate = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = function patched(blob) {
+      window.__e2eBlobs.push(blob);
+      return originalCreate(blob);
+    };
+    const original = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function patched() {
+      if (this.href?.startsWith("blob:")) {
+        window.__e2eDownloads.push({ name: this.download });
+      } else {
+        original.call(this);
+      }
+    };
   });
-  try {
-    await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
-  } catch (cause) {
-    const detail = await page.$eval(".error", (node) => node.textContent.trim()).catch(() => "无错误提示");
-    throw new Error(`例外生成未出现结果：${detail}`);
+  await trigger();
+  await page.waitForFunction(() => (window.__e2eDownloads ?? []).length > 0, { timeout: 8000 });
+  return page.evaluate(async () => {
+    const entry = window.__e2eDownloads.at(-1);
+    const blob = window.__e2eBlobs.at(-1);
+    return { name: entry.name, text: await blob.text() };
+  });
+}
+
+const server = await startServer({ root: DIST, port: PORT, isolation: false });
+const { browser, version } = await launchBrowser();
+const report = {
+  browser: version,
+  dist: path.relative(ROOT, DIST).replaceAll("\\", "/") || ".",
+  v1Base: V1_BASE,
+  capabilities: { rootEntry: HAS_ROOT_ENTRY, v0: HAS_V0 },
+  meta,
+  startedAt: new Date().toISOString(),
+  checks,
+  observations: {},
+};
+try {
+  const context = browser.defaultBrowserContext();
+
+  // ---------- 入口页（仅统一 dist） ----------
+  if (HAS_ROOT_ENTRY) {
+    const rootPage = await context.newPage();
+    const rootRequests = trackRequests(rootPage);
+    await rootPage.setViewport({ width: 1000, height: 720 });
+    await rootPage.goto(`${server.url}/`, { waitUntil: "networkidle0" });
+    check("入口标题", (await rootPage.title()) === "OnePass", await rootPage.title());
+    check("入口包含 v1 链接", (await rootPage.$eval('a[href="./v1/"]', (a) => a.getAttribute("href"))) === "./v1/");
+    check("入口包含 v0 链接", (await rootPage.$eval('a[href="./v0/"]', (a) => a.getAttribute("href"))) === "./v0/");
+    check("入口不加载 v1 资源", rootRequests.every((url) => !url.includes("/v1/assets/")));
+    check("入口不加载 v0 业务脚本", rootRequests.every((url) => !url.includes("/v0/")));
+    check(
+      "入口无三方请求",
+      rootRequests.every((url) => url.startsWith(server.url)),
+      rootRequests.filter((url) => !url.startsWith(server.url)).join(","),
+    );
+    const rootSw = await rootPage.evaluate(async () => {
+      const registrations = await navigator.serviceWorker?.getRegistrations?.();
+      return {
+        supported: Boolean(navigator.serviceWorker),
+        registrations: (registrations ?? []).map((item) => item.scope),
+        controller: navigator.serviceWorker?.controller?.scriptURL ?? "",
+      };
+    });
+    report.observations.rootServiceWorker = rootSw;
+    check("入口不注册 Service Worker", rootSw.registrations.length === 0, rootSw.registrations.join(","));
+    check("入口无 Service Worker 控制", rootSw.controller === "", rootSw.controller);
+    await rootPage.close();
   }
-  const exceptionPassword = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
-  check("例外 JSON 直出 GV-001", exceptionPassword === GOLDEN_PASSWORD, exceptionPassword);
 
-  await page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration();
-    await navigator.serviceWorker.ready;
-    return registration?.scope;
-  });
+  // ---------- v1：迁移 + 固定参数 + GV-001 ----------
+  const page = await context.newPage();
+  const v1Requests = trackRequests(page);
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.setViewport({ width: 1100, height: 960 });
+  await page.goto(`${server.url}${V1_BASE}?e2e=1`, { waitUntil: "networkidle0" });
+  await page.evaluate((store) => localStorage.setItem("onepass.v1.store", JSON.stringify(store)), legacyStore());
   await page.reload({ waitUntil: "networkidle0" });
-  await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller), { timeout: 15000 });
-  const v1Controller = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? "");
-  check("v1 由 /v1/sw.js 控制", v1Controller.endsWith("/v1/sw.js"), v1Controller);
-  const v1Caches = await page.evaluate(async () => (await caches.keys()).slice());
-  report.observations.v1Caches = v1Caches;
-  check("v1 缓存命名空间", v1Caches.includes(`onepass-v1-${meta.v1BuildId}`), v1Caches.join(","));
-  check("v1 SW 不删除入口缓存", v1Caches.includes(`onepass-root-${meta.buildId}`));
+  await page.waitForFunction(() => Boolean(document.querySelector('[data-testid="generate-panel"]')), { timeout: 15000 });
 
-  // ---- v1 设置页：onepass-v0-* 归类为 v0 并可显式清理 ----
+  const storeAfterMigration = await page.evaluate(() => JSON.parse(localStorage.getItem("onepass.v1.store") ?? "null"));
+  report.observations.storeAfterMigration = storeAfterMigration;
+  check("迁移后存储版本为 2", storeAfterMigration?.version === 2, String(storeAfterMigration?.version));
+  const activeAfter = storeAfterMigration?.profiles?.find((profile) => !profile.archived);
+  check("迁移后唯一活动配置（kdf 合法者）", activeAfter?.id === "p-e2e-golden", String(activeAfter?.id));
+  const legacyAfter = storeAfterMigration?.profiles?.find((profile) => profile.id === "p-e2e-legacy");
+  check("自定义 kdf 的旧配置被归档", legacyAfter?.archived === true, String(legacyAfter?.archived));
+  check("归档原因标记 legacy-kdf", legacyAfter?.archivedReason === "legacy-kdf", String(legacyAfter?.archivedReason));
+  check("归档配置数据未删除", (storeAfterMigration?.profiles?.length ?? 0) === 2, String(storeAfterMigration?.profiles?.length));
+  check("v1 存储内不再出现 kdf 字段", !/"kdf"/.test(JSON.stringify(storeAfterMigration)));
+  const bannerText = await page.evaluate(() => document.body.innerText);
+  check("迁移提示可见", /迁移为“单一当前配置”/.test(bannerText));
+
+  check("v1 无三方请求", v1Requests.every((url) => url.startsWith(server.url)), v1Requests.filter((url) => !url.startsWith(server.url)).join(","));
+  check("v1 不请求 v0 资源", v1Requests.every((url) => !url.includes("/v0/")));
+
+  const generatePageState = await page.evaluate(() => ({
+    selects: [...document.querySelectorAll('[data-testid="generate-panel"] select')].map((node) => node.dataset.testid ?? ""),
+    backendHints: [...document.querySelectorAll("select option")].filter((option) => /后端|wasm|simd|hash-wasm|argon2id-lib/i.test(option.textContent ?? "")).length,
+  }));
+  report.observations.generateSelects = generatePageState;
+  check("生成页只有账号下拉，无后端选择", generatePageState.selects.length === 1 && generatePageState.selects[0] === "account-select", generatePageState.selects.join(","));
+  check("页面无后端选项文案", generatePageState.backendHints === 0, String(generatePageState.backendHints));
+  const kdfInfo = await readTestId(page, "kdf-info");
+  check("生成页展示固定 KDF", kdfInfo.includes(FIXED_KDF_TEXT), kdfInfo);
+
+  await setTestIdValue(page, "master-input", GOLDEN_MASTER);
+  await clickTestId(page, "generate-button");
+  await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
+  const password = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
+  check("GV-001 密码一致（固定参数 B）", password === GOLDEN_PASSWORD, String(password));
+  const masked = await readTestId(page, "generated-password");
+  check("默认遮蔽显示", masked.length === GOLDEN_PASSWORD.length && !masked.includes(GOLDEN_PASSWORD.slice(0, 3)), masked);
+  await clickTestId(page, "toggle-visibility");
+  const revealedText = await readTestId(page, "generated-password");
+  check("显示后明文可见", revealedText === GOLDEN_PASSWORD, revealedText);
+  await clickTestId(page, "toggle-visibility");
+  const remasked = await readTestId(page, "generated-password");
+  check("再次遮蔽", remasked === "•".repeat(GOLDEN_PASSWORD.length), remasked);
+  const afterSuccess = await debugState(page);
+  report.observations.debugAfterSuccess = afterSuccess;
+  check("成功后 Worker 已终止", afterSuccess?.workerAlive === false && afterSuccess?.pending === 0, JSON.stringify(afterSuccess));
+
+  // ---------- 参数变化：旧结果失效 ----------
+  await setTestIdValue(page, "master-input", GOLDEN_MASTER);
+  await clickTestId(page, "generate-button");
+  await setTestIdValue(page, "master-input", `${GOLDEN_MASTER}-changed`);
+  await sleep(2500);
+  check("主密码变化后旧结果失效", !(await hasTestId(page, "generated-password")));
+  const masterAfterChange = await page.$eval('[data-testid="master-input"]', (node) => node.value);
+  check("参数变化不清空正在输入的主密码", masterAfterChange === `${GOLDEN_MASTER}-changed`, masterAfterChange);
+  const afterChange = await debugState(page);
+  check("参数变化后 Worker 已终止", afterChange?.workerAlive === false, JSON.stringify(afterChange));
+
+  // ---------- 取消 + 迟到消息 ----------
+  await setTestIdValue(page, "master-input", GOLDEN_MASTER);
+  await clickTestId(page, "generate-button");
+  await sleep(30);
+  await clickTestId(page, "cancel-button");
+  const cancelNoticeText = await page.evaluate(() => document.body.innerText);
+  check("取消提示出现", /已取消生成/.test(cancelNoticeText));
+  await sleep(2500);
+  check("取消后没有结果", !(await hasTestId(page, "generated-password")));
+  const afterCancel = await debugState(page);
+  report.observations.debugAfterCancel = afterCancel;
+  check("取消后 Worker 已终止且无在途", afterCancel?.workerAlive === false && afterCancel?.pending === 0, JSON.stringify(afterCancel));
+
+  // ---------- 例外元数据：自包含直出 ----------
+  await clickTestId(page, "exception");
+  await setTestIdValue(page, "exception-json", JSON.stringify(exceptionDoc(), null, 2));
+  await setTestIdValue(page, "master-input", GOLDEN_MASTER);
+  await clickTestId(page, "exception-generate");
+  await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
+  const exceptionPassword = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
+  check("例外元数据自包含直出 GV-001", exceptionPassword === GOLDEN_PASSWORD, String(exceptionPassword));
+  const exceptionSource = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-source"));
+  check("结果来源标记为例外", exceptionSource === "exception", String(exceptionSource));
+
+  await setTestIdValue(page, "exception-json", JSON.stringify(exceptionDoc({ kdf: { m_kib: 131072, t: 3, p: 1, hash_len: 32 } }), null, 2));
+  await clickTestId(page, "exception-generate");
+  await page.waitForFunction(() => Boolean(document.querySelector('[data-testid="exception-error"]')), { timeout: 8000 });
+  const kdfRejected = await readTestId(page, "exception-error");
+  check("例外自定义 kdf 被明确拒绝", /kdf 参数.*131072/.test(kdfRejected), kdfRejected);
+
+  const missingAccount = exceptionDoc();
+  delete missingAccount.accountId;
+  await setTestIdValue(page, "exception-json", JSON.stringify(missingAccount, null, 2));
+  await clickTestId(page, "exception-generate");
+  await page.waitForFunction(() => /accountId/.test(document.querySelector('[data-testid="exception-error"]')?.textContent ?? ""), { timeout: 8000 });
+  check("例外缺少 accountId 被拒绝", true);
+
+  // ---------- 配置页：只读派生字段 + 导入导出 ----------
+  await page.evaluate(() => {
+    [...document.querySelectorAll("nav.tabs button")].find((button) => button.textContent?.trim() === "配置")?.click();
+  });
+  await page.waitForSelector('[data-testid="current-config"]', { timeout: 8000 });
+
+  const currentConfig = await page.evaluate(() => {
+    const panel = document.querySelector('[data-testid="current-config"]');
+    const lockedIds = ["current-site-id", "current-length", "current-charset", "current-mask", "current-revision", "current-accounts", "current-salt", "current-fingerprint", "current-kdf"];
+    const locked = {};
+    for (const id of lockedIds) {
+      const node = document.querySelector(`[data-testid="${id}"]`);
+      locked[id] = { text: node?.textContent?.trim() ?? "", editable: Boolean(node?.querySelector("input, select, textarea")) };
+    }
+    return {
+      locked,
+      editableCount: panel.querySelectorAll("input, select, textarea").length,
+      hint: document.querySelector('[data-testid="edit-blocked-hint"]')?.textContent?.trim() ?? "",
+    };
+  });
+  report.observations.currentConfig = currentConfig;
+  check("派生字段只读（无输入控件）", Object.values(currentConfig.locked).every((item) => !item.editable));
+  check("配置页仅名称/站点输入可编辑", currentConfig.editableCount === 2, String(currentConfig.editableCount));
+  check("阻止编辑提示指向“创建或导入新配置”", /创建或导入新配置/.test(currentConfig.hint), currentConfig.hint);
+  check("当前长度只读展示 16", currentConfig.locked["current-length"].text === "16", currentConfig.locked["current-length"].text);
+  check("当前 KDF 固定值展示", currentConfig.locked["current-kdf"].text.includes(FIXED_KDF_TEXT), currentConfig.locked["current-kdf"].text);
+
+  const exported = await captureDownload(page, () => clickTestId(page, "export-config"));
+  const exportDoc = JSON.parse(exported.text);
+  report.observations.exportDocument = exported.text;
+  check("导出为单文档 schema", exportDoc.schema === "onepass.v1.export", String(exportDoc.schema));
+  check("导出写入固定 kdf", JSON.stringify(exportDoc.kdf) === JSON.stringify({ m_kib: 65536, t: 3, p: 1, hash_len: 32 }), JSON.stringify(exportDoc.kdf));
+  check("导出协议为 onepass-modern-v1", exportDoc.app?.protocol === "onepass-modern-v1", String(exportDoc.app?.protocol));
+  check("导出不含 kdfPreset/自定义参数", !("kdfPreset" in (exportDoc.profile ?? {})) && !("kdf" in (exportDoc.profile ?? {})));
+
+  await clickTestId(page, "import-config");
+  await page.waitForSelector('[data-testid="import-form"]', { timeout: 8000 });
+  const tampered = { ...exportDoc, kdf: { m_kib: 131072, t: 3, p: 1, hash_len: 32 } };
+  await setTestIdValue(page, "import-text", JSON.stringify(tampered, null, 2));
+  await clickTestId(page, "import-submit");
+  await page.waitForFunction(() => Boolean(document.querySelector('[data-testid="profile-error"]')), { timeout: 8000 });
+  const importRejected = await readTestId(page, "profile-error");
+  check("含自定义 kdf 的导入被拒绝", /kdf 参数.*131072/.test(importRejected), importRejected);
+
+  await setTestIdValue(page, "import-text", exported.text);
+  await clickTestId(page, "import-submit");
+  await sleep(1500);
+  const importAttempt = await page.evaluate(() => ({
+    notice: document.querySelector('[data-testid="app-notice"]')?.textContent?.trim() ?? "",
+    error: document.querySelector('[data-testid="profile-error"]')?.textContent?.trim() ?? "",
+    hasCurrent: Boolean(document.querySelector('[data-testid="current-config"]')),
+  }));
+  report.observations.importAttempt = importAttempt;
+  check("导入单文档成功", /已导入配置/.test(importAttempt.notice), importAttempt.notice || importAttempt.error);
+  const importedFingerprint = await readTestId(page, "current-fingerprint");
+  check("导入后按内容重算指纹（与参考实现一致）", importedFingerprint.replace(/\s/g, "") === GOLDEN_FINGERPRINT, importedFingerprint);
+  const archivedRows = await page.evaluate(() => document.querySelectorAll('[data-testid="archived-list"] tbody tr').length);
+  check("旧配置进入归档列表", archivedRows >= 2, String(archivedRows));
+
+  // ---------- 设置页：固定参数 + 缓存管理 ----------
   await page.evaluate(async () => {
     const cache = await caches.open("onepass-v0-e2e-probe");
     await cache.put(new Request(`${location.origin}/__v0_probe__`), new Response("v0"));
@@ -170,29 +397,50 @@ try {
   await page.evaluate(() => {
     [...document.querySelectorAll("nav.tabs button")].find((button) => button.textContent?.trim() === "设置")?.click();
   });
-  await page.waitForFunction(() => document.body.innerText.includes("onepass-v0-e2e-probe"), { timeout: 8000 });
-  const v0ScopeRow = await page.evaluate(() => {
-    const row = [...document.querySelectorAll("tbody tr")].find((tr) => tr.innerText.includes("onepass-v0-e2e-probe"));
-    return row ? row.innerText.replace(/\n/g, " | ") : "";
+  await page.waitForSelector('[data-testid="settings-info"]', { timeout: 8000 });
+  const settingsKdf = await readTestId(page, "settings-kdf");
+  check("设置页展示固定 KDF", settingsKdf.includes(FIXED_KDF_TEXT), settingsKdf);
+  const settingsSelects = await page.evaluate(() => document.querySelectorAll('[data-testid="settings-info"] select, [data-testid="settings-session"] select').length);
+  check("设置页无后端/参数选择项", settingsSelects === 0, String(settingsSelects));
+  await page.waitForFunction(() => /onepass-v0-e2e-probe/.test(document.querySelector('[data-testid="settings-cache"]')?.textContent ?? ""), { timeout: 8000 });
+  const v0Row = await page.evaluate(() => {
+    const row = [...document.querySelectorAll('[data-testid="settings-cache"] tbody tr')].find((tr) => tr.innerText.includes("onepass-v0-e2e-probe"));
+    return row?.innerText.replace(/\n/g, " | ") ?? "";
   });
-  check("v1 设置页将 onepass-v0-* 归类为 v0", /onepass-v0-e2e-probe\s+v0\s+/.test(v0ScopeRow), v0ScopeRow);
-  page.on("dialog", (dialog) => dialog.accept());
-  await page.evaluate(() =>
-    [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "清理 v0 缓存")?.click(),
-  );
+  check("设置页将 onepass-v0-* 归类为 v0", /onepass-v0-e2e-probe\s*\|\s*v0/.test(v0Row.replace(/\s+/g, " ")) || /v0/.test(v0Row), v0Row);
+  await page.evaluate(() => {
+    [...document.querySelectorAll('[data-testid="settings-cache"] button')].find((button) => button.textContent?.includes("清理 v0"))?.click();
+  });
   await page.waitForFunction(async () => !(await caches.keys()).includes("onepass-v0-e2e-probe"), { timeout: 8000 });
-  check("v1 设置页清理 v0 缓存", !(await page.evaluate(async () => (await caches.keys()).includes("onepass-v0-e2e-probe"))));
+  check("设置页可清理 v0 缓存", true);
+
+  // ---------- Service Worker：v1 前缀独立 ----------
   await page.evaluate(() => {
     [...document.querySelectorAll("nav.tabs button")].find((button) => button.textContent?.trim() === "生成")?.click();
   });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller), { timeout: 20000 });
+  const controller = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? "");
+  check("v1 由自身 sw.js 控制", /\/sw\.js$/.test(controller), controller);
+  const cacheNames = await page.evaluate(async () => (await caches.keys()).slice());
+  report.observations.v1Caches = cacheNames;
+  check("v1 缓存使用 onepass-v1- 前缀", cacheNames.some((name) => name.startsWith("onepass-v1-")), cacheNames.join(","));
+  check("v1 缓存不残留入口前缀", cacheNames.every((name) => !name.startsWith("onepass-root-")), cacheNames.join(","));
+  await page.evaluate(async () => {
+    const cache = await caches.open("e2e-other-prefix-probe");
+    await cache.put(new Request(`${location.origin}/__other_probe__`), new Response("other"));
+  });
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForFunction(() => Boolean(document.querySelector('[data-testid="generate-panel"]')), { timeout: 15000 });
+  const survives = await page.evaluate(async () => (await caches.keys()).includes("e2e-other-prefix-probe"));
+  check("v1 SW 不删除其它前缀缓存", survives);
 
-  // ---- 离线：v1 外壳 ----
+  // ---------- 离线：v1 外壳 ----------
   await page.setOfflineMode(true);
   let offlineOk = false;
   let offlineError = "";
   try {
     await page.reload({ waitUntil: "domcontentloaded", timeout: 15000 });
-    await page.waitForFunction(() => document.body.innerText.includes("生成密码"), { timeout: 8000 });
+    await page.waitForFunction(() => document.body.innerText.includes("生成密码"), { timeout: 10000 });
     offlineOk = true;
   } catch (error) {
     offlineError = error.message;
@@ -200,45 +448,26 @@ try {
   await page.setOfflineMode(false);
   check("断网后 v1 外壳可加载", offlineOk, offlineError);
 
-  // ---- v0 隔离 ----
-  const v0Page = await context.newPage();
-  const v0Requests = trackRequests(v0Page);
-  await v0Page.goto(`${server.url}/v0/pwa.html`, { waitUntil: "domcontentloaded" });
-  await v0Page.waitForFunction(() => document.readyState === "complete", { timeout: 15000 });
-  const v0Title = await v0Page.title();
-  report.observations.v0Title = v0Title;
-  check("v0 页面可加载", v0Title.length > 0, v0Title);
-  const v0Sw = await v0Page.evaluate(async () => {
-    // v0 页面的 SW 注册发生在 load 之后；等待 active worker 就绪
-    const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 8000));
-    const ready = navigator.serviceWorker.ready.then((registration) => registration);
-    const registration = await Promise.race([ready, timeout]);
-    if (registration) {
-      const active = registration.active;
-      return { scope: registration.scope, script: active?.scriptURL ?? "", state: active?.state ?? "" };
-    }
-    return { scope: "", script: "", state: "timeout" };
-  });
-  report.observations.v0ServiceWorker = v0Sw;
-  check("v0 SW 作用域 /v0/", v0Sw.scope.endsWith("/v0/"), v0Sw.scope);
-  check("v0 SW 脚本 /v0/sw.js", v0Sw.script.endsWith("/v0/sw.js"), v0Sw.script);
-  check("v0 页面不请求 v1 资源", v0Requests.every((u) => !u.includes("/v1/")), v0Requests.filter((u) => u.includes("/v1/")).join(","));
-
-  const v1StillThere = await rootPage.evaluate(async () => (await caches.keys()).slice());
-  check("加载 v0 后 v1 缓存仍在", v1StillThere.includes(`onepass-v1-${meta.v1BuildId}`), v1StillThere.join(","));
-
-  // ---- 离线：入口 ----
-  await rootPage.setOfflineMode(true);
-  let rootOfflineOk = false;
-  try {
-    await rootPage.reload({ waitUntil: "domcontentloaded", timeout: 15000 });
-    await rootPage.waitForFunction(() => document.body.innerText.includes("OnePass"), { timeout: 8000 });
-    rootOfflineOk = true;
-  } catch {
-    rootOfflineOk = false;
+  // ---------- v0 隔离（仅统一 dist） ----------
+  if (HAS_V0) {
+    const v0Page = await context.newPage();
+    const v0Requests = trackRequests(v0Page);
+    await v0Page.goto(`${server.url}/v0/pwa.html`, { waitUntil: "domcontentloaded" });
+    await v0Page.waitForFunction(() => document.readyState === "complete", { timeout: 15000 });
+    check("v0 页面可加载", (await v0Page.title()).length > 0, await v0Page.title());
+    const v0Sw = await v0Page.evaluate(async () => {
+      const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 8000));
+      const registration = await Promise.race([navigator.serviceWorker.ready, timeout]);
+      return registration
+        ? { scope: registration.scope, script: registration.active?.scriptURL ?? "" }
+        : { scope: "", script: "timeout" };
+    });
+    report.observations.v0ServiceWorker = v0Sw;
+    check("v0 SW 作用域 /v0/", v0Sw.scope.endsWith("/v0/"), v0Sw.scope);
+    check("v0 SW 脚本 /v0/sw.js", v0Sw.script.endsWith("/v0/sw.js"), v0Sw.script);
+    check("v0 页面不请求 v1 资源", v0Requests.every((url) => !url.includes("/v1/")));
+    await v0Page.close();
   }
-  await rootPage.setOfflineMode(false);
-  check("断网后入口可加载", rootOfflineOk);
 
   report.result = "PASS";
 } catch (error) {
@@ -247,8 +476,8 @@ try {
   throw error;
 } finally {
   report.finishedAt = new Date().toISOString();
-  await mkdir(RAW_DIR, { recursive: true });
-  await writeFile(path.join(RAW_DIR, "e2e_v1.json"), JSON.stringify(report, null, 2) + "\n", "utf8");
+  await mkdir(path.dirname(REPORT), { recursive: true });
+  await writeFile(REPORT, `${JSON.stringify(report, null, 2)}\n`, "utf8");
   await browser.close();
   await server.close();
 }

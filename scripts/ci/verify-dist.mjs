@@ -6,8 +6,8 @@
  * 1. 三套产物齐全（根入口 / v1 / v0）；
  * 2. build-meta.json 的尺寸与磁盘实际一致（防止 meta 过期）；
  * 3. 模板 token 已全部替换（__CACHE_NAME__ 等不得残留）；
- * 4. 缓存命名空间符合约定（onepass-root-* / onepass-v1-* / onepass-v0*）；
- * 5. /pwa.html 重定向页指向 ./v0/pwa.html；
+ * 4. 缓存命名空间符合约定（onepass-v1-* / onepass-v0*）；根入口不再有 Service Worker；
+ * 5. /pwa.html 是保留 query/hash 的跳转页；
  * 6. 不产生 sourcemap，产物不包含占位符。
  *
  * 用法：node scripts/ci/verify-dist.mjs
@@ -56,8 +56,12 @@ const v1Files = rels.filter((p) => p.startsWith("v1/"));
 const v0Files = rels.filter((p) => p.startsWith("v0/"));
 
 // 1. 结构
-const EXPECTED_ROOT = ["app.js", "build-meta.json", "favicon.ico", "index.html", "pwa.html", "styles.css", "sw.js"].sort();
+const EXPECTED_ROOT = ["app.js", "build-meta.json", "favicon.ico", "index.html", "pwa.html", "styles.css"].sort();
 check("根入口文件集合", JSON.stringify(rootFiles) === JSON.stringify(EXPECTED_ROOT), rootFiles.join(", "));
+check("根入口不产出 sw.js", !rels.includes("sw.js"));
+const rootIndexHtml = readFileSync(path.join(DIST, "index.html"), "utf8");
+check("根入口 index.html 不注册/更新 SW", !/serviceWorker\.register|serviceWorker\.ready/.test(rootIndexHtml));
+check("根入口 index.html 内联历史根 SW 退役", rootIndexHtml.includes("getRegistrations") && rootIndexHtml.includes("unregister("));
 check("v1 产物齐全", [
   "v1/index.html",
   "v1/sw.js",
@@ -84,15 +88,25 @@ if (existsSync(metaPath)) {
   meta = JSON.parse(readFileSync(metaPath, "utf8"));
   check("build-meta 字段", Boolean(meta.buildId && meta.v1BuildId && meta.v0Version && meta.builtAt && meta.sizes),
     JSON.stringify({ buildId: meta.buildId, v1BuildId: meta.v1BuildId, v0Version: meta.v0Version }));
-  check("build-meta schemaVersion", meta.schemaVersion === 1, String(meta.schemaVersion));
+  check("build-meta schemaVersion ≥ 2", meta.schemaVersion >= 2, String(meta.schemaVersion));
   check("build-meta 构建号格式", /^[a-z0-9]{4,}$/.test(String(meta.buildId)) && /^[a-z0-9]{4,}$/.test(String(meta.v1BuildId)), `${meta.buildId}/${meta.v1BuildId}`);
   check("build-meta v0 版本", meta.v0Version === "0.5.1", String(meta.v0Version));
+  check("build-meta 声明根入口无 SW", meta.serviceWorker?.root === "none", JSON.stringify(meta.serviceWorker));
+  check("build-meta v1 缓存命名空间", meta.serviceWorker?.v1 === `onepass-v1-${meta.v1BuildId}`, String(meta.serviceWorker?.v1));
+  check("build-meta v0 缓存命名空间", meta.serviceWorker?.v0 === "onepass-v0-*", String(meta.serviceWorker?.v0));
+  check(
+    "根入口资源引用带构建号",
+    rootIndexHtml.includes(`./app.js?v=${meta.buildId}`) && rootIndexHtml.includes(`./styles.css?v=${meta.buildId}`),
+    `buildId=${meta.buildId}`,
+  );
 
   const sum = (list) => list.reduce((acc, p) => acc + statSync(path.join(DIST, p)).size, 0);
   const v1Assets = v1Files.filter((p) => p.startsWith("v1/assets/"));
   const actual = {
     rootIndexBytes: statSync(path.join(DIST, "index.html")).size,
     rootAppBytes: statSync(path.join(DIST, "app.js")).size,
+    rootStylesBytes: statSync(path.join(DIST, "styles.css")).size,
+    rootPwaBytes: statSync(path.join(DIST, "pwa.html")).size,
     v1AssetsBytes: sum(v1Assets),
     v0TotalBytes: sum(v0Files),
   };
@@ -111,13 +125,7 @@ for (const file of files) {
 }
 check("模板 token 已全部替换", residue.length === 0, residue.slice(0, 5).join(", "));
 
-// 4. 缓存命名与内容
-const rootSw = readFileSync(path.join(DIST, "sw.js"), "utf8");
-check("根 SW 缓存命名 onepass-root-<buildId>",
-  rootSw.includes("onepass-root-") && (meta ? rootSw.includes(meta.buildId) : true));
-check("根 SW 预缓存包含 build-meta/pwa/favicon",
-  ["build-meta.json", "pwa.html", "favicon.ico"].every((p) => rootSw.includes(p)));
-
+// 4. 缓存命名与内容（根入口无 SW，只校验两个子应用）
 const v1Sw = readFileSync(path.join(DIST, "v1/sw.js"), "utf8");
 check("v1 SW 缓存命名 onepass-v1-<buildId>",
   v1Sw.includes("onepass-v1-") && (meta ? v1Sw.includes(meta.v1BuildId) : true));
@@ -127,8 +135,13 @@ check("v0 SW 缓存命名 onepass-v0*", v0Sw.includes("onepass-v0"));
 
 // 5. 重定向页
 const redirect = readFileSync(path.join(DIST, "pwa.html"), "utf8");
-check("/pwa.html 指向 ./v0/pwa.html",
-  redirect.includes('url=./v0/pwa.html') && redirect.includes('href="./v0/pwa.html"'));
+check("/pwa.html 用 location.replace 跳到 ./v0/pwa.html",
+  redirect.includes("location.replace") && redirect.includes('"./v0/pwa.html"'));
+check("/pwa.html 保留 query 与 hash",
+  redirect.includes("location.search") && redirect.includes("location.hash"));
+check("/pwa.html 仅用 noscript meta refresh 兜底",
+  /<noscript>[\s\S]*?http-equiv="refresh"[\s\S]*?<\/noscript>/i.test(redirect) &&
+    !/<meta[^>]*http-equiv="refresh"/i.test(redirect.replace(/<noscript>[\s\S]*?<\/noscript>/i, "")));
 
 // 6. 卫生
 check("无 sourcemap 文件", !files.some((f) => f.endsWith(".map")));

@@ -1,0 +1,365 @@
+{
+  "stage": "Stage3",
+  "suite": "root-entry",
+  "generatedAt": "2026-12-13T16:08:48.387Z",
+  "browser": {
+    "executablePath": "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    "version": "Chrome/159.0.8154.58"
+  },
+  "servers": {
+    "main": "http://127.0.0.1:48102",
+    "legacyFixture": "http://127.0.0.1:49708",
+    "shadowFixture": "http://127.0.0.1:49798"
+  },
+  "buildMeta": {
+    "buildId": "mxm1foq2",
+    "v1BuildId": "mxm1foq2",
+    "v0Version": "0.5.1",
+    "builtAt": "2026-12-13T16:08:23.936Z"
+  },
+  "total": 68,
+  "passed": 68,
+  "failed": [],
+  "checks": [
+    {
+      "name": "dist 根文件齐全（6 个）",
+      "ok": true,
+      "detail": "index.html, styles.css, app.js, pwa.html, build-meta.json, favicon.ico"
+    },
+    {
+      "name": "dist/sw.js 不存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "build-meta.schemaVersion ≥ 2",
+      "ok": true,
+      "detail": "实际=2"
+    },
+    {
+      "name": "build-meta 保留 buildId/v1BuildId/v0Version/builtAt/sizes",
+      "ok": true,
+      "detail": "schemaVersion, buildId, v1BuildId, v0Version, builtAt, serviceWorker, entry, sizes"
+    },
+    {
+      "name": "build-meta.serviceWorker.root === none",
+      "ok": true,
+      "detail": "{\"root\":\"none\",\"v1\":\"onepass-v1-mxm1foq2\",\"v0\":\"onepass-v0-*\"}"
+    },
+    {
+      "name": "build-meta v1 缓存命名 onepass-v1-<v1BuildId>",
+      "ok": true,
+      "detail": "onepass-v1-mxm1foq2"
+    },
+    {
+      "name": "build-meta v0 缓存命名为 onepass-v0-*",
+      "ok": true,
+      "detail": "onepass-v0-*"
+    },
+    {
+      "name": "build-meta.sizes 含 6 个尺寸字段",
+      "ok": true,
+      "detail": "{\"rootIndexBytes\":8022,\"rootAppBytes\":1910,\"rootStylesBytes\":2890,\"rootPwaBytes\":1430,\"v1AssetsBytes\":432488,\"v0TotalBytes\":353955}"
+    },
+    {
+      "name": "sizes.rootIndexBytes 与磁盘一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sizes.rootAppBytes 与磁盘一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sizes.rootPwaBytes 与磁盘一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "index.html 不注册/更新 Service Worker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "index.html 内联历史根 SW 退役脚本（不依赖根 app.js）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "index.html 入口资源带构建号（绕过旧根 SW 缓存）",
+      "ok": true,
+      "detail": "buildId=mxm1foq2"
+    },
+    {
+      "name": "app.js 不再读写 onepass.v1.store",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "app.js 不注册 Service Worker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "app.js 不读写版本配置存储",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pwa.html 使用 location.replace 跳转",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pwa.html 保留 query 与 hash",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pwa.html 目标为 \"./v0/pwa.html\"",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pwa.html 含 noscript meta refresh 兜底",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pwa.html 的 meta refresh 只出现在 noscript 内（不会丢参数）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "根入口标题为 OnePass",
+      "ok": true,
+      "detail": "title=OnePass h1=OnePass"
+    },
+    {
+      "name": "版本入口卡片链接",
+      "ok": true,
+      "detail": "实际=[\"./v1/\",\"./v0/\",\"./v0/pwa.html\"] 预期=[\"./v1/\",\"./v0/\",\"./v0/pwa.html\"]"
+    },
+    {
+      "name": "卡片标注 Legacy v0 / v1 Beta",
+      "ok": true,
+      "detail": "Beta | Legacy · 仅缺陷修复"
+    },
+    {
+      "name": "渲染 v0 版本（卡片 + 元数据）",
+      "ok": true,
+      "detail": "0.5.1 / 0.5.1"
+    },
+    {
+      "name": "渲染 v1 构建号",
+      "ok": true,
+      "detail": "mxm1foq2"
+    },
+    {
+      "name": "渲染入口构建号",
+      "ok": true,
+      "detail": "mxm1foq2"
+    },
+    {
+      "name": "渲染构建时间",
+      "ok": true,
+      "detail": "2026/12/14 00:08:23 / 2026-12-13T16:08:23.936Z"
+    },
+    {
+      "name": "包含旧入口 /pwa.html 迁移说明与缓存边界",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "已移除缓存管理/清理 UI",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "页面报告历史根 SW 退役完成",
+      "ok": true,
+      "detail": "{\"legacyRootSwUnregistered\":\"0\",\"legacyRootCacheDeleted\":\"0\",\"legacyRootSw\":\"retired\"}"
+    },
+    {
+      "name": "控制台输出退役日志",
+      "ok": true,
+      "detail": "[root] retired legacy service worker: 0 registration(s), 0 legacy cache(s) removed"
+    },
+    {
+      "name": "无根 SW 注册（含 /sw.js）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "页面不受 Service Worker 控制",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "根入口无跨 origin 请求",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "根入口未请求 /sw.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "根入口不加载 v0/v1 业务资源",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "/sw.js 返回 404（根 SW 已移除）",
+      "ok": true,
+      "detail": "404"
+    },
+    {
+      "name": "旧入口 /pwa.html 跳转保留 query 与 hash",
+      "ok": true,
+      "detail": "http://127.0.0.1:48102/v0/pwa.html?x=1#h"
+    },
+    {
+      "name": "/v0/ 可加载",
+      "ok": true,
+      "detail": "200 OnePass 安装"
+    },
+    {
+      "name": "/v0/ 关键资源 200",
+      "ok": true,
+      "detail": "{\"./bundle.js\":200,\"./app.js\":200,\"./sw.js\":200,\"./pwa.html\":200}"
+    },
+    {
+      "name": "/v1/ 可加载",
+      "ok": true,
+      "detail": "200 OnePass v1"
+    },
+    {
+      "name": "/v1/ 关键资源 200",
+      "ok": true,
+      "detail": "{\"./manifest.webmanifest\":200,\"./sw.js\":200,\"./favicon.ico\":200}"
+    },
+    {
+      "name": "目录请求 301 到带斜杠路径（与 GitHub Pages 一致）",
+      "ok": true,
+      "detail": "301 /v1/"
+    },
+    {
+      "name": "前置：假旧根 SW 已注册到 /sw.js",
+      "ok": true,
+      "detail": "http://127.0.0.1:49708/ http://127.0.0.1:49708/sw.js"
+    },
+    {
+      "name": "前置：子 scope 假 SW 已注册到 /v0/",
+      "ok": true,
+      "detail": "http://127.0.0.1:49708/v0/"
+    },
+    {
+      "name": "前置：1pass-*/image-cache/onepass-root-*/onepass-v*/other 测试缓存已建立",
+      "ok": true,
+      "detail": "1pass-precache-e2e, image-cache, onepass-root-e2e-probe, onepass-v0-e2e-probe, onepass-v1-e2e-probe, other-cache"
+    },
+    {
+      "name": "前置：退役逻辑已执行",
+      "ok": true,
+      "detail": "{\"legacyRootSwUnregistered\":\"1\",\"legacyRootCacheDeleted\":\"3\",\"legacyRootSw\":\"retired\"}"
+    },
+    {
+      "name": "历史根 SW 已被注销",
+      "ok": true,
+      "detail": "无根注册"
+    },
+    {
+      "name": "子 scope（/v0/）注册未被触碰",
+      "ok": true,
+      "detail": "http://127.0.0.1:49708/v0/ http://127.0.0.1:49708/v0/e2e-scope-sw.js"
+    },
+    {
+      "name": "控制台输出退役日志（fixture）",
+      "ok": true,
+      "detail": "[root] retired legacy service worker: 0 registration(s), 0 legacy cache(s) removed | [root] retired legacy service worker: 1 registration(s), 3 legacy cache(s) removed"
+    },
+    {
+      "name": "旧根缓存 1pass-* 已删除",
+      "ok": true,
+      "detail": "onepass-v0-e2e-probe, onepass-v1-e2e-probe, other-cache"
+    },
+    {
+      "name": "旧根缓存 image-cache 已删除",
+      "ok": true,
+      "detail": "onepass-v0-e2e-probe, onepass-v1-e2e-probe, other-cache"
+    },
+    {
+      "name": "旧根缓存 onepass-root-* 已删除",
+      "ok": true,
+      "detail": "onepass-v0-e2e-probe, onepass-v1-e2e-probe, other-cache"
+    },
+    {
+      "name": "onepass-v0-* 缓存保留",
+      "ok": true,
+      "detail": "onepass-v0-e2e-probe, onepass-v1-e2e-probe, other-cache"
+    },
+    {
+      "name": "onepass-v1-* 缓存保留",
+      "ok": true,
+      "detail": "onepass-v0-e2e-probe, onepass-v1-e2e-probe, other-cache"
+    },
+    {
+      "name": "其它应用缓存 other-cache 保留",
+      "ok": true,
+      "detail": "onepass-v0-e2e-probe, onepass-v1-e2e-probe, other-cache"
+    },
+    {
+      "name": "退役计数只覆盖旧根资源",
+      "ok": true,
+      "detail": "{\"legacyRootSwUnregistered\":\"1\",\"legacyRootCacheDeleted\":\"3\",\"legacyRootSw\":\"retired\"}"
+    },
+    {
+      "name": "退役过程不阻塞页面渲染",
+      "ok": true,
+      "detail": "OnePass"
+    },
+    {
+      "name": "二次加载幂等：不再重复注销/删除",
+      "ok": true,
+      "detail": "{\"legacyRootSwUnregistered\":\"0\",\"legacyRootCacheDeleted\":\"0\",\"legacyRootSw\":\"retired\"}"
+    },
+    {
+      "name": "二次加载幂等：页面无报错且子 scope 仍在",
+      "ok": true,
+      "detail": "无报错 / http://127.0.0.1:49708/v0/"
+    },
+    {
+      "name": "前置：页面已被遮蔽资源的旧根 SW 控制",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "旧 SW 遮蔽 app.js 时仍完成退役",
+      "ok": true,
+      "detail": "{\"legacyRootSwUnregistered\":\"1\",\"legacyRootCacheDeleted\":\"1\",\"legacyRootSw\":\"retired\"}"
+    },
+    {
+      "name": "旧 SW 遮蔽 app.js 时旧根 SW 已注销",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "旧 SW 遮蔽 app.js 时旧根缓存已删除",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "旧 SW 遮蔽 app.js 时页面仍渲染版本选择页",
+      "ok": true,
+      "detail": "OnePass"
+    },
+    {
+      "name": "入口脚本按构建号引用",
+      "ok": true,
+      "detail": "./app.js?v=mxm1foq2"
+    }
+  ]
+}

@@ -48,7 +48,61 @@ declare module "*.mjs" {
     attempts?: number;
     bytesConsumed?: number;
   }
+
+  // kdf.mjs：固定 KDF 参数层（不参与密码学计算，只做常量与相等性校验）。
+  export const KDF_FIXED: { m_kib: number; t: number; p: number; hash_len: number };
+  export const KDF_VERSION: number;
+  export const KDF_LABEL: string;
+  export function fixedKdf(): { m_kib: number; t: number; p: number; hashLen: number };
+  export function isFixedKdf(value: unknown): boolean;
+  export function kdfSummary(): string;
+  export function assertFixedKdf(
+    value: unknown,
+    options?: { allowMissing?: boolean; source?: string },
+  ): { m_kib: number; t: number; p: number; hashLen: number };
+
+  // derive-gate.mjs：派生请求的代际门（纯逻辑，可 Node 单元测试）。
+  export interface DeriveToken {
+    generation: number;
+    requestId: number;
+  }
+  export function createDeriveGate(): {
+    begin(): DeriveToken;
+    cancel(): number;
+    isCurrent(token: unknown): boolean;
+    snapshot(): { generation: number; requestId: number; active: DeriveToken | null };
+  };
+
+  // exception.mjs：自包含例外元数据的解析（纯逻辑，可 Node 单元测试）。
+  export const EXCEPTION_PROTOCOL: string;
+  export const EXCEPTION_MAX_BYTES: number;
+  export const EXCEPTION_KEYS: readonly string[];
+  export interface ExceptionMetadata {
+    protocol: string;
+    profileSalt: string;
+    siteId: string;
+    accountId: string;
+    revision: number;
+    length: number;
+    charset: string;
+    requiredMask: number;
+    kdf: { m_kib: number; t: number; p: number; hashLen: number };
+    appVersion: string;
+  }
+  export function parseExceptionMetadata(text: string): {
+    metadata: ExceptionMetadata;
+    saltHex: string;
+    notes: string[];
+  };
 }
+
+interface Window {
+  /** 仅在 ?e2e=1 时注入，用于 E2E 断言 Worker/代际状态；不含任何秘密。 */
+  __onepassV1Debug?: {
+    derivation(): { workerAlive: boolean; pending: number; generation: number; active: boolean };
+  };
+}
+
 
 declare module "*.vue" {
   import type { DefineComponent } from "vue";
