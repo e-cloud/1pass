@@ -9,8 +9,7 @@
     "build:v0": "node scripts/build-v0.mjs",
     "serve": "node scripts/serve-dist.mjs",
     "test:pwa": "node scripts/test-pwa.mjs",
-    "test:root": "node scripts/test-root.mjs",
-    "test:upgrade": "node scripts/test-upgrade.mjs"
+    "test:root": "node scripts/test-root.mjs"
   },
   "devDependencies": {
     "puppeteer-core": "26.1.0"

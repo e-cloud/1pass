@@ -13,6 +13,33 @@ The best part is that one compromised password will hardly impact other ones.
 
 Please refer to the [this article](http://en.zhenghui.org/2012/02/21/one-pass-for-all-intro/) for more details.
 
+> 注：以下 Introduction/Usage 描述的是 **v0（Legacy，0.5.1）** 的旧行为；Stage 2 起本仓库为
+> “根入口 + v1（Modern）+ v0（冻结）” 三代同源部署，v0 源码已移至 `v0/`。旧安装页链接
+> （`/dist/install.html`、`/pwa.html`）在统一布局下已迁移为 `/v0/`（安装入口）与 `/v0/pwa.html`。
+
+## 当前仓库结构（Stage 2）
+
+```text
+v1/                       # v1（Modern）源码：Vue 3 + TypeScript + Vite，Argon2id worker
+site/                     # 统一入口页源码（版本选择、缓存清理、构建信息）
+v0/                       # v0（Legacy）冻结基线，0.5.1
+scripts/                  # build.mjs / build-v0.mjs / serve-dist.mjs / test-pwa.mjs / test-root.mjs
+docs/                     # 设计基线、迁移说明（MIGRATION_v0_to_v1.md）、部署结构（DEPLOY_STRUCTURE.md）
+reports/Stage2_验证/_raw/ # E2E 与构建原始证据（JSON/日志）
+```
+
+构建与验证：
+
+```powershell
+npm ci; npm ci --prefix v1; npm ci --prefix v0
+npm run build       # v1 → v0 → 根入口，产物在 dist/
+npm run serve       # http://127.0.0.1:48100
+npm run test:pwa    # v1 E2E 23 项
+npm run test:root   # 根入口 E2E 20 项
+```
+
+安全提示：本阶段未冻结任何候选参数，未向远端推送；v1 主密码不落盘、导出不包含主密码。
+
 Difference with 1pass4all
 ------------
 
@@ -116,4 +143,3 @@ License
 Copyright 2017 e-cloud
 
 Released under the [MIT License](http://www.opensource.org/licenses/mit-license.php).
-
