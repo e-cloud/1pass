@@ -1,0 +1,18 @@
+{
+  "name": "onepass-site",
+  "private": true,
+  "version": "2.0.0",
+  "description": "OnePass 统一入口：同一域下承载 v1(Modern) 与 v0(Legacy) 两套相互隔离的实现",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:v0": "node scripts/build-v0.mjs",
+    "serve": "node scripts/serve-dist.mjs",
+    "test:pwa": "node scripts/test-pwa.mjs",
+    "test:root": "node scripts/test-root.mjs",
+    "test:upgrade": "node scripts/test-upgrade.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "26.1.0"
+  }
+}
