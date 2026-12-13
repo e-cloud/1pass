@@ -40,3 +40,18 @@ yarn.lock
 .yarnclean
 
 demo/bundle\.js
+
+# --- Stage 2: 统一入口 / v1 / v0 本地工具链 ---
+# 依赖与构建产物不入库（由 npm ci / npm run build 复现）
+node_modules/
+dist/
+*.log
+
+# Python 虚拟环境与缓存（Stage 1 验证用）
+validation/stage1/.venv/
+__pycache__/
+*.pyc
+
+# 本地与历史工具残留
+.history/
+.DS_Store
