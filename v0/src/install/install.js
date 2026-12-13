@@ -31,6 +31,22 @@ function utf8ToBase64(str) {
   return window.btoa(unescape(encodeURIComponent(str)))
 }
 
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function passLenOptions(selected) {
+  let options = ''
+  for (let len = 6; len <= 128; len++) {
+    options += `<option value="${len}"${len === selected ? ' selected="true"' : ''}>${len}</option>`
+  }
+  return options
+}
+
 const state = {
   bookmarkletSrc: ''
 }
@@ -64,7 +80,16 @@ const octopus = {
     return salts.join('')
   },
   generate(source, formData) {
-    return source
+    const versionMatch = source.match(/version:['"]([^'"]+)['"]/)
+    const version = versionMatch ? versionMatch[1] : '0.0.0'
+    // 内联面板模板里的占位符也必须替换，否则书签面板会显示 $VERSION$ 等字面量
+    const withTemplate = source
+      .split('$PASS_OUT_RANGE$').join(passLenOptions(formData.passOutLen))
+      .split('$IT_COUNT$').join(String(formData.itCount))
+      .split('$SALT$').join(escapeHtml(formData.salt))
+      .split('$VERSION$').join(version)
+      .split('$DOMAIN$').join('')
+    return withTemplate
       .replace(/passOutLen:.+?,/, `passOutLen:${formData.passOutLen},`)
       .replace(/charset:.+?,/, `charset:${formData.charset},`)
       .replace(/itCount:.+?,/, `itCount:${formData.itCount},`)
