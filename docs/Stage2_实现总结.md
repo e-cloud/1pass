@@ -11,7 +11,7 @@
 | T01 | 盘点 v0 现状（源码/构建/部署/测试） | 完成 | `reports/Stage2_验证/_raw/t01_repo.json`、`t01_build.json`、`t01_live.json`、`gh-pages-compare.json` |
 | T02 | v0 移入 `v0/`、构建产物忽略、基线归档 | 完成 | `7513b35`；`validation/baseline-v0-0.5.0`（32 文件 + `SHA256SUMS.txt`） |
 | T03 | v0 基线修复（SW 前缀/存储白名单/模板变量） | 完成 | `f8dd680`、`9390a34`、`5d8d003`；v0 0.5.1 构建成功；`v0_mocha.log` |
-| T04 | 根入口壳 + 统一构建 + v0/v1 子目录 | 完成 | `8057a8b`；`dist/` 57 文件；`e2e_root.json` |
+| T04 | 根入口壳 + 统一构建 + v0/v1 子目录 | 完成 | `8057a8b`；`dist/` 50 文件；`e2e_root.json` |
 | T05 | v1 页内实现（生成/配置/设置） | 完成 | `2b609f7`；`v1/src/` + `v1/vite.config.ts` 构建产物 |
 | T06 | v1 E2E（黄金向量、冻结、域/账号、离线、SW 隔离） | 完成 | `fcede39`、`9390a34`；`e2e_v1.json` 23/23 |
 | T07 | 根入口数据路径 E2E（导入/导出/损坏容错/缓存） | 完成 | `5d8d003`；`e2e_root.json` 20/20 |
@@ -47,7 +47,7 @@ npm run serve      # 127.0.0.1:48100
   并注入两套 SW 的缓存名与根入口 `window.__DSH_BUILD__`。
 - `scripts/serve-dist.mjs`：静态服务，支持 `/`、`/v0`、`/v1` 目录索引与 `/v1/*` SPA 回退；
   默认发送 COOP/COEP 头，`isolation:false` 时关闭（供 v0 兼容性排查）。
-- 当前产物：`buildId=root-mxlu2nsy`、`v1BuildId=v1-mxlu2nsy`、`v0Version=0.5.1`、57 文件；
+- 当前产物：`buildId=root-mxlu2nsy`、`v1BuildId=v1-mxlu2nsy`、`v0Version=0.5.1`、50 文件（根 6 + v1 12 + v0 32）；
   v1 主包 386,556 B（gzip ≈158.9 KB），根入口 3,405 B + 5,151 B，v0 353,955 B。
 
 **DOM/入口隔离**：根入口不加载 v0/v1 业务脚本；`/v1/` 与 `/v0/` 各自独立目录与 SW scope；

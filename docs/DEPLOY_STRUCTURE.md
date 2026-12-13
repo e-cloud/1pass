@@ -43,7 +43,7 @@ npm run build         # 依次：vite build（v1）→ node@10 gulp（v0）→ �
 - 构建 ID 由 `scripts/build.mjs` 生成（`root-<ts>` / `v1-<ts>`，`<ts>` 为 base36 时间戳），
   根入口的 `window.__DSH_BUILD__`、`dist/build-meta.json`、两套 SW 的缓存名共用同一 ID。
 
-## 3. 产物树（`dist/`，当前 57 文件）
+## 3. 产物树（`dist/`，当前 50 文件：根 6 + v1 12 + v0 32）
 
 ```
 dist/
