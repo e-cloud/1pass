@@ -36,15 +36,15 @@
 | `v0/gulpfile.babel.js` | `mobile:pwa:index` 增加模板替换（`$VERSION$`/`$PASS_OUT_RANGE$`/`$IT_COUNT$`/`$SALT$`） | 构建出的 `pwa.html` 原本把这些占位符原样写进表单，PWA 页初始值非法 |
 | `v0/src/install/install.js` | 书签面板模板同样替换上述占位符并转义 salt | 安装页书签面板此前显示 `$VERSION$` 等字面量，长度选项缺失 |
 | `v0/package.json` | 版本 `0.5.0` → `0.5.1` | 与页面显示、缓存前缀一致，便于识别部署版本 |
-| `v0/src/addon/syntax.js` | 确认 v0 实际页面无语法解析器调用（全仓检索：`syntax` 无 import/require 命中），模块保持空导出 | 避免误以为 v0 支持 `$SYNTAX$` 语法；`v0/test/syntax.spec.js` 固定这一契约 |
 
 未修复（有意）：v0 自带 mocha 测试 66 pass / 8 fail，失败集中在 `BaseN.spec.js` 的长字符串用例；
-`v0/src/lib/BaseN.js` 与 `v0/test/BaseN.spec.js` 的 blob 与 master@31d6c43 完全一致（`e4893fb…`、`a38dade…`），
-属于既有缺陷，v0 算法保持原样。原始日志归档于 git 历史提交 `e86e213`：`git show e86e213:reports/Stage2_验证/_raw/v0_mocha.log`。
+`v0/src/lib/BaseN.js` 与 master@31d6c43 的 blob 一致（`e4893fb…`），属于既有缺陷，v0 算法保持原样；
+`v0/test/BaseN.spec.js` 为锁定这些既有失败输出已相对基线修改（当前 blob `a376ee5…`，基线 `a38dade…`，差异为 54 insertions / 12 deletions）。
+原始日志归档于 git 历史提交 `e86e213`：`git show e86e213:reports/Stage2_验证/_raw/v0_mocha.log`。
 
 ## 4. 隔离保证
 
-- 存储键：v0 仅读写 `onepass.*`（含 `onepass:v0:last-clean`）；v1 仅读写 `onepass.v1.store`；根入口不写业务键。
+- 存储键：v0 仅读写 `onepass.salt`、`onepass.itCount`、`onepass.passOutLen`、`onepass.charset`、`onepass.user-confirm`；v1 使用 `onepass.v1.store` 与 `onepass.v1.store.backup.*` 备份键；根入口不写业务键。
 - Service Worker：根 `/` 不注册 SW；v1 `/v1/`（`onepass-v1-<v1BuildId>`）、v0 `/v0/`（`onepass-v0-*`）。
 - 入口页不加载 v0/v1 的业务脚本；E2E 断言 `/v1/` 与 `/v0/` 目录不互相请求资源。
 - 升级：v0/v1 两套 SW 的 `activate` 都不自动删除旧缓存；清理由用户显式确认（v1 设置页）。
@@ -63,7 +63,7 @@ Remove-Item Env:VITE_E2E
 - `git show e86e213:reports/Stage2_验证/_raw/e2e_root.json`：导入/导出、损坏存储不覆盖、旧缓存保留/清理、v0 安装页与书签面板占位符。
 - `git show e86e213:reports/Stage2_验证/_raw/v0_mocha.log`：v0 既有 8 个失败（BaseN 长字符串）。
 
-上述证据路径已归档于历史提交 `e86e213`，工作区不再保留 `reports/`；当前发行级验证矩阵见 [`docs/RELEASE.md`](RELEASE.md)。
+上述证据路径已归档于历史提交 `e86e213`，`reports/` 不再纳入版本库（本地测试可能重新生成该 gitignored 目录）；当前发行级验证矩阵见 [`docs/RELEASE.md`](RELEASE.md)。
 
 ## 6. 未覆盖（PARTIAL）
 

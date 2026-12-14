@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+> 说明：本文件由 Legacy V0 工具链生成，条目截至 2018-05-26（0.5.0 及以前）。Legacy 0.5.1（键空间/SW 隔离等修复）与 Modern V1 1.0.0（协议 `onepass-modern-v1` 正式冻结）的发行事实、验证矩阵与已知限制见 [`docs/RELEASE.md`](docs/RELEASE.md)、[`docs/PROTOCOL.md`](docs/PROTOCOL.md) 与 [`docs/MIGRATION_v0_to_v1.md`](docs/MIGRATION_v0_to_v1.md)。
+
 <a name="0.5.0"></a>
 # [0.5.0](https://github.com/e-cloud/1pass/compare/v0.4.0...v0.5.0) (2018-05-26)
 

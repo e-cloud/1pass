@@ -28,7 +28,7 @@ validation/stage1/
    └─ package.json
 ```
 
-历史 V01–V05 报告、`PROTOCOL_DRAFT.md`、Stage1.1 总结、原始 JSON/截图与 `MANIFEST.txt` 已归档于 git 历史提交 `e86e213`，工作区不再保留：
+历史 V01–V05 报告、`PROTOCOL_DRAFT.md`、Stage1.1 总结、原始 JSON/截图与 `MANIFEST.txt` 已归档于 git 历史提交 `e86e213`，不再纳入版本库（本地测试可能重新生成 gitignored 的 `reports/`）：
 
 ```pwsh
 git show e86e213:validation/stage1/reports/

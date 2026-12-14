@@ -1,7 +1,7 @@
 # OnePass Modern（V1）技术设计
 
 > 状态：**最终设计基线（FROZEN 配套文档）** · 适用版本：v1 = 1.0.0 · 协议标识：`onepass-modern-v1`
-> 基线提交：`e86e213`（该提交保留完整历史验证报告、截图与原始数据） · 最终发行构建：Build ID `mxnfby3e`
+> 基线提交：`e86e213`（研发阶段的历史验证报告、截图与原始数据；最终门禁与包内验证记录另见 `db4f61f`） · 最终发行构建：Build ID `mxnfby3e`
 > 本文用简体中文撰写；凡涉及密码学输出、域名派生与恢复格式的规范表述，一律以 `docs/PROTOCOL.md` 为唯一权威，本文只做摘要与工程侧实现说明。
 
 ## 1. 文档定位、状态与权威性
@@ -19,12 +19,12 @@
 | 构建产物与部署路径契约 | `docs/DEPLOY_STRUCTURE.md` | 目录名即路径契约 |
 | Legacy 与 V1 的关系、迁移步骤 | `docs/MIGRATION_v0_to_v1.md` | v0→v1 无自动迁移 |
 | CI 门禁、固定哈希、本地等价命令 | `docs/CI.md` | 门禁范围与非目标 |
-| 发行物、归档、恢复与回滚 | `docs/RELEASE.md` | 发行事实的唯一出处；历史证据见提交 `e86e213` |
+| 发行物、归档、恢复与回滚 | `docs/RELEASE.md` | 发行事实的唯一出处；历史证据归档于 `e86e213`（研发阶段）与 `db4f61f`（最终构建门禁/包内验证） |
 | 本文 | 设计基线与实现对照 | 与权威文档冲突时以权威文档为准 |
 
 ### 1.2 过程文档的归档位置
 
-Stage 1–5 的实施过程文档、验证报告、截图与原始数据**不再保留在工作区**，它们完整保存在 git 历史提交 `e86e213` 中（例如 `git show e86e213:reports/...`）。工作区不再存在 `reports/` 目录，任何文档都不得把 `reports/` 下的路径当作现存文件引用。同样，协议冻结前的 `PROTOCOL_DRAFT.md`、`PROTOCOL_FREEZE_CANDIDATE.md` 只作为历史文件存在于旧提交中，不是当前可引用的规格。
+Stage 1–5 的实施过程文档、验证报告、截图与原始数据**不再在版本库中保留**：研发阶段证据归档于 git 历史提交 `e86e213`（例如 `git show e86e213:reports/...`），发行构建 `mxnfby3e` 的最终门禁与包内验证记录归档于 `db4f61f`（例如 `git show db4f61f:reports/Stage5_FinalClosure/gate-results.json`）。本地 `reports/` 是被 `.gitignore` 忽略的测试输出目录，可能随本地测试重新生成；任何文档都不得把 `reports/` 下的路径当作受版本控制或必然存在的文件引用。同样，协议冻结前的 `PROTOCOL_DRAFT.md`、`PROTOCOL_FREEZE_CANDIDATE.md` 只作为历史文件存在于旧提交中，不是当前可引用的规格。
 
 留在工作区的验证资产是**可执行的**那部分：`validation/stage1/reference/`（独立参考实现与黄金向量）、`validation/stage1/wasm-poc/`（WASM 双实现对照与批处理脚本）。它们是冻结证据的载体，而不是过程报告。
 
@@ -184,16 +184,16 @@ WASM 双构建的选择只影响性能：`simd.wasm` 与 `no-simd.wasm` 输出�
 4. 复制根入口静态文件、注入 `__BUILD_ID__`、断言无 `dist/sw.js`；
 5. 写 `dist/build-meta.json`（`schemaVersion: 2`，含 `buildId`、`v1BuildId`、`v0Version`、`serviceWorker.v1` 缓存名）。
 
-产物规模（`mxnfby3e`，共 53 个文件 / 1089.6 KiB）：根 6 文件、v1 15 文件（含 `assets/index-*.js` 448042 B、`index-*.css` 27757 B、`worker-*.js` 16416 B、`simd.wasm` 4416 B、`no-simd.wasm` 3667 B，v1 资产合计 500298 B）、v0 32 文件（353955 B）。`dist/index.html` 与 `dist/build-meta.json` 的 SHA-256 记录在 `docs/RELEASE.md`（历史证据见提交 `e86e213`），供发布前比对。
+产物规模（`mxnfby3e`，共 53 个文件 / 1089.6 KiB）：根 6 文件、v1 15 文件（含 `assets/index-*.js` 448042 B、`index-*.css` 27757 B、`worker-*.js` 16416 B、`simd.wasm` 4416 B、`no-simd.wasm` 3667 B，v1 资产合计 500298 B）、v0 32 文件（353955 B）。`dist/index.html` 与 `dist/build-meta.json` 的 SHA-256 记录在 `docs/RELEASE.md`，发行构建 `mxnfby3e` 的验证记录归档于提交 `db4f61f`（`dist/` 本身不入库），供发布前比对。
 
 ### 3.6 缓存命名空间与离线包
 
 - 根入口：不注册 Service Worker；同时负责**退役**旧版遗留 SW —— 读取 `navigator.serviceWorker.getRegistrations()`，对"scope 等于本页目录且脚本为本页目录的 sw.js"的注册执行 `unregister()`，并只删除 `1pass-*`、`image-cache`、`onepass-root-*` 三类旧缓存，写入 `data-legacy-root-sw="retired"` 作为幂等标记；`/v0/`、`/v1/` 子 scope 的注册不触碰。
-- `/v1/`：`v1/public/sw.js`，缓存名 `onepass-v1-<buildId>`，预缓存清单与构建号在构建时由 `vite.config.ts` 注入（当前 11 个文件）。`install` 只写新命名空间；`activate` 只 `clients.claim()`，**不删除任何旧缓存**（升级期间旧标签页仍依赖它们）；旧版本缓存由设置页在用户确认后按命名空间清理。导航请求 network-first，失败回退 `./index.html`；同源 GET 资源 cache-first，未命中再走网络并回填。响应 `v1:skip-waiting` 时 `skipWaiting()`；响应 `v1:ping` 时回 `{type:"v1:pong", buildId, cacheName}`（供更新检测使用）。
+- `/v1/`：`v1/public/sw.js`，缓存名 `onepass-v1-<buildId>`，预缓存清单与构建号在构建时由 `vite.config.ts` 注入（当前 14 个文件：图标 4 个、`logo.svg`、`site.webmanifest`、`index.html` 与 7 个 `assets/` 文件，具体以构建生成的 `sw.js` PRECACHE 为准）。`install` 只写新命名空间；`activate` 只 `clients.claim()`，**不删除任何旧缓存**（升级期间旧标签页仍依赖它们）；旧版本缓存由设置页在用户确认后按命名空间清理。导航请求 network-first，失败回退 `./index.html`；同源 GET 资源 cache-first，未命中再走网络并回填。响应 `v1:skip-waiting` 时 `skipWaiting()`；响应 `v1:ping` 时回 `{type:"v1:pong", buildId, cacheName}`（供更新检测使用）。
 - `/v0/`：Legacy 自有 Workbox 2.x 预缓存 `onepass-v0-precache-<origin>/v0/` 与图片缓存 `onepass-v0-image`。
 - 三套 SW 的 `activate` 都只管理自己的命名空间，不自动删除他人缓存。
 
-离线恢复包与站点包同源生成：`release/onepass-0.5.1-mxnfby3e/` 内含 `site/`（53 文件，可直接托管）、`offline-v1/`（15 文件，v1 静态快照）、`offline-v0/`（32 文件）、`SHA256SUMS.txt`（134 条）。`offline-v1/` 以相对路径引用资源，其 Service Worker 的 scope 由自身路径决定，因此可放在任意目录甚至本地文件服务器下打开，用于在站点不可达时恢复密码。
+离线包与站点包同源生成：`release/onepass-0.5.1-mxnfby3e/` 内含 `site/`（53 文件，可直接托管）、`offline-v1/`（15 文件，v1 静态快照）、`offline-v0/`（32 文件）、`prebuilt-v0/`（33 文件，含 `V0_PREBUILT.json`）、`RECOVERY.md`、`version.json` 与 `SHA256SUMS.txt`（134 条校验和，覆盖 `RECOVERY.md` + `site/` 53 + `offline-v1/` 15 + `offline-v0/` 32 + `prebuilt-v0/` 33；不含 `version.json` 与清单自身，目录合计 136 个文件）。`offline-v1/` 以相对路径引用资源，其 Service Worker 的 scope 由自身路径决定，需经 HTTP(S) 静态服务器在任意子路径下打开（不要 `file://` 双击），用于在站点不可达时恢复配置并重新生成密码。
 
 ## 4. 数据模型
 
@@ -307,7 +307,7 @@ V1 自身在 Stage 2/3 期间用过两种存储版本（多配置 + 可自定义
 - 域分离标签 `onepass-profile-fingerprint-v1`；输入为 `protocol`、原始 16 字节 Salt、`domainRule`、`defaults.length`、有序 `charset`、`requiredMask`；用 **SHA-256** 摘要，取十六进制前 12 位大写，格式化为 `XXXX-XXXX-XXXX`。
 - 不影响指纹的字段：`name`、`exportedAt`、`app.version`、UI 偏好、临时生成参数、例外里的 `appVersion`。
 - 正式向量：PF-001 `F5C5-70C8-9E20`、PF-002 `AED7-F2B6-5D7D`、PF-003 `3B47-B04D-4BDA`、PF-004 `8930-40B6-30F2`、PF-005 `1391-8D20-D167`（见 5.6）。
-- 需要指出：早期安全模型草稿中把指纹算法写成 HKDF 属于**笔误**；权威表述为 `docs/PROTOCOL.md` §11.1 与 `v1/src/crypto/protocol.mjs` 的实现（SHA-256），本文与源码一致。
+- 权威表述为 `docs/PROTOCOL.md` §11.1 与 `v1/src/crypto/protocol.mjs` 的实现（SHA-256 + 二进制 LP 编码）；早期草案中曾出现 HKDF 的写法，属历史笔误，现行文档与实现均已不含该算法。
 
 ### 4.7 限额一览
 
@@ -794,7 +794,7 @@ manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'
 | Legacy V0（`v0/package.json`） | `0.5.1` | 仅维护；发行目录名中的 `0.5.1` 指它 |
 | 根站点编排包（`onepass-site`） | `2.0.0` | 只是仓库编排包，不参与发行版本号 |
 | 构建号（Build ID） | `mxnfby3e` | 发行构建；v1 缓存名 `onepass-v1-mxnfby3e` 由 v1 构建号决定（`build-meta.json` 同时记录 `buildId` 与 `v1BuildId`） |
-| Git Tag | `v1.0.0` | 打在最终清理提交上（本地创建，尚未推送） |
+| Git Tag | `v1.0.0`、`v0.5.1` | `v1.0.0` → 发行快照 `5ef85f3`；`v0.5.1` → Legacy 源码冻结提交 `5122607`（`v0/` 树与 `5ef85f3` 一致）；均本地创建，尚未推送 |
 | 域名规则 | `modern-domain-v1` | 见第 8 章 |
 | 指纹协议 | `onepass-modern-v1` | 与派生协议标识统一（正式采用） |
 
@@ -807,39 +807,44 @@ release/onepass-0.5.1-mxnfby3e/
 ├─ site/           53 个文件（与 dist/ 一致，可直接静态托管）
 ├─ offline-v1/     15 个文件（V1 静态快照，用于离线恢复）
 ├─ offline-v0/     32 个文件（Legacy 静态快照）
-└─ SHA256SUMS.txt  134 条校验和
+├─ prebuilt-v0/    33 个文件（v0 预构建 + V0_PREBUILT.json）
+├─ RECOVERY.md     部署与恢复说明
+├─ version.json    构建/打包元数据
+└─ SHA256SUMS.txt  134 条校验和（覆盖 RECOVERY.md、site/、offline-v1/、offline-v0/、prebuilt-v0/；不含 version.json 与清单自身）
 ```
+
+发行目录合计 136 个文件。`version.json` 记录 `gitCommit=f6ba2f69bae4b371ae776c04248d445970ec90c4`（冻结提交 `2f17564` 的改写前哈希）与 `gitDirty=true`：构建/打包发生在 logo 与 favicon 资源已进入工作树但尚未提交时（这些改动随后提交为 `db4f61f`）。复现时以 `db4f61f`（或其后直至 `5ef85f3` 的源码）为准；`buildId` 默认按构建时间生成（`ONEPASS_BUILD_ID` 可显式覆盖），因此构建号不可仅由源码重复，资源内容哈希可在相同 Node 版本与相同源码下复现。
 
 归档：`onepass-0.5.1-mxnfby3e.zip`（1484.4 KiB，SHA-256 `57d8aac2…95cae10`）与 `onepass-0.5.1-mxnfby3e.tar.gz`（1418.6 KiB，SHA-256 `5f44f9ff…e16ef54`）。完整哈希与 `dist/index.html`、`dist/build-meta.json` 的哈希记录在 `docs/RELEASE.md`。
 
 离线恢复（在站内不可达或用户希望不依赖线上站点时）：
 
 1. 解压归档，按 `SHA256SUMS.txt` 校验文件完整性；
-2. 直接双击打开 `offline-v1/index.html`（或用任意本地静态服务器托管 `offline-v1/`）；
+2. 将 `offline-v1/` 放到本地静态服务器的子路径（例如 `<BASE>/v1/`）并用浏览器经 HTTP 打开；不要直接 `file://` 双击 `index.html`（模块脚本与 Service Worker 需要 HTTP 环境）；
 3. 用此前导出的全局配置（`onepass.v1.global`）或备份 JSON 导入，必要时粘贴例外 JSON；
 4. 输入主密码按原参数生成密码。
 
 ### 12.5 发布状态与回滚
 
-- **已确认**：本地提交已完成，发行包与校验和已生成，`final-gate` 13/13 绑定构建 `mxnfby3e`，Tag `v1.0.0` 将打在最终清理提交（本地，未推送）。
+- **已确认**：本地提交已完成，发行包与校验和已生成，`final-gate` 13/13 绑定构建 `mxnfby3e`；标签 `v1.0.0` 指向发行快照 `5ef85f3`，`v0.5.1` 指向 Legacy 源码冻结提交 `5122607`（本地，未推送）。
 - **未确认**：`gh-pages` 的线上部署与线上验收**尚未执行**；在看到 `https://e-cloud.github.io/1pass/`、`/v1/`、`/v0/` 实际可达并完成线上冒烟之前，不得宣称已上线。线上验收结果待用户推送后回填到 `docs/RELEASE.md`。
-- 回滚点：`master` 发布前提交 `e86e213`；`gh-pages` 旧提交 `174382cc125d6df6f8dce316ee99f763dac5bb89`。
-- 回滚注意：正式指纹生效后再回滚到旧代码，会导致界面显示的配置指纹变化（密码本身不变，因为派生未变）；不得静默回滚，应以 `git revert` 或新提交方式留痕，并同步文档。
+- 回滚点：当前发行快照 `5ef85f3`（标签 `v1.0.0`）；V1 1.0.0 是首个正式发行版，没有更早的 V1 生产版本可回退；`gh-pages` 旧提交为 `174382cc125d6df6f8dce316ee99f763dac5bb89`。`e86e213` 只作为研发证据归档，不是生产回滚点。
+- 回滚注意：若回滚到冻结前代码（`e86e213`），界面会显示旧的“草案”指纹（派生密码不变），且缺少冻结后的文档；正式指纹生效后再回滚到旧代码同样会造成指纹显示变化。不得静默回滚，应以 `git revert` 或新提交方式留痕，并同步文档。
 
 ## 13. 验证结论与未验证项
 
-> 以下均为实测事实，证据保存在提交 `e86e213`（原始报告、截图与日志；工作区不再保留 `reports/`）。数字口径以 `docs/CI.md` 与 `docs/RELEASE.md` 为准。
+> 以下均为实测事实。发行构建 `mxnfby3e` 的门禁与包内验证记录归档在提交 `db4f61f`（`reports/Stage5_FinalClosure/gate-results.json` 及 `_raw/`）；2026-12-15 的过期测试补充复核记录保存在本地 `reports/Stage5_FinalClosure/_raw/expiry_mxnfby3e.json`（不入库）；Stage 1–5 研发阶段证据归档在 `e86e213`。`reports/` 不再纳入版本库（本地测试可能重新生成该 gitignored 目录）。数字口径以 `docs/CI.md` 与 `docs/RELEASE.md` 为准。
 
 ### 13.1 已验证（发行构建 `mxnfby3e`）
 
 | 项目 | 结果 | 命令/说明 |
 | --- | --- | --- |
 | TypeScript 类型检查 | 通过 | `vue-tsc --noEmit`（构建前置） |
-| 单元测试 | 63/63 | `npm --prefix v1 run test:unit`（25 向量 + 11 派生门 + 9 例外 + 18 存储） |
+| 单元测试 | 63/63 | `npm --prefix v1 run test:unit`（stage4 核心 25 + 派生门 11 + 例外元数据 9 + 存储事务 18） |
 | 黄金向量（密码） | 25/25 | `v1/scripts/verify-vectors.mjs`；候选 B 路径 21/21 |
 | 指纹向量 | 5/5 | `v1/scripts/check-fingerprints.mjs`；含 PF-001 `F5C5-70C8-9E20` |
 | 协议完整性门禁 | 24/24 | `npm run ci:integrity`：断言 PROTOCOL 为 FROZEN、向量 status=FROZEN、协议标识与 PF-001、最终文档集与仓库卫生等 |
-| 端到端（v1 构建） | 104/104 | `npm run test:pwa` |
+| 端到端（v1 构建） | 104/104 | `VITE_E2E=1` 构建 `v1/dist-e2e` 后 `node scripts/test-pwa.mjs --dist v1/dist-e2e` |
 | 根站点端到端 | 68/68 | `npm run test:root`（版本选择页、退役旧 SW、路由） |
 | 双标签页并发 | 1 成功 / 1 明确失败 | 并发写入冲突被拒绝，不产生静默覆盖 |
 | 生产构建校验 | 30/30 | `npm run ci:dist` |
@@ -848,10 +853,10 @@ release/onepass-0.5.1-mxnfby3e/
 | 静态 CSP 检查 | 15/15 | `npm run test:static:prod`（Meta CSP 正/负向） |
 | 剪贴板 | 6/6 | `npm run test:clipboard`（真实跨应用粘贴仍为 PARTIAL） |
 | 生产界面截图 | 6/6 | `npm run test:prod-screens` |
-| 结果过期 | 10/10 | `npm run test:expiry`（真实等待 120.5 秒验证绝对截止） |
+| 结果过期 | 10/10 | `node scripts/test-expiry.mjs --dist dist/v1`（2026-12-15 在最终生产构建 `mxnfby3e` 上复跑，真实等待约 120.5 秒；本地报告 `reports/Stage5_FinalClosure/_raw/expiry_mxnfby3e.json`） |
 | PWA 更新 | 13/13 | `npm run test:pwa:update` |
 | 离线恢复 | 5/5 | `npm run test:offline-recovery` |
-| 发行包生成 | 53 + 15 + 32 = 100 个文件 + 134 校验和 | `npm run release:package` |
+| 发行包生成 | 136 个文件（站点/离线 100 + prebuilt-v0 33 + RECOVERY.md + version.json + SHA256SUMS.txt）+ 134 条校验和 | `npm run release:package` |
 | 发行包校验 | 3/3（`verify-package`）+ 包内离线恢复 5/5 + 包内冒烟 11/11 + 包内静态 15/15 | `npm run release:verify` 等 |
 | 最终门禁 | 13/13 | `final-gate`，绑定构建 `mxnfby3e` |
 
@@ -859,6 +864,7 @@ release/onepass-0.5.1-mxnfby3e/
 
 - **Android / iOS 真机**：未验证（含移动端后台休眠、往返缓存行为、真实触摸交互）。
 - **Safari / Firefox 矩阵**：未做全量验证；当前实测只在无头 Chromium（Chrome 159）上完成。
+- **非 SIMD 运行环境**：`no-simd` WASM 路径未在真实旧设备/浏览器上实测；仅有构建产物与向量覆盖，缺真机运行证据。
 - **真实屏幕阅读器**：未验证；只做了语义属性层面的实现，没有用 NVDA/JAWS/VoiceOver 实测。
 - **真实跨应用剪贴板**：仅 PARTIAL —— 自动化测试验证了页面侧复制路径，没有验证"粘贴到外部应用（如 KeePass）并读取"的完整链路。
 - **线上 `gh-pages` 部署**：未执行、未验证；`https://e-cloud.github.io/1pass/` 等入口目前只是计划中的地址。
@@ -876,7 +882,7 @@ release/onepass-0.5.1-mxnfby3e/
 | `README.md` | 使用说明、命令索引、发布状态摘要 |
 | `docs/Technical_Design.md` | 本文：最终设计基线 |
 | `docs/PROTOCOL.md` | 协议规范（FROZEN，唯一权威） |
-| `docs/SECURITY_MODEL_V1.md` | 威胁模型与安全边界（其中指纹章节的 HKDF 措辞为笔误，以 PROTOCOL 为准） |
+| `docs/SECURITY_MODEL_V1.md` | 威胁模型与安全边界（指纹算法以 PROTOCOL 为准） |
 | `docs/DEPLOY_STRUCTURE.md` | 部署结构、路径契约、缓存命名空间 |
 | `docs/MIGRATION_v0_to_v1.md` | Legacy 关系与手工迁移步骤 |
 | `docs/CI.md` | CI 门禁、固定哈希、本地等价命令 |
@@ -884,13 +890,13 @@ release/onepass-0.5.1-mxnfby3e/
 | `validation/stage1/reference/` | 独立参考实现、黄金/错误/KDF/域名向量 |
 | `validation/stage1/wasm-poc/` | WASM 双实现对照与批处理复跑脚本 |
 
-不在工作区留存的内容：Stage 1–5 过程文档、`reports/` 下的验证报告与截图（归档于提交 `e86e213`）；`PROTOCOL_DRAFT.md`、`PROTOCOL_FREEZE_CANDIDATE.md` 等冻结前文件（仅存在于旧提交）。任何文档都不得把这些路径当作现存文件引用。
+不在版本库留存的内容：Stage 1–5 过程文档与研发阶段 `reports/` 归档于 `e86e213`；发行构建 `mxnfby3e` 的门禁与包内验证记录归档于 `db4f61f`；`PROTOCOL_DRAFT.md`、`PROTOCOL_FREEZE_CANDIDATE.md` 等冻结前文件仅存在于 `e86e213`。任何文档都不得把这些路径当作受版本控制的现存文件引用（本地 `reports/` 为 gitignored 运行产物）。
 
 ### 14.2 维护约定
 
 - **改协议 = 改一套东西**：修改密码学输出/恢复格式必须先更新 `docs/PROTOCOL.md`（并说明是否升协议标识），再重生成全部向量、更新 `docs/CI.md` 中的固定哈希，最后跑完整门禁。不得只改代码或只改文档。
 - **保持文档与实现一致**：本文描述的行为都有对应源码位置；改行为时同步改本文对应章节。凡"未验证"的结论不能因为"代码看起来没问题"改成已验证。
 - **不静默变更域名规则或 KDF 参数**：两者都是输出契约的一部分，变更需要新版本标识与迁移说明。
-- **不引用已删除路径**：历史证据一律指向提交 `e86e213`，不写工作区中不存在的 `reports/` 或 Stage 文档。
+- **不引用已删除路径**：历史证据按归档提交引用——研发阶段证据指向 `e86e213`，发行构建 `mxnfby3e` 的门禁/包内验证指向 `db4f61f`；不写工作区中不存在的 `reports/` 或 Stage 文档。
 - **令牌与回滚**：正式指纹发布后回滚会造成指纹显示变化（密码不变），需以可追溯的方式回滚并记录在 `docs/RELEASE.md`。
-- **文档状态词**：描述当前能力时使用"已实现 / 已冻结 / 已实测 / 未验证"；不写"候选""待定""计划中"这类在最终基线中已失效的措辞。
+- **文档状态词**：描述当前能力时使用"已实现 / 已冻结 / 已实测 / 未验证"；不写"冻结候选 / 协议候选 / 待定 / 计划中"这类已失效的措辞；"发行候选"仅用于描述尚未线上发布的发行产物。

@@ -202,7 +202,7 @@ else: index = raw % n；candidate += charset[index]
 - PSL 快照：数据内日期 `2026-05-24`，`allowPrivateDomains=true`；随发行包冻结，不随普通应用更新自动变化。
 - 已保存 Exception 中的 Site ID 永不重新解析；规则变化只影响“建议值”。
 - 已登记参考实现差异：非规范 IPv4（`1.2.3`→`1.2.0.3`、`192.168.1.010`→`192.168.1.8`）JS 接受并强制确认，Python 参考实现拒绝；PSL 快照日期不同；私有后缀标记字段表达不同。以上不改变生产行为。
-- 55 组域名用例与 2 项已登记差异继续保留（`validation/stage1/reference/vectors/v05_domain.json`；PSL 升级分析原始报告已归档于 git 历史提交 `e86e213`）。
+- 55 组域名用例（53 项一致 + 2 项已登记差异）继续保留（`validation/stage1/reference/vectors/v05_domain.json`；PSL 升级分析原始报告已归档于 git 历史提交 `e86e213`）。
 
 ---
 

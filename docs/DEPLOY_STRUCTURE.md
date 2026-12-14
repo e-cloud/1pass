@@ -122,7 +122,7 @@ npm run ci:integrity                              # 文档/依赖/向量/WASM �
   三类旧缓存被删、子 scope 与其它前缀保留、控制台日志可见、二次刷新幂等且不报错）、升级死锁回归（假旧 SW 用
   cacheFirst 遮蔽 `/app.js` 时内联退役仍生效）、无跨 origin 请求；原始输出同样写入本地 `reports/`。
 - 两套 E2E 均为**单实例串行**运行（避免端口/浏览器冲突）；`puppeteer` 安装不下载浏览器。
-- 历史验证证据（V01–V05 报告、原始 JSON/日志）已归档于 git 历史提交 `e86e213`，工作区不再保留；
+- 历史验证证据（V01–V05 报告、原始 JSON/日志）已归档于 git 历史提交 `e86e213`，不再纳入版本库（本地测试可能重新生成 gitignored 的 `reports/`）；
   可用 `git show e86e213:validation/stage1/reports/...` 查看。
 
 ## 6. 发行包
@@ -135,7 +135,11 @@ npm run ci:integrity                              # 文档/依赖/向量/WASM �
 | `offline-v1/` | 15 | 714.5 KiB |
 | `offline-v0/` | 32 | 345.7 KiB |
 | `prebuilt-v0/` | 33 | — |
-| `SHA256SUMS.txt` | — | 134 条校验和 |
+| `RECOVERY.md` | 1 | — |
+| `version.json` | 1 | — |
+| `SHA256SUMS.txt` | — | 134 条校验和（覆盖 `RECOVERY.md` + `site/` 53 + `offline-v1/` 15 + `offline-v0/` 32 + `prebuilt-v0/` 33；不含 `version.json` 与清单自身） |
+
+发行目录合计 **136 个文件**（100 个站点/离线文件 + `prebuilt-v0/` 33 + `RECOVERY.md` + `version.json` + `SHA256SUMS.txt`）。
 
 归档：`onepass-0.5.1-mxnfby3e.zip`（SHA-256 `57d8aac2…a95cae10`）与
 `onepass-0.5.1-mxnfby3e.tar.gz`（SHA-256 `5f44f9ff…3e20358be16ef54`）。
@@ -146,11 +150,11 @@ npm run ci:integrity                              # 文档/依赖/向量/WASM �
 1. `npm run build` 生成 `dist/`。
 2. 将 `dist/` 内容发布到 `gh-pages` 分支根目录（`index.html` 在根，`v0/`、`v1/` 为其子目录）。
 3. 首次发布前确认根目录不再有旧的 `sw.js`/`app.js` 冲突文件；即使旧 `sw.js` 仍被浏览器注册，
-   新版入口首次加载时会自动注销并清理 `1pass-*`/`image-cache`。`v0/`、`v1/` 目录名即路径契约，不可改名。
+   新版入口首次加载时会自动注销并清理 `1pass-*`/`image-cache`/`onepass-root-*`。`v0/`、`v1/` 目录名即路径契约，不可改名。
 4. 已废弃的 `v0/gh-pages-deploy.sh` 会 checkout gh-pages 并 `cp -rf dist/** ./`，
    **会覆盖根目录历史文件**；若坚持使用，必须先备份分支并在提交前人工 diff。
 
-Tag `v1.0.0` 在最终清理提交上本地创建，尚未推送；线上验收待用户推送后回填（见 `docs/RELEASE.md`）。
+Tag `v1.0.0`（发行快照 `5ef85f3`）与 `v0.5.1`（V0 源码冻结提交 `5122607`）均已本地创建，尚未推送；线上验收待用户推送后回填（见 `docs/RELEASE.md`）。
 
 ## 7. 风险与待确认
 

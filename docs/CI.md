@@ -1,6 +1,6 @@
 # CI 门禁说明
 
-> 状态：**已实现**（`.github/workflows/ci.yml`）· 适用：所有 push / PR / 手动触发
+> 状态：**已定义**（`.github/workflows/ci.yml`，触发事件已配置为 push / PR / 手动触发，但本轮未启用远程运行）
 > 原则：CI 只验证“已声明的契约”；协议已正式冻结，向量/哈希/WASM 的变更需要新协议标识与授权提交。产物与证据必须可追溯。
 
 ## 1. 五个 Job
@@ -10,7 +10,7 @@
 | `static` | — | 安装根/v1 依赖；`vue-tsc` 类型检查；v1 单元测试（63 项）；`scripts/ci/check-integrity.mjs`；三处生产依赖 `npm audit --omit=dev` | 类型回归、单元回归、依赖漂移、WASM/向量被改、最终文档缺失、提交了敏感文件 |
 | `vectors` | `static` | `wasm-poc` 双实现复跑 660 项黄金向量；域名规则 55 例；Python `kat.py` 与 `boundary_v11.py` | 协议实现与已记录向量不一致（必须解释并更新证据，而不是改断言） |
 | `build` | `static` | 三处 `npm ci` → `node scripts/build.mjs` → `scripts/ci/verify-dist.mjs`；上传 `dist` artifact | 构建失败，或产物结构/`build-meta` 尺寸/token 替换/缓存命名/重定向页不符合约定 |
-| `e2e` | `build` | 下载 `dist`，在 ubuntu 真实 Chrome 内核跑 V1 E2E（104 项）与根入口 E2E（68 项） | 浏览器侧行为回归（SW、离线、隔离、黄金向量 GV-001、例外直出、CSP、根入口） |
+| `e2e` | `build` | 在 `VITE_E2E=1` 下重新执行 `node scripts/build.mjs`（不使用 build job 上传的非 E2E 产物），再跑 V1 E2E（104 项，`--dist dist/v1`）与根入口 E2E（68 项） | 浏览器侧行为回归（SW、离线、隔离、黄金向量 GV-001、例外直出、CSP、根入口） |
 | `prod` | `build` | 无钩子生产构建（`v1/dist-prod`）；生产冒烟（11 项）；静态托管等价（15 项）；跨版本 SW 更新（13 项） | 生产构建被 E2E 钩子污染、静态托管/离线行为回归、SW 更新接管失败 |
 
 ## 2. 本地等价命令
@@ -19,7 +19,7 @@
 # 与 static 对应
 npm ci; npm ci --prefix v1
 npm --prefix v1 run typecheck
-npm --prefix v1 run test:unit      # 63 项（25 向量 + 11 指纹 + 9 配置 + 18 备份/恢复）
+npm --prefix v1 run test:unit      # 63 项（stage4 核心 25 + 派生门 11 + 例外元数据 9 + 存储事务 18）
 npm run ci:integrity
 npm audit --omit=dev --audit-level=high
 npm audit --prefix v1 --omit=dev --audit-level=high
@@ -62,7 +62,7 @@ npm run release:archive
 npm run release:verify
 ```
 
-测试与门禁的原始输出（JSON/日志/截图）默认写入本地 `reports/`，该目录被 `.gitignore` 忽略，不进入仓库；历史证据归档于 git 历史提交 `e86e213`。
+测试与门禁的原始输出（JSON/日志/截图）默认写入本地 `reports/`，该目录被 `.gitignore` 忽略，不进入仓库。历史归档分为两类：Stage 1–5 研发阶段与基线证据在 `e86e213`；发行构建 `mxnfby3e` 的最终门禁与包内验证记录在 `db4f61f`（如 `git show db4f61f:reports/Stage5_FinalClosure/gate-results.json`）。
 
 ## 3. 固定哈希（`scripts/ci/check-integrity.mjs`）
 
@@ -89,10 +89,10 @@ npm run release:verify
 
 1. 不跑真机（Android/iOS/Safari/Firefox），相关结论仍为 PARTIAL，不因 CI 变绿而被当作已验证。
 2. 协议已冻结：任何协议变更需新协议标识与授权提交，不能只改断言或向量哈希。
-3. 不审计 v0 的开发依赖漏洞（2018 年工具链），只审计三处**生产依赖**（`--omit=dev`）；v0 的开发依赖风险登记在 `docs/MIGRATION_v0_to_v1.md`。
+3. 不审计 v0 的开发依赖漏洞（2018 年工具链），只审计三处**生产依赖**（`--omit=dev`）。
 4. 不部署：CI 只产出 `dist` artifact，不推送 `gh-pages`；发布仍需人工确认（见 `docs/DEPLOY_STRUCTURE.md`）。
 
-本轮未启用远程 CI/CD（工作流已定义但不运行），验证在本地执行，见 [`docs/RELEASE.md`](RELEASE.md)。
+本轮未启用远程 CI/CD（工作流已定义、触发器已配置但不运行），验证在本地执行，见 [`docs/RELEASE.md`](RELEASE.md)。
 
 ## 5. 常见失败与处理
 

@@ -15,7 +15,7 @@ OnePass 是一个纯静态、无服务器的确定性密码生成器：在本地
 - 协议：`onepass-modern-v1`，**FROZEN**（正式冻结），规范见 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)。
 - 当前产物：**发行候选**，Build ID `mxnfby3e`；发行包 `release/onepass-0.5.1-mxnfby3e/`（134 条校验和）。
 - 版本：V1 `1.0.0`，V0 `0.5.1`（发行包目录名沿用 V0 版本口径）。
-- Tag `v1.0.0` 已在最终清理提交上**本地创建**；本轮**尚未推送**远端，gh-pages 线上发布与验收待推送后回填（推送命令与线上验收清单见 [`docs/RELEASE.md`](docs/RELEASE.md) §6）。
+- Tag `v1.0.0`（发行快照 `5ef85f3`）与 `v0.5.1`（V0 源码冻结提交 `5122607`）已**本地创建**；本轮**尚未推送**远端，gh-pages 线上发布与验收待推送后回填（推送命令与线上验收清单见 [`docs/RELEASE.md`](docs/RELEASE.md) §6）。
 - 详细发行事实、哈希与未验证项见 [`docs/RELEASE.md`](docs/RELEASE.md)。
 
 ## 快速开始
@@ -36,7 +36,9 @@ npm run serve        # http://127.0.0.1:48100
 ```pwsh
 npm --prefix v1 run test:unit   # 63 项单元测试
 npm run test:vectors            # 25 条密码向量 + 5 条指纹
-npm run test:pwa                # V1 E2E 104 项（需 VITE_E2E=1 构建）
+$env:VITE_E2E = "1"; npm --prefix v1 run build -- --outDir dist-e2e
+node scripts/test-pwa.mjs --dist v1/dist-e2e   # V1 E2E 104 项
+Remove-Item Env:VITE_E2E
 npm run test:root               # 根入口 E2E 68 项
 npm run ci:dist                 # 产物结构与 build-meta 校验
 npm run ci:integrity            # 文档/依赖锁定/WASM/向量哈希/敏感串
@@ -82,25 +84,27 @@ npm run release:verify          # 解包复验（134 条校验和）
 冻结时的验证结果（同一 Build ID `mxnfby3e`）：
 
 - 本地质量门禁 13/13 套；V1 E2E 104/104；根入口 E2E 68/68；V1 单元 63/63。
-- 密码算法向量 25 条 + 指纹 5 条；静态生产检查 15/15；生产冒烟 11/11；PWA 更新 13/13；过期提示 10/10；离线恢复 5/5。
-- 产物静态校验 30/30；生产静态校验 27/27；发行包一致性 3/3（134 条校验和）。
+- 密码算法向量 25 条 + 指纹 5 条；完整性门禁 24/24；静态生产检查 15/15；生产冒烟 11/11；PWA 更新 13/13；结果过期 10/10（2026-12-15 在最终构建上复跑）；离线恢复 5/5。
+- 产物静态校验 30/30；生产静态校验 27/27；发行包一致性 3/3（136 个文件中的 134 条校验和）。
 - GitHub Actions 工作流已定义（static / vectors / build / e2e / prod），本轮不运行远程 CI/CD。
 
 ## 安全边界
 
-- 主密码与派生密钥只存在于页面内存；V1 不把主密码写入 localStorage / IndexedDB / 导出文件。
+- V1 不把主密码或派生结果写入 localStorage / IndexedDB / 导出文件 / 日志 / 网络；主密码仅在页面与一次性 Worker 内存中，主密码在生成结束/取消/离开页面时清空；结果默认遮蔽，120 秒后自动清除，复制与显示是用户明确动作。
 - V1 派生在 Web Worker 中完成，页面无法直接访问 WASM 线程堆；KDF 输出不暴露给 UI 层。
 - 纯静态托管无法设置 `frame-ancestors`、`report-uri` 等响应头；V1 使用 Meta CSP 作为兜底，完整边界见安全模型文档。
 - 真实跨应用剪贴板粘贴、Android/iOS 真机、Safari/Firefox 全量、真实屏幕阅读器为未验证或 PARTIAL，清单见 [`docs/RELEASE.md`](docs/RELEASE.md) §7。
 
 ## 历史证据
 
-V01–V05 复核报告、`PROTOCOL_DRAFT.md`、冻结前审计快照与原始测试输出已从工作树移除，归档于历史提交 `e86e213`：
+研发阶段证据（V01–V05 复核报告、`PROTOCOL_DRAFT.md`、冻结前审计快照与 Stage 1–5 原始输出）已从版本库移除，归档于历史提交 `e86e213`；发行构建 `mxnfby3e` 的最终门禁与包内验证记录归档于提交 `db4f61f`：
 
 ```pwsh
 git show e86e213:reports/Stage2_验证/_raw/e2e_v1.json
 git show e86e213:validation/stage1/reports/
 git show e86e213:validation/stage1/PROTOCOL_DRAFT.md
+git show db4f61f:reports/Stage5_FinalClosure/gate-results.json
+git show db4f61f:reports/Stage5_FinalClosure/_raw/prod_smoke_package.json
 ```
 
 仍在工作区的复核资产：`validation/stage1/reference/`（向量 + Python 参考实现）、`validation/stage1/wasm-poc/`（WASM 与复核脚本）、`validation/baseline-v0-0.5.0/`、`validation/legacy-vectors/`。
