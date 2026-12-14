@@ -85,6 +85,7 @@
 - 新增 `scripts/release/final-gate.mjs`：13 组关键测试（unit/E2E/vectors/integrity/dist/verify-production/root/prod-smoke/static/offline/update/clipboard/screens），结果写 `reports/Stage5_FinalClosure/gate-results.json`；`package.mjs` 无门禁结果即拒绝打包。
 - 验证结果：门禁 **13/13 PASS**（`_raw/*.log`）；最终候选 `release/onepass-0.5.1-mxn8f2di/` 已生成。
 - 包级复验：`release:verify` 3/3、`test-offline-recovery --pkg` 5/5、完整站点 `/v1/` 生产冒烟 11/11（`test-prod-smoke --base-path`）。
+- 浏览器 MCP 复验（真实 Chrome 159，发行包站点）：创建配置 → 例外参数 → GV-001 生成 `YFyzkdYua9m$Z6_p` → 设置/缓存（`onepass-v1-mxn8f2di`，11 项）→ 离开清空主密码与结果 → 刷新持久化 → 无诊断钩子（含 `?e2e=1`）→ CSP `eval` 被拒、WASM 可用；记录见 `reports/Stage5_FinalClosure/browser_mcp_verification.md`。
 - 历史候选 `onepass-0.5.1-mxn2y6ci` 保留为审计产物，不再作为最终候选。
 
 ### FCL-10 规范与验收对齐（P0，已更新）
@@ -131,6 +132,7 @@
 - 发行包：`release/onepass-0.5.1-mxn8f2di/`（`site/` 50 文件 954.0 KiB、`offline-v1/` 12 文件 572.0 KiB、`offline-v0/` 32 文件 345.7 KiB、`prebuilt-v0/`、`version.json`、`SHA256SUMS.txt` 128 条、`RECOVERY.md`）。
 - 归档：`release/onepass-0.5.1-mxn8f2di.zip` SHA-256 `52c3fde166c8920622e88085d0b28e6d658aa99923b51716cf42f0069ab37f19`；`.tar.gz` SHA-256 `d5cd42acf1cc97b4c425841d40192ebd118d053c413c3f4a0e33d9a03238d19d`。
 - 包级验证：`release:verify` 3/3 PASS（SHA256SUMS 128 条一致、完整站点可引导、offline-v1 仅自身路径可独立挂载）；`test-offline-recovery --pkg release/onepass-0.5.1-mxn8f2di` 5/5 PASS；完整站点 `/v1/` 子路径生产冒烟 11/11 PASS（`test-prod-smoke --dist release/onepass-0.5.1-mxn8f2di/site --base-path /v1/`）。
+- 浏览器 MCP：真实 Chrome 对发行包 `/v1/` 完成 GV-001 生成、设置/缓存、秘密清理、刷新持久化、生产隔离与 CSP 复核，全部 PASS（记录见 `reports/Stage5_FinalClosure/browser_mcp_verification.md`）。
 - 实际验证对象：完整站点 + 离线包（生产冒烟、GV-001、非默认规则/Revision、Exception 独立恢复、Meta CSP、无诊断接口、离线生成、V0/V1 子路径共存、包完整性）。
 - 历史候选 `onepass-0.5.1-mxn2y6ci` 仅作审计对照。
 
