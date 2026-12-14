@@ -51,7 +51,7 @@ npm run test:offline-recovery          # 5 项（离线包 + 例外元数据）
 | --- | --- |
 | `v1/node_modules/argon2id/dist/simd.wasm` | `50647e10fc8e0adba4f60726f3f0d77db0e3c73516b05a83ad10390b3a8b4b0e` |
 | `v1/node_modules/argon2id/dist/no-simd.wasm` | `1f16d8de5a6d8a3a4fad5885c4784f57713d3626fd7d55f852fd79ecadbc4f8e` |
-| `validation/stage1/reference/vectors/golden_vectors.json` | `9f11d585655981d761868d22f9572651daa9ccaa3aeb691ddba752886f969819` |
+| `validation/stage1/reference/vectors/golden_vectors.json` | `28ae4d688254fed82a879dc9c81d65fb0dbe39d582049185dcc90b3c6b071bb9` |
 | `validation/stage1/reference/vectors/error_vectors.json` | `b963f238e43588a69dca7feeef2b752bed5a6881518a379278c45042ec651db8` |
 | `validation/stage1/reference/vectors/kdf_cross.json` | `d89b006e70a3d9b5171b30e20eede91cd814a2aae40876f89c92b067235895eb` |
 | `validation/stage1/reference/vectors/v05_domain.json` | `d4463732d1cf8d150e05b51014dab54491d6478e87fffad48ed14ce1275bece3` |

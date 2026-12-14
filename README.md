@@ -52,7 +52,7 @@ npm run test:prod-smoke     # 生产构建冒烟（11 项：无钩子/CSP/Worker
 npm run test:prod-screens   # 生产构建关键页面截图与 GV 复核（6 项）
 npm run screenshot:prod     # 生产构建截图与体积事实
 npm run release:package     # 生成 release/onepass-<版本>-<构建号>/
-npm run release:verify      # 解包复验（SHA-256 128 项 + 站点复验）
+npm run release:verify      # 解包复验（SHA-256 134 项 + 站点复验）
 npm run test:offline-recovery  # 离线包无配置 + 例外元数据恢复（5 项）
 npm run test:expiry         # 真实 120s 到期与边界（10 项）
 ```
@@ -95,7 +95,7 @@ PWA 回归/UI 与可访问性/剪贴板/生产向量/冻结候选/构建隔离/�
 Stage 5 Final Closure（FCL-01…FCL-10、发行门禁与离线恢复包）见
 [`docs/Stage5_FinalClosure_总结.md`](docs/Stage5_FinalClosure_总结.md)。
 冻结前候选 `release/onepass-0.5.1-mxn8f2di` 仅作历史审计；正式冻结与发行动作见下节。
-**正式发行候选**：`release/onepass-0.5.1-mxnegk57/`（Build ID `mxnegk57`，142 条校验和），
+**正式发行候选**：`release/onepass-0.5.1-mxnfby3e/`（Build ID `mxnfby3e`，134 条校验和，已集成用户提供的 V1 logo/favicon），
 门禁 13/13；完整总结见 [`OnePass_V1_正式冻结与发行总结.md`](OnePass_V1_正式冻结与发行总结.md)。
 
 安全提示：v1 主密码不落盘、导出不包含主密码。
@@ -105,7 +105,7 @@ Stage 5 Final Closure（FCL-01…FCL-10、发行门禁与离线恢复包）见
 m=65536 KiB / t=3 / p=1 / 32 B，密码流为 HMAC-SHA256 Counter Mode，域名规则 `modern-domain-v1`。
 指纹协议标识已统一为 `onepass-modern-v1`（PF-001 = `F5C5-70C8-9E20`），25 条密码黄金向量保持不变。
 Android/iOS 真机性能矩阵、真实读屏认证与跨应用剪贴板自动化仍为 UNVERIFIED/PARTIAL（不阻塞协议冻结）。
-发行候选：Build ID `mxnegk57`；ZIP SHA-256 `453b9cfacf90fdcc585e76a4c8d4050d3985739580907abcb62648df7718f422`。
+发行候选：Build ID `mxnfby3e`；ZIP SHA-256 `57d8aac226780800366826b640de6e950cad63a44d47dbdd70100e55a95cae10`。
 线上入口：`https://e-cloud.github.io/1pass/`（发布与验收结果见
 [`OnePass_V1_正式冻结与发行总结.md`](OnePass_V1_正式冻结与发行总结.md) §E.2）。
 

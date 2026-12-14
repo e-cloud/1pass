@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T15:05:34.308Z",
+  "generatedAt": "2026-12-14T15:28:31.730Z",
   "node": "v26.15.0",
   "backends": [
     "argon2id@1.0.1",

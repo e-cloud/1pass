@@ -251,11 +251,16 @@ try {
   await offlinePage.setOfflineMode(false);
 
   // ---- 3. manifest ----
-  const manifestResponse = await fetch(`${base}v1/manifest.webmanifest`);
+  const manifestResponse = await fetch(`${base}v1/site.webmanifest`);
   check("manifest 200", manifestResponse.status === 200, String(manifestResponse.status));
   const manifest = await manifestResponse.json().catch(() => null);
   report.observations.manifest = manifest;
   check("manifest 使用相对 start_url", manifest?.start_url === "./" || manifest?.start_url === "./index.html", String(manifest?.start_url));
+  check("manifest 名称与图标路径相对", manifest?.name === "OnePass V1" && Array.isArray(manifest.icons) && manifest.icons.length > 0 && manifest.icons.every((icon) => typeof icon.src === "string" && icon.src.startsWith("./")), JSON.stringify(manifest?.icons?.map((icon) => icon.src)));
+  for (const rel of ["favicon.ico", "favicon-16x16.png", "favicon-32x32.png", "apple-touch-icon.png", "logo.svg", "android-chrome-192x192.png", "android-chrome-512x512.png"]) {
+    const iconResponse = await fetch(`${base}v1/${rel}`);
+    check(`图标可访问 ${rel}`, iconResponse.status === 200, String(iconResponse.status));
+  }
 
   // ---- 4. v0 子路径 + 独立 SW ----
   const v0Page = await context.newPage();
@@ -291,5 +296,4 @@ try {
   await new Promise((resolve) => server.close(resolve));
 }
 console.log(`生产/离线验收通过（${checks.length} 项）→ ${path.relative(ROOT, OUT)}`);
-
 

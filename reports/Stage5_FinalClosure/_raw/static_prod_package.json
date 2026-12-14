@@ -1,5 +1,5 @@
 {
-  "dist": "E:\\github\\group-e-cloud\\1pass\\reports\\Stage5_FinalClosure\\_raw\\package-v1-site",
+  "dist": "E:\\github\\group-e-cloud\\1pass\\release\\onepass-0.5.1-mxnfby3e\\site\\v1",
   "subpath": "/onepass/",
   "checks": [
     {
@@ -30,7 +30,7 @@
     {
       "name": "T13 v1 预缓存建立",
       "ok": true,
-      "detail": "onepass-v1-mxnegk57"
+      "detail": "onepass-v1-mxnfby3e"
     },
     {
       "name": "T13 子路径下生成 GV-001",
@@ -82,10 +82,10 @@
   "headers": {
     "/onepass/": {
       "connection": "keep-alive",
-      "date": "Mon, 14 Dec 2026 15:08:31 GMT",
+      "date": "Mon, 14 Dec 2026 15:33:03 GMT",
       "keep-alive": "timeout=5",
       "cache-control": "no-store",
-      "content-length": "1269",
+      "content-length": "1511",
       "content-type": "text/html; charset=utf-8"
     }
   },

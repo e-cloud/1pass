@@ -71,7 +71,8 @@
 | 门禁未绑定最终 Build ID | `gate-results.json` 记录 `buildId` 与 `v1BuildId`，`package.mjs` 校验一致后才组装 | `reports/Stage5_FinalClosure/gate-results.json` |
 | 文档中的 Draft/Beta 状态 | README/CI/PROTOCOL 更新；旧文档加历史快照声明；运行时文案去 Beta | `git diff`；页面文本 |
 | 旧候选包与正式包混淆 | 历史候选 `mxn8f2di`（Draft 指纹）标记为审计对照，不得发布 | `docs/Stage5_FinalClosure_总结.md` §F |
-| 包完整性 | 142 条 SHA256SUMS；归档哈希记录；`release:verify` 逐文件 | `release/onepass-0.5.1-mxnegk57/SHA256SUMS.txt` |
+| 品牌资产集成 | 正式发行候选改用用户更新的 V1 品牌资产：`v1/index.html` 引用 32/16/180 图标与 `./site.webmanifest`；移除旧深色 `manifest.webmanifest` 与 `icons/`；`App.vue` 头部改用 `logo.svg`；根入口版本标记改为 `v1.0.0`、文案改为“协议已正式冻结”；校验脚本同步断言（`verify-dist` 30/30、`verify-production` 27/27、`root` 68/68） | `v1/index.html`、`v1/public/site.webmanifest`、`v1/src/App.vue`、`site/index.html` |
+| 包完整性 | 134 条 SHA256SUMS；归档哈希记录；`release:verify` 逐文件 | `release/onepass-0.5.1-mxnfby3e/SHA256SUMS.txt` |
 
 未发现需要修改密码学参数、字符集、revision、采样或格式的缺陷；未降低任何验收标准。
 
@@ -81,32 +82,32 @@
 
 | 命令 | 结果 | 记录 |
 |---|---|---|
-| `npm run typecheck` | 通过（4 个 tsconfig） | 终端输出 |
-| `npm run test:unit` | **63/63**（25 向量驱动 + 11 指纹 + 9 配置 + 18 备份/恢复） | 各 `*.json` |
-| `npm run test:e2e`（先 `VITE_E2E=1` 构建） | **104/104** | `reports/Stage4.2_验证/_raw/e2e_v1.json`（测试构建） |
+| `npm --prefix v1 run typecheck` | 通过 | 终端输出 |
+| `npm --prefix v1 run test:unit` | **63/63**（25 向量驱动 + 11 指纹 + 9 配置 + 18 备份/恢复） | 各 `*.json` |
+| `node scripts/test-pwa.mjs --dist v1/dist-e2e`（`VITE_E2E=1` 测试构建） | **104/104** | `reports/Stage4.2_验证/_raw/e2e_v1.json`（测试构建） |
 | 同名双标签并发回归 | 1 成功、1 明确失败、无静默覆盖 | E2E 并发用例 |
-| `npm run test:fingerprints` | 5/5 | `reports/Stage3_验证/_raw/v1/fingerprints.json` |
-| `npm run vectors` | 25/25；候选 B 21/21 | `reports/Stage3_验证/_raw/v1/verify-vectors.json` |
+| `node v1/scripts/check-fingerprints.mjs` | 5/5 | `reports/Stage3_验证/_raw/v1/fingerprints.json` |
+| `node validation/stage1/wasm-poc/scripts/verify-vectors.mjs` | 25/25；候选 B 21/21 | `reports/Stage3_验证/_raw/v1/verify-vectors.json` |
 | `node scripts/ci/check-integrity.mjs` | 23/23（含协议/FROZEN/PF-001 检查） | 终端输出 |
-| `npm run verify:dist` | 27/27 | 终端输出 |
-| `npm run verify:production` | 19/19 | 终端输出 |
-| `npm run test:prod:smoke` | 11/11（生产 UI→Worker GV-001） | `reports/Stage5_验证/_raw/prod_smoke.json` |
-| `npm run test:static:prod` | 15/15（含 Meta CSP 正负向） | `reports/Stage4.2_验证/_raw/static_prod.json` |
-| `npm run test:clipboard` | 6/6（真实跨应用仍 PARTIAL） | `reports/Stage4.2_验证/_raw/clipboard.json` |
-| `npm run test:prod:screens` | 6/6 | `reports/Stage5_验证/_raw/prod_screens.json` |
-| `npm run test:expiry` | 10/10（120.5s 绝对截止） | `reports/Stage5_验证/_raw/expiry.json` |
-| `npm run test:pwa:update` | 13/13 | `reports/Stage4.2_验证/_raw/pwa_update.json` |
-| `npm run test:offline` | 5/5（实际 zip 解包后独立恢复） | `reports/Stage5_验证/_raw/offline_recovery.json` |
-| `npm run test:root` | 68/68（根入口/多版本） | `reports/Stage3_验证/_raw/root/e2e_root.json` |
-| `npm run release:package` | 57 文件站点 + 19 离线 v1 + 32 离线 v0；142 校验和 | `release/onepass-0.5.1-mxnegk57/` |
-| `npm run release:archive` | zip 1598.9 KiB；tar.gz 1530.4 KiB | 归档 SHA-256 见 §E |
-| `npm run release:verify` | 3/3（142 条一致、offline-v1 独立挂载、SW scope） | `release/onepass-verify/` |
+| `node scripts/ci/verify-dist.mjs` | 30/30 | 终端输出 |
+| `node scripts/verify-production.mjs` | 27/27 | 终端输出 |
+| `node scripts/test-prod-smoke.mjs` | 11/11（生产 UI→Worker GV-001） | `reports/Stage5_验证/_raw/prod_smoke.json` |
+| `node scripts/test-static-prod.mjs` | 15/15（含 Meta CSP 正负向） | `reports/Stage4.2_验证/_raw/static_prod.json` |
+| `node scripts/test-clipboard.mjs` | 6/6（真实跨应用仍 PARTIAL） | `reports/Stage4.2_验证/_raw/clipboard.json` |
+| `node scripts/test-prod-screens.mjs` | 6/6 | `reports/Stage5_验证/_raw/prod_screens.json` |
+| `node scripts/test-expiry.mjs` | 10/10（120.5s 绝对截止） | `reports/Stage5_验证/_raw/expiry.json` |
+| `node scripts/test-pwa-update.mjs` | 13/13 | `reports/Stage4.2_验证/_raw/pwa_update.json` |
+| `node scripts/test-offline-recovery.mjs` | 5/5（实际 zip 解包后独立恢复） | `reports/Stage5_验证/_raw/offline_recovery.json` |
+| `node scripts/test-root.mjs` | 68/68（根入口/多版本） | `reports/Stage3_验证/_raw/root/e2e_root.json` |
+| `node scripts/release/package.mjs` | 53 文件站点 + 15 离线 v1 + 32 离线 v0；134 校验和 | `release/onepass-0.5.1-mxnfby3e/` |
+| `node scripts/release/archive.mjs` | zip 1484.4 KiB；tar.gz 1418.6 KiB | 归档 SHA-256 见 §E |
+| `node scripts/release/verify-package.mjs` | 3/3（134 条一致、offline-v1 独立挂载、SW scope） | `release/onepass-verify/` |
 | 包级离线恢复（真实 zip） | 5/5，复现 GV-001 | `reports/Stage5_验证/_raw/offline_recovery.json` |
 | 包站点 `/v1/` 生产冒烟 | 11/11 | `reports/Stage5_FinalClosure/_raw/prod_smoke_package.json` |
 | 包内 v1 静态场景 | 15/15 | `reports/Stage5_FinalClosure/_raw/static_prod_package.json` |
-| `final-gate.mjs` | **13/13 PASS**，绑定 `mxnegk57` | `reports/Stage5_FinalClosure/gate-results.json` |
+| `final-gate.mjs` | **13/13 PASS**，绑定 `mxnfby3e` | `reports/Stage5_FinalClosure/gate-results.json` |
 
-**Build ID**：`mxnegk57`（v0 0.5.1，v1 1.0.0）；`dist/` 57 文件 1146.9 KiB；`dist/index.html` SHA-256 `2621ff76ba0c6b9a7c1f8bfeb015e4e524f7ffe1e227e3b82b0950864ae29add`；`site/build-meta.json` SHA-256 `84e35351100dd04d225bb524ac145f27d6fa7e8f81faa13aa13108822f650aed`。
+**Build ID**：`mxnfby3e`（v0 0.5.1，v1 1.0.0）；`dist/` 53 文件 1089.6 KiB；`dist/index.html` SHA-256 `31a1fc8c29796428a051d505a5c2b7cbc1139195dd8473323ca5ed38dddf0f05`；`site/build-meta.json` SHA-256 `d0c936488ef557ef8c5303a8447b525f61bdb254b172edda8f4d41132a01c5ae`。
 
 **未验证项（不阻塞冻结，但不得对外宣称）**：
 
@@ -123,13 +124,13 @@
 | 源码基线与提交 | `e86e213`（发布前基线）+ 本文所在的发行提交（见 `git log -1`；发布后回填） |
 | 协议状态 | `docs/PROTOCOL.md` FROZEN |
 | 版本 | v0 = 0.5.1（历史，兼容保留）；v1 = 1.0.0 |
-| Build ID | `mxnegk57`（v1BuildId 同值） |
-| 发行包目录 | `release/onepass-0.5.1-mxnegk57/` |
-| 完整站点 | `site/` 57 文件，1146.9 KiB（根入口 + `v0/` + `v1/` + `build-meta.json` 等） |
-| 离线包 | `offline-v1/` 19 文件 771.8 KiB；`offline-v0/` 32 文件 345.7 KiB |
-| 完整性清单 | `SHA256SUMS.txt`，142 条 |
-| ZIP | `release/onepass-0.5.1-mxnegk57.zip`，1598.9 KiB，SHA-256 `453b9cfacf90fdcc585e76a4c8d4050d3985739580907abcb62648df7718f422` |
-| tar.gz | `release/onepass-0.5.1-mxnegk57.tar.gz`，1530.4 KiB，SHA-256 `b16b0f98f5bd9877ada77817b70a211a150fb90534122676fbf1efa7a721ab1e` |
+| Build ID | `mxnfby3e`（v1BuildId 同值） |
+| 发行包目录 | `release/onepass-0.5.1-mxnfby3e/` |
+| 完整站点 | `site/` 53 文件，1089.6 KiB（根入口 + `v0/` + `v1/` + `build-meta.json` 等） |
+| 离线包 | `offline-v1/` 15 文件 714.5 KiB；`offline-v0/` 32 文件 345.7 KiB |
+| 完整性清单 | `SHA256SUMS.txt`，134 条 |
+| ZIP | `release/onepass-0.5.1-mxnfby3e.zip`，1484.4 KiB，SHA-256 `57d8aac226780800366826b640de6e950cad63a44d47dbdd70100e55a95cae10` |
+| tar.gz | `release/onepass-0.5.1-mxnfby3e.tar.gz`，1418.6 KiB，SHA-256 `5f44f9ff6af0583b38f778be606840530a354eaba40a4264f3e20358be16ef54` |
 | Tag | `v1.0.0`（打在本文与源码一致的发行提交上） |
 | 发布分支 | `gh-pages`（内容 = `dist/` 根；`index.html` 在根，`v0/`、`v1/` 为子目录） |
 | 回滚点 | master 发布前 `e86e213`（远程 master `31d6c43` 之后）；gh-pages 旧提交 `174382cc125d6df6f8dce316ee99f763dac5bb89` |
@@ -146,7 +147,7 @@
 
 ### E.2 线上验收结果
 
-**待发布后回填。**
+**待用户推送后回填。** 本轮按用户要求只做本地提交，不推送 `master`/`gh-pages`/标签；线上只读验收需在用户完成推送后执行并补记于此（根入口、v1/v0、PWA scope、CSP、离线与 PF-001/GV-001 复核）。
 
 ## F. 恢复、安全与使用边界
 
@@ -185,9 +186,9 @@
 2. **Draft 指纹是否消除？** 是。运行时与校验使用正式标识；5 条指纹向量按正式标识重算并由独立 Python 实现复算通过；旧 Draft 值仅作为历史证据保留。
 3. **原有密码向量是否保持一致？** 是。25 条密码向量（含 GV-001 `YFyzkdYua9m$Z6_p`）逐字节不变；向量文件 SHA-256 已固定并由 `verify-vectors.mjs` 断言。
 4. **是否还有阻塞正式发行的问题？** 无已知未关闭 P0。非阻塞项：Android/iOS 真机、Safari/Firefox 矩阵、真实读屏、真实跨应用剪贴板、静态托管 CSP 头限制。
-5. **发行包与独立恢复验证是否通过？** 是。142 条校验和一致；offline-v1 可独立挂载；真实 zip 解包后离线恢复 5/5；包站点 `/v1/` 生产冒烟 11/11；包内静态场景 15/15；门禁 13/13（绑定 `mxnegk57`）。
+5. **发行包与独立恢复验证是否通过？** 是。134 条校验和一致；offline-v1 可独立挂载；真实 zip 解包后离线恢复 5/5；包站点 `/v1/` 生产冒烟 11/11；包内静态场景 15/15；门禁 13/13（绑定 `mxnfby3e`）。
 6. **GitHub Pages 是否已发布并线上验收？** 见 §E.2（发布后回填；未完成前不得宣称已上线）。
-7. **用户如何取得、验证、备份？** 从 GitHub Release/Tag `v1.0.0` 或 `release/onepass-0.5.1-mxnegk57.zip` 取得；用 `SHA256SUMS.txt`/归档 SHA-256 校验；备份全局 Profile + 例外参数 + 主密码（存 KeePass）；离线包用于断网恢复；不要保存生成密码作为唯一凭据。
+7. **用户如何取得、验证、备份？** 从 GitHub Release/Tag `v1.0.0` 或 `release/onepass-0.5.1-mxnfby3e.zip` 取得；用 `SHA256SUMS.txt`/归档 SHA-256 校验；备份全局 Profile + 例外参数 + 主密码（存 KeePass）；离线包用于断网恢复；不要保存生成密码作为唯一凭据。
 
 ---
 

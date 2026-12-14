@@ -2,7 +2,7 @@
   "browser": "Chrome/159.0.8154.58",
   "executablePath": "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
   "base": "http://127.0.0.1:48120/1pass/",
-  "startedAt": "2026-12-14T15:05:35.467Z",
+  "startedAt": "2026-12-14T15:28:33.152Z",
   "checks": [
     {
       "name": "子路径加载 v1",
@@ -22,7 +22,7 @@
     {
       "name": "无 COOP/COEP 响应头",
       "ok": true,
-      "detail": "{\"connection\":\"keep-alive\",\"date\":\"Mon, 14 Dec 2026 15:05:35 GMT\",\"keep-alive\":\"timeout=5\",\"cache-control\":\"no-store\",\"content-length\":\"1269\",\"content-type\":\"text/html; charset=utf-8\"}"
+      "detail": "{\"connection\":\"keep-alive\",\"date\":\"Mon, 14 Dec 2026 15:28:33 GMT\",\"keep-alive\":\"timeout=5\",\"cache-control\":\"no-store\",\"content-length\":\"1511\",\"content-type\":\"text/html; charset=utf-8\"}"
     },
     {
       "name": "在线 GV-001",
@@ -42,12 +42,12 @@
     {
       "name": "v1 缓存已建立",
       "ok": true,
-      "detail": "onepass-v1-mxnegk57"
+      "detail": "onepass-v1-mxnfby3e"
     },
     {
       "name": "v1 缓存名与 build-meta.v1BuildId 一致",
       "ok": true,
-      "detail": "onepass-v1-mxnegk57 vs mxnegk57"
+      "detail": "onepass-v1-mxnfby3e vs mxnfby3e"
     },
     {
       "name": "本地存储无主密码/密码",
@@ -80,6 +80,46 @@
       "detail": "./"
     },
     {
+      "name": "manifest 名称与图标路径相对",
+      "ok": true,
+      "detail": "[\"./android-chrome-192x192.png\",\"./android-chrome-512x512.png\"]"
+    },
+    {
+      "name": "图标可访问 favicon.ico",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "图标可访问 favicon-16x16.png",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "图标可访问 favicon-32x32.png",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "图标可访问 apple-touch-icon.png",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "图标可访问 logo.svg",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "图标可访问 android-chrome-192x192.png",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "图标可访问 android-chrome-512x512.png",
+      "ok": true,
+      "detail": "200"
+    },
+    {
       "name": "子路径加载 v0",
       "ok": true,
       "detail": "http://127.0.0.1:48120/1pass/v0/"
@@ -107,51 +147,45 @@
     },
     "v1HtmlHeaders": {
       "connection": "keep-alive",
-      "date": "Mon, 14 Dec 2026 15:05:35 GMT",
+      "date": "Mon, 14 Dec 2026 15:28:33 GMT",
       "keep-alive": "timeout=5",
       "cache-control": "no-store",
-      "content-length": "1269",
+      "content-length": "1511",
       "content-type": "text/html; charset=utf-8"
     },
     "serviceWorker": {
       "scope": "http://127.0.0.1:48120/1pass/v1/",
       "controller": "http://127.0.0.1:48120/1pass/v1/sw.js",
       "keys": [
-        "onepass-v1-mxnegk57"
+        "onepass-v1-mxnfby3e"
       ]
     },
     "buildMeta": {
-      "buildId": "mxnegk57",
-      "v1BuildId": "mxnegk57",
+      "buildId": "mxnfby3e",
+      "v1BuildId": "mxnfby3e",
       "v0Version": "0.5.1"
     },
     "manifest": {
-      "name": "OnePass v1",
+      "name": "OnePass V1",
       "short_name": "OnePass",
-      "description": "OnePass Modern v1 —— 本地密码派生（Stage 2 构建，协议候选版本 onepass-modern-v1）",
+      "description": "OnePass Modern V1 —— 本地派生密码，不保存主密码（协议 onepass-modern-v1，已冻结）",
       "id": "./",
       "scope": "./",
       "start_url": "./",
       "display": "standalone",
       "orientation": "portrait-primary",
-      "background_color": "#0b1220",
-      "theme_color": "#0b1220",
+      "background_color": "#f4fafa",
+      "theme_color": "#336799",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
+          "src": "./android-chrome-192x192.png",
           "sizes": "192x192",
           "type": "image/png",
           "purpose": "any"
         },
         {
-          "src": "./icons/icon-512.png",
+          "src": "./android-chrome-512x512.png",
           "sizes": "512x512",
-          "type": "image/png",
-          "purpose": "any"
-        },
-        {
-          "src": "./icons/icon-310.png",
-          "sizes": "310x310",
           "type": "image/png",
           "purpose": "any"
         }
@@ -164,5 +198,5 @@
     "forbiddenMarkers": []
   },
   "result": "PASS",
-  "finishedAt": "2026-12-14T15:05:39.573Z"
+  "finishedAt": "2026-12-14T15:28:38.362Z"
 }

@@ -206,8 +206,8 @@ async function main() {
   check("根入口标题为 OnePass", dom.title === "OnePass" && dom.h1 === "OnePass", `title=${dom.title} h1=${dom.h1}`);
   checkEqual("版本入口卡片链接", dom.links, ["./v1/", "./v0/", "./v0/pwa.html"]);
   check(
-    "卡片标注 Legacy v0 / v1 Beta",
-    dom.pills.some((item) => item.includes("Legacy")) && dom.pills.some((item) => item.includes("Beta")),
+    "卡片标注 Legacy v0 / v1 v1.0.0（正式冻结）",
+    dom.pills.some((item) => item.includes("Legacy")) && dom.pills.some((item) => item.includes("v1.0.0")),
     dom.pills.join(" | "),
   );
   check("渲染 v0 版本（卡片 + 元数据）", dom.v0Version === meta.v0Version && dom.v0VersionMeta === meta.v0Version, `${dom.v0Version} / ${dom.v0VersionMeta}`);
@@ -292,7 +292,7 @@ async function main() {
   const v1Title = await v1Page.title();
   check("/v1/ 可加载", v1Response.status() === 200 && v1Title.length > 0, `${v1Response.status()} ${v1Title}`);
   const v1Assets = await v1Page.evaluate(async () => {
-    const list = ["./manifest.webmanifest", "./sw.js", "./favicon.ico"];
+    const list = ["./site.webmanifest", "./sw.js", "./favicon.ico", "./favicon-32x32.png", "./logo.svg", "./android-chrome-192x192.png"];
     const out = {};
     for (const rel of list) {
       try {

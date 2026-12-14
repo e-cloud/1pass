@@ -15,6 +15,8 @@ import SettingsView from "./components/SettingsView.vue";
 import Icon from "./components/Icon.vue";
 
 const updateReady = ref(false);
+/** 新品牌 Logo（v1/public/logo.svg）；BASE_URL 为 "./" 时使用相对路径，兼容子路径部署。 */
+const logoUrl = `${import.meta.env.BASE_URL}logo.svg`;
 
 /**
  * 只读诊断钩子：仅在测试构建（VITE_E2E=1）中注入，生产构建会整体剔除。
@@ -122,9 +124,7 @@ function dismissNotice(): void {
         <span>返回</span>
       </button>
       <div v-else class="flex min-w-0 items-center gap-2.5">
-        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-brand text-white">
-          <Icon name="key" :size="19" />
-        </span>
+        <img :src="logoUrl" alt="" class="h-9 w-9 shrink-0" width="36" height="36" />
         <div class="min-w-0">
           <h1 class="truncate text-[18px] leading-tight font-semibold tracking-[0.01em]">OnePass <span class="text-brand">V1</span></h1>
           <p class="truncate text-[12px] text-muted">本地生成 · 不保存主密码</p>

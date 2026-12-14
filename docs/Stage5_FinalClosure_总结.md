@@ -161,3 +161,5 @@
 5. **发行包**：`release/onepass-0.5.1-mxnegk57/`（site 57 文件、offline-v1 19、offline-v0 32、142 条校验和）；归档 SHA-256：zip `453b9cfacf90fdcc585e76a4c8d4050d3985739580907abcb62648df7718f422`、tar.gz `b16b0f98f5bd9877ada77817b70a211a150fb90534122676fbf1efa7a721ab1e`；`release:verify` 3/3、包级离线恢复 5/5、包站点 `/v1/` 生产冒烟 11/11、包内 v1 静态场景 15/15。
 6. **历史候选** `onepass-0.5.1-mxn8f2di`（Draft 指纹构建）仅作审计对照，不得发布。
 7. **发布状态**：见仓库根 `OnePass_V1_正式冻结与发行总结.md`（发布与线上验收结果以该文件为准）。
+
+> **2026-12-14 追加回执**：用户随后要求将 `v1/public/` 中更新的 V1 品牌资产（`logo.svg`、新 favicon、`site.webmanifest`、应用图标）真正集成进构建。集成后重建的唯一正式候选为 **Build ID `mxnfby3e`**（站点 53 文件、offline-v1 15、offline-v0 32、134 条校验和；zip SHA-256 `57d8aac226780800366826b640de6e950cad63a44d47dbdd70100e55a95cae10`，tar.gz `5f44f9ff6af0583b38f778be606840530a354eaba40a4264f3e20358be16ef54`），门禁 13/13 重新通过。旧 `mxnegk57` 包及上述归档值仅作为该轮历史记录，不再作为最终发行候选；正式数值以根总结 `OnePass_V1_正式冻结与发行总结.md` §D/§E 为准。

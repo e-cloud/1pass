@@ -65,12 +65,20 @@ check("根入口 index.html 内联历史根 SW 退役", rootIndexHtml.includes("
 check("v1 产物齐全", [
   "v1/index.html",
   "v1/sw.js",
-  "v1/manifest.webmanifest",
+  "v1/site.webmanifest",
   "v1/favicon.ico",
-  "v1/icons/icon-192.png",
-  "v1/icons/icon-310.png",
-  "v1/icons/icon-512.png",
+  "v1/favicon-16x16.png",
+  "v1/favicon-32x32.png",
+  "v1/apple-touch-icon.png",
+  "v1/android-chrome-192x192.png",
+  "v1/android-chrome-512x512.png",
+  "v1/logo.svg",
 ].every((p) => rels.includes(p)), v1Files.length + " 个文件");
+check("v1 不再包含旧 manifest/icons", !rels.includes("v1/manifest.webmanifest") && !rels.some((p) => p.startsWith("v1/icons/")), v1Files.filter((p) => p.includes("manifest") || p.startsWith("v1/icons/")).join(", "));
+const v1IndexHtml = readFileSync(path.join(DIST, "v1/index.html"), "utf8");
+check("v1 index 引用新图标与 site.webmanifest", v1IndexHtml.includes('href="./site.webmanifest"') && v1IndexHtml.includes("./favicon-32x32.png") && v1IndexHtml.includes("./apple-touch-icon.png"));
+const v1Manifest = JSON.parse(readFileSync(path.join(DIST, "v1/site.webmanifest"), "utf8"));
+check("v1 manifest 相对路径与图标齐全", v1Manifest.start_url === "./" && v1Manifest.icons.every((icon) => icon.src.startsWith("./") && rels.includes("v1/" + icon.src.slice(2))), JSON.stringify(v1Manifest.icons.map((icon) => icon.src)));
 check("v1 资产完整（worker / wasm / 主包 / 样式）",
   v1Files.some((p) => p.startsWith("v1/assets/worker-") && p.endsWith(".js")) &&
     v1Files.some((p) => p.startsWith("v1/assets/simd-") && p.endsWith(".wasm")) &&

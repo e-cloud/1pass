@@ -46,7 +46,7 @@ npm run build         # 依次：vite build（v1）→ node@10 gulp（v0）→ �
 - 根入口是纯静态版本选择页：不预缓存、不注册 Service Worker，`dist/` 中不存在 `sw.js`
   （`scripts/build.mjs` 会显式断言，防止模板或旧逻辑被重新引入）。
 
-## 3. 产物树（`dist/`，当前 50 文件：根 6 + v1 12 + v0 32）
+## 3. 产物树（`dist/`，当前 53 文件：根 6 + v1 15 + v0 32）
 
 ```
 dist/
@@ -55,14 +55,15 @@ dist/
 ├─ favicon.ico                # 根入口不再有 sw.js
 ├─ v1/
 │  ├─ index.html
-│  ├─ manifest.webmanifest
+│  ├─ site.webmanifest
 │  ├─ sw.js
 │  ├─ favicon.ico
-│  ├─ icons/icon-192.png | icon-310.png | icon-512.png
+│  ├─ favicon-16x16.png | favicon-32x32.png | apple-touch-icon.png
+│  ├─ android-chrome-192x192.png | android-chrome-512x512.png | logo.svg
 │  └─ assets/
-│     ├─ index-<hash>.js     (403,672 B)
-│     ├─ index-<hash>.css    (3,769 B)
-│     ├─ worker-<hash>.js    (16,422 B)
+│     ├─ index-<hash>.js     (448,042 B)
+│     ├─ index-<hash>.css    (27,757 B)
+│     ├─ worker-<hash>.js    (16,416 B)
 │     ├─ simd-<hash>.wasm    (4,416 B)
 │     └─ no-simd-<hash>.wasm (3,667 B)
 └─ v0/                       (v0 0.5.1 完整产物)
@@ -72,15 +73,15 @@ dist/
    └─ favicon-*.png / browserconfig.xml / icon.ai
 ```
 
-体积（`build-meta.json`）：根入口 `index.html` 8,022 B（含内联退役脚本）+ `app.js` 1,910 B
-（另 `styles.css` 2,890 B、`pwa.html` 1,430 B）；v1 资产 431,946 B；v0 353,955 B。
+体积（`build-meta.json`）：根入口 `index.html` 8,013 B（含内联退役脚本）+ `app.js` 1,910 B
+（另 `styles.css` 2,890 B、`pwa.html` 1,430 B）；v1 资产 500,298 B；v0 353,955 B。
 
 ## 4. 缓存命名空间
 
 | 部署位置 | Service Worker scope | Cache Storage 名 | 说明 |
 | --- | --- | --- | --- |
 | `/`（统一入口） | 无（不注册） | 无（页面不创建缓存） | 只渲染版本选择页与 `build-meta.json`；负责退役旧根 SW（见下） |
-| `/v1/` | `/v1/` | `onepass-v1-<ts>`（当前：`onepass-v1-mxm18q8e`） | v1 预缓存 11 个文件（见构建日志） |
+| `/v1/` | `/v1/` | `onepass-v1-<ts>`（当前：`onepass-v1-mxnfby3e`） | v1 预缓存 11 个文件（见构建日志） |
 | `/v0/` | `/v0/` | `onepass-v0-precache-<origin>/v0/`（Workbox 2.x 实际名）与 `onepass-v0-image` | v0 原始 Workbox 2.x 前缀已改为 `onepass-v0` |
 | 旧 gh-pages 遗留 | `/` | `1pass-precache-*`、`image-cache`、`onepass-root-*` | 由入口页在加载时**自动退役**：只删这三类，绝不触碰其它前缀 |
 

@@ -11,7 +11,7 @@
     "buildId": "v1-only",
     "v1BuildId": "unknown"
   },
-  "startedAt": "2026-12-14T15:04:44.698Z",
+  "startedAt": "2026-12-14T15:27:40.921Z",
   "checks": [
     {
       "name": "U18 损坏存储 → 显示提示且不覆盖",
@@ -46,7 +46,7 @@
     {
       "name": "U01 只有一份全局配置",
       "ok": true,
-      "detail": "\"6YbvoJvKoD88dh01KwNvLA\""
+      "detail": "\"TvQouqIuj6j8GHUFeF2Iug\""
     },
     {
       "name": "U02 GV-001 密码一致",
@@ -542,5 +542,5 @@
     ]
   },
   "result": "PASS",
-  "finishedAt": "2026-12-14T15:05:21.708Z"
+  "finishedAt": "2026-12-14T15:28:16.941Z"
 }
