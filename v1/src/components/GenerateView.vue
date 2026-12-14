@@ -21,7 +21,7 @@ import {
   setProfile,
   state,
 } from "../lib/state";
-import { buildGlobalProfile, APP_VERSION } from "../lib/profile";
+import { buildGlobalProfile, APP_VERSION, DOMAIN_RULE_ID, PROTOCOL_ID } from "../lib/profile";
 import { derivePassword, cancelDerivations, terminateWorker } from "../lib/argon2";
 import { parseExceptionMetadata } from "../lib/exception.mjs";
 import { b64urlDecodeStrict, PRESETS, OnePassError } from "../crypto/protocol.mjs";
@@ -100,6 +100,8 @@ const effective = computed(() => {
       charset: meta.charset,
       requiredMask: meta.requiredMask,
       source: "exception" as const,
+      protocol: PROTOCOL_ID,
+      domainRule: DOMAIN_RULE_ID,
     };
   }
   const suggestion = suggest(form.siteInput);
@@ -113,6 +115,8 @@ const effective = computed(() => {
     charset: form.charset,
     requiredMask: form.requiredMask,
     source: "default" as const,
+    protocol: PROTOCOL_ID,
+    domainRule: DOMAIN_RULE_ID,
   };
 });
 
@@ -245,6 +249,36 @@ function recheckCountdown(): void {
   }
 }
 
+/**
+ * 读取秘密前必须按真实时钟再检查一次：定时器可能被节流或事件循环阻塞，
+ * 不能仅凭“计时器还没触发”认为结果仍有效。
+ */
+function ensureResultCurrent(): boolean {
+  if (!state.generated) return false;
+  if (countdownDeadline && Date.now() >= countdownDeadline) {
+    clearGenerated();
+    stopCountdown();
+    revealed.value = false;
+    setNotice("生成结果已按时间自动清除。");
+    return false;
+  }
+  return true;
+}
+
+function toggleReveal(): void {
+  if (revealed.value) {
+    revealed.value = false;
+    return;
+  }
+  if (!ensureResultCurrent()) return;
+  revealed.value = true;
+}
+
+function copyPassword(): void {
+  if (!ensureResultCurrent() || !state.generated) return;
+  copyToClipboard(state.generated.password, "已复制密码");
+}
+
 /** 终止 Worker + 清空主密码 + 旧结果失效；不清空用户正在编辑的其它输入。 */
 function invalidate(reason: string): void {
   epoch += 1;
@@ -302,10 +336,21 @@ watch(
     previousSiteId = next;
     if (exceptionActive.value) return;
     if (!before || !next || before === next) return;
-    if (!form.accountId && form.revision === 0) return;
+    const base = defaults.value;
+    const customizedAccount = !!form.accountId || form.revision !== 0;
+    const customizedPolicy =
+      !!base &&
+      (form.length !== base.length || form.charset !== base.charset || form.requiredMask !== base.requiredMask);
+    if (!customizedAccount && !customizedPolicy) return;
+    // 真实 Site ID 变化：账号、轮换与“临时密码规则”一起回到默认，避免静默沿用上一站点的特殊策略。
     form.accountId = "";
     form.revision = 0;
-    setNotice("站点标识已变化，已恢复默认账号与轮换编号；密码规则摘要会标明是否已调整。");
+    if (base) {
+      form.length = base.length;
+      form.charset = base.charset;
+      form.requiredMask = base.requiredMask;
+    }
+    setNotice("站点标识已变化，已恢复默认账号、轮换编号与密码规则。");
   },
 );
 
@@ -382,9 +427,15 @@ async function runDerive(): Promise<void> {
       attempts: result.attempts,
       bytesConsumed: result.bytesConsumed,
       elapsedMs: result.elapsedMs,
+      protocol: params.protocol,
+      domainRule: params.domainRule,
+      saltB64: params.saltB64,
       siteId: params.siteId,
       accountId: params.accountId,
       revision: params.revision,
+      length: params.length,
+      charset: params.charset,
+      requiredMask: params.requiredMask,
       source: params.source,
       generatedAt: new Date().toISOString(),
     };
@@ -482,8 +533,11 @@ async function parseAndGenerate(): Promise<void> {
     await nextTick();
     void runDerive();
   } catch (err) {
+    // 解析失败必须退出例外模式：否则面板仍显示且回退到默认 Salt/Site，来源与参数不一致。
+    exceptionActive.value = false;
     exceptionMeta.value = null;
     exceptionError.value = (err as Error).message;
+    error.value = `例外参数无效：${(err as Error).message}`;
   }
 }
 
@@ -575,7 +629,7 @@ async function createFirstProfile(): Promise<void> {
       name: "全局配置",
       defaults: { length: 16, charset: PRESETS.common72 as string, requiredMask: 15 },
     });
-    setProfile(created);
+    await setProfile(created);
     setNotice("已创建全局配置（Salt 为本地随机生成并保存）；下一步输入主密码即可生成。");
   } catch (err) {
     error.value = (err as Error).message;
@@ -584,15 +638,32 @@ async function createFirstProfile(): Promise<void> {
 
 onMounted(() => {
   document.addEventListener("visibilitychange", recheckCountdown);
+  window.addEventListener("pagehide", onPageHide);
+  window.addEventListener("pageshow", onPageShow);
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener("visibilitychange", recheckCountdown);
+  window.removeEventListener("pagehide", onPageHide);
+  window.removeEventListener("pageshow", onPageShow);
   epoch += 1;
   terminateWorker("UNMOUNT", "页面已离开");
   stopCountdown();
   master.value = "";
 });
+
+/** 离开页面或进入 bfcache：立即丢掉主密码，不给“返回后仍有秘密”的机会。 */
+function onPageHide(): void {
+  master.value = "";
+  terminateWorker("PAGEHIDE", "页面已隐藏");
+}
+
+function onPageShow(event: PageTransitionEvent): void {
+  if (!event.persisted) return;
+  master.value = "";
+  clearResult();
+  setNotice("页面从后台恢复；主密码与上一个结果已清除，请重新输入。");
+}
 </script>
 
 <template>
@@ -987,7 +1058,7 @@ onBeforeUnmount(() => {
               class="btn-ghost btn-sm"
               aria-label="显示或隐藏密码"
               data-testid="toggle-visibility"
-              @click="revealed = !revealed"
+              @click="toggleReveal"
             >
               <Icon :name="revealed ? 'eye-off' : 'eye'" :size="15" /> {{ revealed ? "隐藏" : "显示" }}
             </button>
@@ -996,7 +1067,7 @@ onBeforeUnmount(() => {
               class="btn-ghost btn-sm"
               aria-label="复制密码"
               data-testid="copy-password"
-              @click="copyToClipboard(state.generated.password)"
+              @click="copyPassword"
             >
               <Icon name="copy" :size="15" /> 复制
             </button>

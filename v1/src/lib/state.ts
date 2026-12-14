@@ -9,6 +9,7 @@
 import { reactive } from "vue";
 import {
   STORE_KEY,
+  backupRawText,
   backupProfileDocument,
   backupLegacyText,
   emptyStore,
@@ -16,7 +17,8 @@ import {
   globalProfileFromLegacy,
   importGlobalDocument,
   loadStore,
-  persistedProfileId,
+  persistedProfileSignature,
+  profileSignature,
   rawStoreText,
   removeLegacyBackups,
   resetStoreStorage,
@@ -34,9 +36,16 @@ export interface GeneratedRecord {
   attempts: number;
   bytesConsumed: number;
   elapsedMs: number;
+  /** 本次生成实际使用的完整参数快照（不复用响应式状态）。 */
+  protocol: string;
+  domainRule: string;
+  saltB64: string;
   siteId: string;
   accountId: string;
   revision: number;
+  length: number;
+  charset: string;
+  requiredMask: number;
   /** default = 全局 Profile；exception = 例外元数据。 */
   source: "default" | "exception";
   generatedAt: string;
@@ -72,12 +81,20 @@ export async function initStore(): Promise<void> {
     // 损坏时不覆盖原数据：保留原始文本等待用户导出/重置。
     return;
   }
-  if (outcome.migrated) {
-    if (outcome.legacyRawText) state.backupKey = backupLegacyText(outcome.legacyRawText);
+  if (outcome.migrated && outcome.legacyRawText) {
+    // 旧格式迁移前必须先把原文写进独立备份；备份失败就绝不写新格式。
+    const key = backupLegacyText(outcome.legacyRawText);
+    if (!key) {
+      state.errorMessage = "旧数据备份失败（本地存储不可写）；为避免丢失，本次没有写入新格式。请先导出旧数据。";
+      state.migratedFromLegacy = false;
+      return;
+    }
+    state.backupKey = key;
     try {
       saveStore(outcome.store);
     } catch (error) {
       state.errorMessage = (error as Error).message;
+      state.migratedFromLegacy = false;
     }
   }
 }
@@ -107,13 +124,39 @@ export function clearGenerated(): void {
   state.generated = null;
 }
 
-/** 在写入前确认本页没有落后于其它标签页：否则拒绝写入，避免静默覆盖最新配置。 */
+const STORE_LOCK_NAME = "onepass.v1.store";
+
+/** 目标浏览器是否提供 Web Locks（用于向界面如实说明互斥能力）。 */
+export function canUseStoreLocks(): boolean {
+  return typeof navigator !== "undefined" && typeof navigator.locks?.request === "function";
+}
+
+/**
+ * 配置写入互斥：支持 Web Locks 时用命名锁串行化同源标签页的“备份 + 写入”；
+ * 不支持时退化为“写入前重新读取并比对内容”，并如实标注能力差异。
+ */
+async function withStoreLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  if (!locks?.request) return task();
+  return (await locks.request(STORE_LOCK_NAME, { mode: "exclusive" }, () => task())) as T;
+}
+
+function conflictError(): Error {
+  return new Error("全局配置已在其他页面变更；为防止覆盖，本页没有写入。请刷新页面后重试。");
+}
+
+/** 内容级新鲜度检查：不仅比较 id，也比较 Salt/默认规则/指纹等派生字段。 */
 function assertStoreFresh(): void {
-  const persisted = persistedProfileId();
-  const local = state.store.profile?.id ?? null;
-  if (persisted !== local) {
-    throw new Error("全局配置已在其他页面变更；为防止覆盖，本页没有写入。请刷新页面后重试。");
-  }
+  const persisted = persistedProfileSignature();
+  const local = profileSignature(state.store.profile);
+  if (persisted !== local) throw conflictError();
+}
+
+/** 锁内重新读取持久化事实；损坏/不可读时拒绝任何写入。 */
+async function readFreshStore(): Promise<StoreV3> {
+  const outcome = await loadStore();
+  if (outcome.corrupted) throw new Error("本地存储无法读取或已损坏，已中止写入。");
+  return outcome.store;
 }
 
 export function resetAll(): void {
@@ -129,93 +172,190 @@ export function resetAll(): void {
   state.backupKey = null;
 }
 
-/** 保存全局 Profile（创建或替换）；调用方负责在替换前提示备份。 */
-export function setProfile(profile: GlobalProfile): void {
-  state.store.profile = profile;
-  state.store.migration = { pending: false, candidateId: null, notes: state.store.migration.notes };
-  persist();
+/**
+ * 彻底清除 V1 数据。破坏性操作同样进入写入锁：避免与其它标签页的“备份+写入”交错，
+ * 出现“备份写回已删除存储”或“清除后又被写入”的半完成状态。
+ */
+export async function clearAllData(): Promise<void> {
+  await withStoreLock(async () => {
+    resetStoreStorage();
+    if (localStorage.getItem(STORE_KEY) !== null) {
+      throw new Error("本地数据清除失败：存储仍可读到配置。请刷新后重试，界面不会显示成功。");
+    }
+    resetAll();
+  });
+}
+
+/**
+ * 保存全局 Profile（仅用于“首次创建”或迁移确认）。
+ * 替换已有配置必须走 importProfile：它会先备份旧配置。
+ */
+export async function setProfile(profile: GlobalProfile): Promise<void> {
+  await withStoreLock(async () => {
+    const fresh = await readFreshStore();
+    if (fresh.profile) throw new Error("已有全局配置；替换配置必须走“恢复/导入”，以便先备份旧配置。");
+    assertStoreFresh();
+    const next: StoreV3 = {
+      ...fresh,
+      profile,
+      migration: { pending: false, candidateId: null, notes: fresh.migration.notes },
+    };
+    try {
+      saveStore(next);
+    } catch (error) {
+      state.store = fresh;
+      throw error;
+    }
+    state.store = next;
+  });
 }
 
 /** 修改全局默认规则（Salt 不变）。只在用户显式确认后调用。 */
 export async function saveDefaults(defaults: PolicyDefaults): Promise<GlobalProfile> {
-  const current = activeProfile();
-  if (!current) throw new Error("当前没有全局配置");
-  assertStoreFresh();
-  // 先持久备份旧配置；备份失败必须中止，避免“改了默认规则、旧环境却没有可恢复副本”。
-  const backupKey = backupProfileDocument(current);
-  const next = await updateGlobalDefaults(current, defaults);
-  state.store.profile = next;
-  persist();
-  state.noticeMessage = `已保存新的默认规则；修改前的配置已自动备份（${backupKey}），可在“备份与恢复”下载。`;
-  return next;
+  return withStoreLock(async () => {
+    const fresh = await readFreshStore();
+    assertStoreFresh();
+    const current = fresh.profile;
+    if (!current) throw new Error("当前没有全局配置");
+    // 先持久备份旧配置并确认可回读；失败必须中止，避免“改了默认规则、旧环境却没有可恢复副本”。
+    const backupKey = backupProfileDocument(current);
+    const next = await updateGlobalDefaults(current, defaults);
+    const nextStore: StoreV3 = { ...fresh, profile: next };
+    try {
+      saveStore(nextStore);
+    } catch (error) {
+      // 写入失败：内存回到持久化事实，界面不能显示“已保存”。
+      state.store = fresh;
+      throw error;
+    }
+    state.store = nextStore;
+    state.noticeMessage = `已保存新的默认规则；修改前的配置已自动备份（${backupKey}），可在“备份与恢复”下载。`;
+    return next;
+  });
 }
 
 /** 迁移待确认：useCandidate=true 用候选旧配置的 Salt/规则建全局配置；false 从空开始。 */
 export async function resolveMigration(useCandidate: boolean): Promise<void> {
-  const migration = state.store.migration;
-  const candidate = useCandidate
-    ? state.store.legacy.find((entry) => entry.id === migration.candidateId && entry.usable)
-    : undefined;
-  if (useCandidate && !candidate) throw new Error("候选旧配置不存在或不可用");
-  const profile = candidate ? await globalProfileFromLegacy(candidate) : null;
-  state.store.profile = profile;
-  state.store.migration = {
-    pending: false,
-    candidateId: null,
-    notes: [
-      ...state.store.migration.notes,
-      candidate ? "已将所选旧配置的 Salt 与默认规则转为全局配置。" : "已从空配置开始；旧数据仍保留在历史数据中。",
-    ],
-  };
-  persist();
+  await withStoreLock(async () => {
+    const fresh = await readFreshStore();
+    assertStoreFresh();
+    const migration = fresh.migration;
+    const candidate = useCandidate
+      ? fresh.legacy.find((entry) => entry.id === migration.candidateId && entry.usable)
+      : undefined;
+    if (useCandidate && !candidate) throw new Error("候选旧配置不存在或不可用");
+    const profile = candidate ? await globalProfileFromLegacy(candidate) : null;
+    const nextStore: StoreV3 = {
+      ...fresh,
+      profile,
+      migration: {
+        pending: false,
+        candidateId: null,
+        notes: [
+          ...migration.notes,
+          candidate
+            ? "已将所选旧配置的 Salt 与默认规则转为全局配置。"
+            : "已从空配置开始；旧数据仍保留在历史数据中。",
+        ],
+      },
+    };
+    try {
+      saveStore(nextStore);
+    } catch (error) {
+      state.store = fresh;
+      throw error;
+    }
+    state.store = nextStore;
+  });
 }
 
 export async function importProfile(text: string): Promise<{ notes: string[]; droppedSiteFields: string[] }> {
-  const previous = activeProfile();
-  if (previous) {
-    assertStoreFresh();
-    // 替换前必须留下可恢复的旧配置备份；失败则中止导入。
-    backupProfileDocument(previous);
-  }
+  // 先完成纯解析校验；解析失败不触碰任何存储。
   const outcome = await importGlobalDocument(text);
-  if (state.corrupted) {
-    // 用户显式用备份修复损坏数据：此时才允许覆盖损坏原文（原文仍可先行下载）。
+  return withStoreLock(async () => {
+    const raw = rawStoreText();
+    let fresh: StoreV3;
+    if (state.corrupted) {
+      // 用户显式用备份修复损坏数据：覆盖前先备份损坏原文，失败则中止。
+      if (raw && !backupRawText(raw)) {
+        throw new Error("损坏数据的备份写入失败，已中止导入；原数据未被覆盖。");
+      }
+      fresh = emptyStore();
+    } else {
+      fresh = await readFreshStore();
+      assertStoreFresh();
+      if (fresh.profile) backupProfileDocument(fresh.profile);
+    }
+    const nextStore: StoreV3 = {
+      ...fresh,
+      profile: outcome.profile,
+      migration: { pending: false, candidateId: null, notes: [] },
+    };
+    try {
+      saveStore(nextStore);
+    } catch (error) {
+      state.store = fresh;
+      throw error;
+    }
     state.corrupted = false;
     state.errorMessage = null;
-    state.store = emptyStore();
-  }
-  state.store.profile = outcome.profile;
-  state.store.migration = { pending: false, candidateId: null, notes: [] };
-  persist();
-  return { notes: outcome.notes, droppedSiteFields: outcome.droppedSiteFields };
+    state.store = nextStore;
+    return { notes: outcome.notes, droppedSiteFields: outcome.droppedSiteFields };
+  });
 }
 
 /** 移除当前全局配置（保留历史数据与自动备份，可随时再导入恢复）。 */
-export function removeGlobalProfile(): void {
-  const current = activeProfile();
-  if (!current) throw new Error("当前没有全局配置");
-  assertStoreFresh();
-  backupProfileDocument(current);
-  state.store.profile = null;
-  state.store.migration = {
-    pending: false,
-    candidateId: null,
-    notes: [...state.store.migration.notes, "已移除全局配置；修改前的配置备份仍保留，可在“备份与恢复”下载。"],
-  };
-  state.generated = null;
-  persist();
+export async function removeGlobalProfile(): Promise<void> {
+  await withStoreLock(async () => {
+    const fresh = await readFreshStore();
+    assertStoreFresh();
+    const current = fresh.profile;
+    if (!current) throw new Error("当前没有全局配置");
+    backupProfileDocument(current);
+    const nextStore: StoreV3 = {
+      ...fresh,
+      profile: null,
+      migration: {
+        pending: false,
+        candidateId: null,
+        notes: [...fresh.migration.notes, "已移除全局配置；修改前的配置备份仍保留，可在“备份与恢复”下载。"],
+      },
+    };
+    try {
+      saveStore(nextStore);
+    } catch (error) {
+      state.store = fresh;
+      throw error;
+    }
+    state.store = nextStore;
+    state.generated = null;
+  });
 }
 
 /** 删除历史记录与迁移前备份（不动当前全局配置与 Profile 自动备份）。 */
-export function deleteLegacyData(): void {
-  assertStoreFresh();
-  state.store.legacy = [];
-  state.store.migration = { pending: false, candidateId: null, notes: [] };
-  state.legacyRawText = null;
-  state.backupKey = null;
-  state.migratedFromLegacy = false;
-  removeLegacyBackups();
-  persist();
+export async function deleteLegacyData(): Promise<void> {
+  await withStoreLock(async () => {
+    const fresh = await readFreshStore();
+    assertStoreFresh();
+    const nextStore: StoreV3 = {
+      ...fresh,
+      legacy: [],
+      migration: { pending: false, candidateId: null, notes: [] },
+    };
+    try {
+      saveStore(nextStore);
+    } catch (error) {
+      state.store = fresh;
+      throw error;
+    }
+    state.store = nextStore;
+    state.legacyRawText = null;
+    state.backupKey = null;
+    state.migratedFromLegacy = false;
+    // 危险设置变化：使结果失效，避免“来源/历史状态”陈旧。
+    state.generated = null;
+    removeLegacyBackups();
+  });
 }
 
 export function exportProfile(): string {

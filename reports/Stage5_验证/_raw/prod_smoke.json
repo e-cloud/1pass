@@ -1,0 +1,59 @@
+{
+  "generatedAt": "2026-12-14T07:36:02.406Z",
+  "dist": "v1/dist-prod",
+  "browser": "Chrome/159.0.8154.58",
+  "executablePath": "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+  "result": "PASS",
+  "checks": [
+    {
+      "name": "生产包无诊断钩子",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "CSP 阻止内联脚本执行",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "生产包生成 16 位密码",
+      "ok": true,
+      "detail": "16"
+    },
+    {
+      "name": "密码字符集属于 common72",
+      "ok": true,
+      "detail": "8&fMEzs@cFQU9e"
+    },
+    {
+      "name": "密码包含四类字符",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "生成确实经由 Worker",
+      "ok": true,
+      "detail": "http://127.0.0.1:48131/assets/worker-B9lCRSHa.js"
+    },
+    {
+      "name": "无未捕获错误",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无三方请求",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "刷新后同输入同输出（确定性）",
+      "ok": true,
+      "detail": "8&fMEzsM@cF8QU9e"
+    },
+    {
+      "name": "?e2e=1 在生产包仍无钩子",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

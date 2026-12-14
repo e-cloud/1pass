@@ -13,7 +13,7 @@
       "detail": ""
     },
     {
-      "name": "T13 生产 HTML 无 CSP meta（已知限制）",
+      "name": "T13 生产 HTML 含 meta CSP（静态兜底）",
       "ok": true,
       "detail": ""
     },
@@ -30,7 +30,7 @@
     {
       "name": "T13 v1 预缓存建立",
       "ok": true,
-      "detail": "onepass-v1-mxmtwitt"
+      "detail": "onepass-v1-mxmyg9jl"
     },
     {
       "name": "T13 子路径下生成 GV-001",
@@ -57,10 +57,10 @@
   "headers": {
     "/onepass/": {
       "connection": "keep-alive",
-      "date": "Mon, 14 Dec 2026 05:26:52 GMT",
+      "date": "Mon, 14 Dec 2026 07:37:31 GMT",
       "keep-alive": "timeout=5",
       "cache-control": "no-store",
-      "content-length": "616",
+      "content-length": "1269",
       "content-type": "text/html; charset=utf-8"
     }
   },

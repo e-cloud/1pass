@@ -21,7 +21,9 @@
     "ci:integrity": "node scripts/ci/check-integrity.mjs",
     "ci:dist": "node scripts/ci/verify-dist.mjs",
     "screenshot:stage4": "node scripts/screenshot-stage4.mjs",
-    "screenshot:prod": "node scripts/screenshot-prod.mjs"
+    "screenshot:prod": "node scripts/screenshot-prod.mjs",
+    "test:prod-smoke": "node scripts/test-prod-smoke.mjs",
+    "test:prod-screens": "node scripts/test-prod-screens.mjs"
   },
   "devDependencies": {
     "puppeteer-core": "26.1.0"

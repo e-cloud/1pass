@@ -3,8 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#0b1220" />
+    <!--
+      Meta CSP（Stage 5 S5-09）：静态托管无法设置响应头，只能通过 meta 提供部分纵深防御。
+      边界：meta 只能约束本文件加载之后的资源；不能设置 frame-ancestors / report；
+      Worker 与 WebAssembly 的加载策略由各脚本自身的响应决定，不能仅凭本标签推断。
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f4fafa" />
     <title>OnePass v1</title>
     <link rel="icon" href="./favicon.ico" sizes="any" />
     <link rel="manifest" href="./manifest.webmanifest" />

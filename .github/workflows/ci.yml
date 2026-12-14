@@ -32,6 +32,8 @@ jobs:
           npm ci --prefix v1
       - name: v1 类型检查
         run: npm --prefix v1 run typecheck
+      - name: v1 单元测试（stage4 核心 / 派生门禁 / 例外 / stage5 存储）
+        run: npm --prefix v1 run test:unit
       - name: 完整性校验（文档 / 依赖锁定 / WASM / 向量哈希 / 敏感串）
         run: node scripts/ci/check-integrity.mjs
       - name: 生产依赖审计（三处，--omit=dev）
@@ -131,8 +133,43 @@ jobs:
         env:
           VITE_E2E: "1"
         run: node scripts/build.mjs
-      # 项数以脚本输出为准（v1 收敛阶段其断言仍在调整）。
+      # v1-only 产物位于 dist/v1；不要用默认 dist（那是根入口）。
       - name: v1 PWA E2E
-        run: node scripts/test-pwa.mjs
+        run: node scripts/test-pwa.mjs --dist dist/v1
       - name: 统一入口 E2E
         run: node scripts/test-root.mjs
+
+  prod:
+    name: prod（生产构建冒烟 / 静态托管 / 跨版本更新）
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            v1/package-lock.json
+            v0/package-lock.json
+      - name: 安装依赖
+        run: |
+          npm ci
+          npm ci --prefix v1
+      - name: 确保 Chrome 可用
+        run: |
+          if ! command -v google-chrome >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y google-chrome-stable
+          fi
+      - name: 生产构建（无诊断钩子）
+        run: npm --prefix v1 run build -- --outDir dist-prod
+      - name: 生产冒烟（10 项）
+        run: node scripts/test-prod-smoke.mjs
+      - name: 静态托管等价（10 项）
+        run: node scripts/test-static-prod.mjs
+      - name: 跨版本更新与离线（13 项）
+        run: node scripts/test-pwa-update.mjs

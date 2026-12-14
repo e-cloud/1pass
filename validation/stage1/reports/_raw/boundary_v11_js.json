@@ -1,6 +1,6 @@
 {
  "schema": "onepass-modern-stage1/boundary-v11/v1",
- "generatedAt": "2026-12-13T07:51:35.949Z",
+ "generatedAt": "2026-12-14T07:49:22.505Z",
  "impl": "node-protocol.mjs",
  "note": "m=8/t=1/p=1 仅为测试速度；非生产参数",
  "caseCount": 49,

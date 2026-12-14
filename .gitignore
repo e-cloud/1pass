@@ -67,3 +67,5 @@ validation/stage1/reports/_raw/android-page-cert/*.pem
 release/
 v1/dist-prod/
 v1/dist-prodB/
+# TypeScript 增量构建缓存（生成物，不入库）
+*.tsbuildinfo

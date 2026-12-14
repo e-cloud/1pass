@@ -456,6 +456,10 @@ export function saveStore(store: StoreV3): void {
   assertNoSecretKeys(JSON.parse(payload));
   try {
     localStorage.setItem(STORE_KEY, payload);
+    // 写入后立即回读：某些环境会静默丢弃写入（配额/隐私模式），必须让调用方看到失败。
+    if (localStorage.getItem(STORE_KEY) !== payload) {
+      throw new Error("写入后回读内容不一致");
+    }
   } catch (error) {
     throw new OnePassError("STORAGE_FAILED", `写入本地存储失败：${(error as Error).message}`);
   }
@@ -467,6 +471,8 @@ export function backupLegacyText(text: string): string | null {
   const key = `${BACKUP_KEY_PREFIX}${stamp}`;
   try {
     if (!localStorage.getItem(key)) localStorage.setItem(key, text);
+    // 静默丢弃写入的环境必须在这里被发现，否则迁移会在“备份不存在”的前提下覆盖原始数据。
+    if (!localStorage.getItem(key)) return null;
     return key;
   } catch {
     return null;
@@ -480,13 +486,60 @@ export function backupLegacyText(text: string): string | null {
  * 只有写入成功才返回键名；失败必须让调用方中止破坏性操作，不能用“下载对话框”代替持久备份。
  */
 export function backupProfileDocument(profile: GlobalProfile): string {
-  const key = `${BACKUP_KEY_PREFIX}profile-${nowIso().replace(/[:.]/g, "-")}`;
+  const text = exportGlobalDocument(profile);
+  const target = derivationSignature(profile);
+  // 内容等价去重：同一派生环境的备份只保留一份，避免“仅仅改了显示名称”也累积。
+  for (const existingKey of profileBackupKeys()) {
+    try {
+      const existing = localStorage.getItem(existingKey);
+      if (!existing) continue;
+      const parsed = JSON.parse(existing) as { profile?: GlobalProfile };
+      if (derivationSignature(parsed.profile ?? null) === target) return existingKey;
+    } catch {
+      // 损坏的旧备份不影响新建。
+    }
+  }
+  const key = `${BACKUP_KEY_PREFIX}profile-${nowIso().replace(/[:.]/g, "-")}-${randomId().slice(0, 6)}`;
   try {
-    localStorage.setItem(key, exportGlobalDocument(profile));
+    localStorage.setItem(key, text);
+    if (localStorage.getItem(key) !== text) {
+      throw new Error("备份回读内容不一致");
+    }
   } catch (error) {
     throw new OnePassError("BACKUP_FAILED", `旧配置备份失败，已中止修改：${(error as Error).message}`);
   }
-  pruneProfileBackups(3);
+  return key;
+}
+
+/**
+ * “是否同一派生环境”的内容指纹：只看影响密码输出的字段。
+ * 备份导出不包含 id/名称，因此去重不能直接复用 profileSignature（它含 id）。
+ */
+function derivationSignature(profile: GlobalProfile | null): string | null {
+  if (!profile) return null;
+  return JSON.stringify({
+    protocol: profile.protocol,
+    saltB64: profile.saltB64,
+    domainRule: profile.domainRule,
+    defaults: profile.defaults,
+    fingerprint: profile.fingerprint,
+  });
+}
+
+/**
+ * 损坏原文备份：仅用于“用户显式用备份修复损坏存储”之前，保留原文以便事后核对。
+ * 与配置备份分开命名，不会被“彻底清除”以外的日常操作删除。
+ */
+export function backupRawText(text: string): string {
+  const key = `${BACKUP_KEY_PREFIX}raw-${nowIso().replace(/[:.]/g, "-")}-${randomId().slice(0, 6)}`;
+  try {
+    localStorage.setItem(key, text);
+    if (localStorage.getItem(key) !== text) {
+      throw new Error("原文备份回读不一致");
+    }
+  } catch (error) {
+    throw new OnePassError("BACKUP_FAILED", `损坏原文备份失败，已中止覆盖：${(error as Error).message}`);
+  }
   return key;
 }
 
@@ -501,20 +554,6 @@ function profileBackupKeys(): string[] {
     return [];
   }
   return keys.sort();
-}
-
-function pruneProfileBackups(keep: number): void {
-  const keys = profileBackupKeys();
-  while (keys.length > keep) {
-    const oldest = keys.shift();
-    if (oldest) {
-      try {
-        localStorage.removeItem(oldest);
-      } catch {
-        // 清理失败不影响本次备份。
-      }
-    }
-  }
 }
 
 export interface ProfileBackup {
@@ -548,13 +587,48 @@ export function persistedProfileId(): string | null {
   }
 }
 
+/**
+ * 参与“是否同一派生环境”比较的字段（名称/导出时间不参与）。
+ * 用于跨标签页的内容级新鲜度检查，避免只看 id 而漏掉默认规则被改写。
+ */
+export function profileSignature(profile: GlobalProfile | null): string | null {
+  if (!profile) return null;
+  return JSON.stringify({
+    id: profile.id,
+    protocol: profile.protocol,
+    saltB64: profile.saltB64,
+    domainRule: profile.domainRule,
+    defaults: profile.defaults,
+    fingerprint: profile.fingerprint,
+  });
+}
+
+/** 当前持久化 Profile 的内容签名；无法解析时返回哨兵值，调用方据此拒绝写入。 */
+export function persistedProfileSignature(): string | null {
+  try {
+    const text = localStorage.getItem(STORE_KEY);
+    if (!text) return null;
+    const parsed = JSON.parse(text) as { profile?: GlobalProfile | null };
+    return profileSignature(parsed.profile ?? null);
+  } catch {
+    return "\u0000unreadable";
+  }
+}
+
 /** 只删除“迁移前原始存储”的日期型备份，保留 Profile 自动备份。 */
 export function removeLegacyBackups(): void {
   const keys: string[] = [];
   try {
     for (let index = 0; index < localStorage.length; index += 1) {
       const key = localStorage.key(index);
-      if (key && key.startsWith(BACKUP_KEY_PREFIX) && !key.startsWith(`${BACKUP_KEY_PREFIX}profile-`)) keys.push(key);
+      if (
+        key &&
+        key.startsWith(BACKUP_KEY_PREFIX) &&
+        !key.startsWith(`${BACKUP_KEY_PREFIX}profile-`) &&
+        !key.startsWith(`${BACKUP_KEY_PREFIX}raw-`)
+      ) {
+        keys.push(key);
+      }
     }
     for (const key of keys) localStorage.removeItem(key);
   } catch {
@@ -720,9 +794,15 @@ export async function importGlobalDocument(text: string): Promise<GlobalImportOu
   ] as const) {
     if (rawProfile[key] !== undefined) droppedSiteFields.push(label);
   }
+  const missingDefaults = (["length", "charset", "mask"] as const).filter((key) => rawProfile[key] === undefined);
+  const filledNote =
+    missingDefaults.length > 0
+      ? `旧文件缺少${missingDefaults.map((key) => ({ length: "默认长度", charset: "字符集", mask: "必含掩码" })[key]).join("、")}，已按 16 / common72 / 15 补齐；如需其它规则请在设置中修改。`
+      : "";
   const notesExtra =
     "来源是旧版单配置导出：只取 Salt 与默认密码规则，网站/账号/修订号等字段不并入全局配置；" +
-    "如需恢复某个网站，请把该旧文件作为例外元数据保存或参考历史数据。";
+    "如需恢复某个网站，请把该旧文件作为例外元数据保存或参考历史数据。" +
+    filledNote;
   const defaults: PolicyDefaults = {
     length: Math.trunc(Number(rawProfile.length) || 16),
     charset: String(rawProfile.charset ?? PRESETS.common72),

@@ -10,7 +10,7 @@
 | `static` | — | 安装根/v1 依赖；`vue-tsc` 类型检查；`scripts/ci/check-integrity.mjs`；三处生产依赖 `npm audit --omit=dev` | 类型回归、依赖漂移、WASM/向量被改、文档/证据缺失、提交了敏感文件 |
 | `vectors` | `static` | `wasm-poc` 双实现复跑 660 项黄金向量；域名规则 55 例；Python `kat.py` 与 `boundary_v11.py` | 协议实现与已记录向量不一致（在冻结前必须解释并更新证据，而不是改断言） |
 | `build` | `static` | 三处 `npm ci` → `node scripts/build.mjs` → `scripts/ci/verify-dist.mjs`；上传 `dist` artifact | 构建失败，或产物结构/`build-meta` 尺寸/token 替换/缓存命名/重定向页不符合约定 |
-| `e2e` | `build` | 下载 `dist`，在 ubuntu 真实 Chrome 内核跑 `test:pwa`（78 项）与 `test:root`（68 项） | 浏览器侧行为回归（SW、离线、隔离、黄金向量 GV-001、例外直出、CSP、根入口） |
+| `e2e` | `build` | 下载 `dist`，在 ubuntu 真实 Chrome 内核跑 `test:pwa`（85 项）与 `test:root`（68 项） | 浏览器侧行为回归（SW、离线、隔离、黄金向量 GV-001、例外直出、CSP、根入口） |
 
 ## 2. 本地等价命令
 
@@ -68,4 +68,3 @@ npm run test:root
 | `未提交 dist/node_modules` | 误把产物加入版本库 | `git rm -r --cached dist`，检查 `.gitignore` |
 | `敏感串扫描` | 误提交 token/私钥 | 立即轮换凭据并从历史移除（不要在后续提交里“删除”了事） |
 | `e2e` 在 CI 失败、本地通过 | ubuntu Chrome 版本/字体差异 | 记录差异；必要时把断言改为“行为等价”而非像素/文案硬编码 |
-

@@ -376,6 +376,18 @@ try {
   await clickTestId(page, "toggle-visibility");
   check("U02 可显示明文", (await readTestId(page, "generated-password")) === GOLDEN_PASSWORD);
   await clickTestId(page, "toggle-visibility");
+  // T09：再次隐藏后，DOM 文本/属性也不得残留真实密码（data-password 只在显示态绑定）。
+  const hiddenLeak = await page.evaluate((secret) => {
+    const hits = [];
+    for (const element of document.querySelectorAll("*")) {
+      for (const attr of element.attributes) {
+        if (attr.value.includes(secret)) hits.push(`${element.tagName.toLowerCase()}[${attr.name}]`);
+      }
+    }
+    if (document.body.textContent?.includes(secret)) hits.push("text-node");
+    return hits;
+  }, GOLDEN_PASSWORD);
+  check("T09 重新隐藏后 DOM 无密码副本", hiddenLeak.length === 0, hiddenLeak.join(","));
   await clickTestId(page, "copy-password");
   const copyText = await readTestId(page, "copy-feedback");
   check("U02 复制有明确反馈", /已复制/.test(copyText), copyText);
@@ -703,6 +715,54 @@ try {
   check("U24 窄屏无横向溢出", overflow.scrollWidth <= overflow.clientWidth + 1, JSON.stringify(overflow));
   await page.screenshot({ path: path.join(SHOTS, "narrow-generate.png"), fullPage: true });
   await page.setViewport({ width: 1180, height: 980 });
+
+  // ---------- Stage 5：快照/换站/例外失败（T03、T05、S5-05/06） ----------
+  await switchTab(page, "generate");
+  const s5Password = await generate(page, { site: "example.com" });
+  const masterAfter = await page.evaluate(() => document.querySelector('[data-testid="master-input"]')?.value ?? null);
+  check(
+    "S5-05 成功后主密码已清空且结果保留",
+    masterAfter === "" && s5Password === GOLDEN_PASSWORD && (await hasTestId(page, "result-panel")),
+    `${masterAfter} / ${s5Password}`,
+  );
+  await openAccountFold(page);
+  await setTestIdValue(page, "account-input", "alice");
+  await setTestIdValue(page, "revision-input", "2");
+  await clickTestId(page, "policy-toggle");
+  await setTestIdValue(page, "policy-length", "20");
+  await closeFolds(page);
+  await setTestIdValue(page, "site-input", "github.com");
+  await sleep(350);
+  await openAccountFold(page);
+  const resetState = await page.evaluate(() => ({
+    notice: document.querySelector('[data-testid="app-notice"]')?.textContent ?? "",
+    account: document.querySelector('[data-testid="account-input"]')?.value ?? "",
+    revision: document.querySelector('[data-testid="revision-input"]')?.value ?? "",
+    summary: document.querySelector('[data-testid="policy-summary"]')?.textContent ?? "",
+  }));
+  check("S5-06 换站有明确提示", /站点标识已变化/.test(resetState.notice), resetState.notice);
+  check(
+    "S5-06 换站清空账号与轮换编号",
+    resetState.account === "" && resetState.revision === "0",
+    JSON.stringify(resetState),
+  );
+  check(
+    "S5-06 换站恢复默认密码规则",
+    /16 位/.test(resetState.summary) && !/已调整/.test(resetState.summary),
+    resetState.summary,
+  );
+  await clickTestId(page, "open-exception");
+  await setTestIdValue(page, "exception-json", "{not-json");
+  await clickTestId(page, "exception-generate");
+  await sleep(300);
+  check(
+    "S5-06 例外解析失败退出例外模式",
+    !(await hasTestId(page, "exception-panel")) &&
+      !(await hasTestId(page, "exception-badge")) &&
+      /当前配置：/.test(await readTestId(page, "profile-status")),
+    `${await readTestId(page, "profile-status")} / ${await readTestId(page, "generate-error")}`,
+  );
+  check("S5-06 例外解析失败在主表单显示错误", /例外参数无效/.test(await readTestId(page, "generate-error")));
 
   // ---------- 页面请求审计 ----------
   const offOrigin = requests.filter((url) => !url.startsWith(server.url));

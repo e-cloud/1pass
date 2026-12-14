@@ -157,6 +157,13 @@ function dismissNotice(): void {
         <p class="mt-1">为避免覆盖数据，本标签页已停止写入；可到“设置”下载原始存储文本或重置。</p>
       </div>
 
+      <div v-else-if="state.errorMessage" class="notice-danger" data-testid="app-error">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span>{{ state.errorMessage }}</span>
+          <button type="button" class="btn-quiet" data-testid="app-error-dismiss" @click="state.errorMessage = ''">关闭</button>
+        </div>
+      </div>
+
       <div v-if="state.migratedFromLegacy" class="notice-info" data-testid="migration-banner">
         检测到旧版数据：已建立新模型并保留原始数据。
         <template v-if="state.store.migration.pending">请在下方先确认使用哪份旧配置。</template>

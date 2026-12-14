@@ -99,7 +99,8 @@ try {
   await page.waitForSelector('[data-testid="generate-panel"]', { timeout: 15000 });
   check("T13 子路径静态加载成功", page.url().startsWith(base), page.url());
   check("T13 生产运行期无未捕获错误", consoleLines.filter((line) => line.startsWith("error:") || line.startsWith("pageerror:")).length === 0, consoleLines.join(" | "));
-  check("T13 生产 HTML 无 CSP meta（已知限制）", !(await page.content()).includes("Content-Security-Policy"));
+  // 静态托管无法下发响应头；HTML 内 meta CSP 是唯一能随静态文件走的部分纵深防御（不能设置 frame-ancestors）。
+  check("T13 生产 HTML 含 meta CSP（静态兜底）", (await page.content()).includes('http-equiv="Content-Security-Policy"'));
   check("T13 响应头无 COOP/COEP/CORP", Object.values(headers).every((h) => !h["cross-origin-opener-policy"] && !h["cross-origin-embedder-policy"] && !h["cross-origin-resource-policy"]));
 
   await page.evaluate((value) => localStorage.setItem("onepass.v1.store", JSON.stringify(value)), store);
@@ -164,4 +165,3 @@ try {
   await server.close();
   rmSync(siteRoot, { recursive: true, force: true });
 }
-

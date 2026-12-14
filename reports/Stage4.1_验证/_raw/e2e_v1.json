@@ -11,7 +11,7 @@
     "buildId": "v1-only",
     "v1BuildId": "unknown"
   },
-  "startedAt": "2026-12-14T05:25:30.832Z",
+  "startedAt": "2026-12-14T07:57:57.705Z",
   "checks": [
     {
       "name": "U18 损坏存储 → 显示提示且不覆盖",
@@ -46,7 +46,7 @@
     {
       "name": "U01 只有一份全局配置",
       "ok": true,
-      "detail": "\"gJZ3n0Mt39_iy8rZzTTkhw\""
+      "detail": "\"iwmraDJFykck4Ek8wnH8Iw\""
     },
     {
       "name": "U02 GV-001 密码一致",
@@ -69,9 +69,14 @@
       "detail": ""
     },
     {
+      "name": "T09 重新隐藏后 DOM 无密码副本",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "U02 复制有明确反馈",
       "ok": true,
-      "detail": "已复制到剪贴板"
+      "detail": "已复制密码"
     },
     {
       "name": "U02 无剪贴板时有明确提示",
@@ -389,6 +394,36 @@
       "detail": "{\"scrollWidth\":390,\"clientWidth\":390}"
     },
     {
+      "name": "S5-05 成功后主密码已清空且结果保留",
+      "ok": true,
+      "detail": " / YFyzkdYua9m$Z6_p"
+    },
+    {
+      "name": "S5-06 换站有明确提示",
+      "ok": true,
+      "detail": "站点标识已变化，已恢复默认账号、轮换编号与密码规则。关闭"
+    },
+    {
+      "name": "S5-06 换站清空账号与轮换编号",
+      "ok": true,
+      "detail": "{\"notice\":\"站点标识已变化，已恢复默认账号、轮换编号与密码规则。关闭\",\"account\":\"\",\"revision\":\"0\",\"summary\":\"16 位 · 通用密码 · 四类字符必含\"}"
+    },
+    {
+      "name": "S5-06 换站恢复默认密码规则",
+      "ok": true,
+      "detail": "16 位 · 通用密码 · 四类字符必含"
+    },
+    {
+      "name": "S5-06 例外解析失败退出例外模式",
+      "ok": true,
+      "detail": "当前配置：默认配置（自 E2E example.com） · 指纹 11DA-DEFB-BDA1 / 例外参数无效：例外元数据不是合法 JSON"
+    },
+    {
+      "name": "S5-06 例外解析失败在主表单显示错误",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "v1 无三方请求",
       "ok": true,
       "detail": ""
@@ -412,5 +447,5 @@
     ]
   },
   "result": "PASS",
-  "finishedAt": "2026-12-14T05:25:58.608Z"
+  "finishedAt": "2026-12-14T07:58:28.412Z"
 }

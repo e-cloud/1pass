@@ -2,7 +2,7 @@
   "browser": "Chrome/159.0.8154.58",
   "executablePath": "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
   "base": "http://127.0.0.1:48120/1pass/",
-  "startedAt": "2026-12-14T05:29:35.894Z",
+  "startedAt": "2026-12-14T07:44:01.357Z",
   "checks": [
     {
       "name": "子路径加载 v1",
@@ -22,7 +22,7 @@
     {
       "name": "无 COOP/COEP 响应头",
       "ok": true,
-      "detail": "{\"connection\":\"keep-alive\",\"date\":\"Mon, 14 Dec 2026 05:29:35 GMT\",\"keep-alive\":\"timeout=5\",\"cache-control\":\"no-store\",\"content-length\":\"616\",\"content-type\":\"text/html; charset=utf-8\"}"
+      "detail": "{\"connection\":\"keep-alive\",\"date\":\"Mon, 14 Dec 2026 07:44:01 GMT\",\"keep-alive\":\"timeout=5\",\"cache-control\":\"no-store\",\"content-length\":\"1269\",\"content-type\":\"text/html; charset=utf-8\"}"
     },
     {
       "name": "在线 GV-001",
@@ -42,12 +42,12 @@
     {
       "name": "v1 缓存已建立",
       "ok": true,
-      "detail": "onepass-v1-mxmtxw5e"
+      "detail": "onepass-v1-mxmyudmw"
     },
     {
       "name": "v1 缓存名与 build-meta.v1BuildId 一致",
       "ok": true,
-      "detail": "onepass-v1-mxmtxw5e vs mxmtxw5e"
+      "detail": "onepass-v1-mxmyudmw vs mxmyudmw"
     },
     {
       "name": "本地存储无主密码/密码",
@@ -107,22 +107,22 @@
     },
     "v1HtmlHeaders": {
       "connection": "keep-alive",
-      "date": "Mon, 14 Dec 2026 05:29:35 GMT",
+      "date": "Mon, 14 Dec 2026 07:44:01 GMT",
       "keep-alive": "timeout=5",
       "cache-control": "no-store",
-      "content-length": "616",
+      "content-length": "1269",
       "content-type": "text/html; charset=utf-8"
     },
     "serviceWorker": {
       "scope": "http://127.0.0.1:48120/1pass/v1/",
       "controller": "http://127.0.0.1:48120/1pass/v1/sw.js",
       "keys": [
-        "onepass-v1-mxmtxw5e"
+        "onepass-v1-mxmyudmw"
       ]
     },
     "buildMeta": {
-      "buildId": "mxmtxw5e",
-      "v1BuildId": "mxmtxw5e",
+      "buildId": "mxmyudmw",
+      "v1BuildId": "mxmyudmw",
       "v0Version": "0.5.1"
     },
     "manifest": {
@@ -164,5 +164,5 @@
     "forbiddenMarkers": []
   },
   "result": "PASS",
-  "finishedAt": "2026-12-14T05:29:39.986Z"
+  "finishedAt": "2026-12-14T07:44:05.374Z"
 }

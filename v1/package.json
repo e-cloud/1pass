@@ -8,10 +8,10 @@
     "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "test:unit": "node scripts/test-stage4-core.mjs && node scripts/test-derive-gate.mjs && node scripts/test-exception.mjs",
+    "test:unit": "node scripts/test-stage4-core.mjs && node scripts/test-derive-gate.mjs && node scripts/test-exception.mjs && node scripts/test-stage5-store.mjs",
     "test:stage4": "node scripts/test-stage4-core.mjs",
     "test:vectors": "node scripts/verify-vectors.mjs",
-    "test:e2e": "node ../scripts/test-pwa.mjs --dist dist",
+    "test:e2e": "node ../scripts/test-pwa.mjs --dist v1/dist",
     "test:all": "npm run typecheck && npm run test:unit && npm run test:vectors"
   },
   "dependencies": {

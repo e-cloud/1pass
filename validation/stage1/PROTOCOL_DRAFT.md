@@ -4,6 +4,8 @@
 > 生成：2026-12-13 · 规范文本仅依据实际代码与实测证据，未经真机与最终参数确认前不得冻结。
 > 本文件是“候选字节规范 + 已核实事实 + 未决项”的合并稿；`wasm-poc/shared/protocol.mjs` 为当前规范实现，
 > `reference/onepass_ref.py` 为独立参考实现（覆盖范围有限，见 §7.4）。
+>
+> **2026-12-14 更正注（以 `docs/PROTOCOL_FREEZE_CANDIDATE.md` 为冻结入口）**：① `requiredMask` 位序以实现为准——**bit0 小写、bit1 大写**（原 §1 写成 bit0 大写，已在下文更正）；② 运行时持久化已实现（store v3、Exception 自包含），§0/§7.1 的“未实现”为 Stage 1 时点状态；③ Profile 导入上限 16 KiB、Exception 上限 8 KiB；④ 协议标识拆为 `PROTOCOL_ID=onepass-modern-v1`（JSON 校验/导出）与 `FINGERPRINT_PROTOCOL=onepass-modern-v1-draft`（仅指纹输入，待决策）；⑤ `v05_domain.json` 实测 SHA-256 已更正为 `d4463732…`。
 
 ## 0. 冻结状态与适用范围
 
@@ -15,7 +17,7 @@
 | 错误语义 | **已核查一致** | code+field 稳定；message 非契约（§7.2） |
 | 域名规则 `modern-domain-v1` | **候选规则已完成** | 55 例中 53 一致、2 例 WHATWG IPv4 差异已登记（§7.3） |
 | Argon2id 参数 m/t/p | **未冻结** | 桌面数据支持多个候选；缺 Android 真机证据（§8.1） |
-| Profile / Exception 持久化 | **未实现** | JSON 格式按设计稿给出，需 V06 验收（§7.1） |
+| Profile / Exception 持久化 | **已实现（Stage 3 起）** | store v3 + Exception 自包含；格式见 §7.1，运行证据见 `reports/Stage3_验证/V1_收敛.md` |
 | Android 目标设备 | **UNVERIFIED** | 未完成真机；测试页可直接交付用户执行（§9） |
 
 **不得**据本文件宣称协议已冻结；`golden_vectors.json` 与 `v05_domain.json` 仍为 `DRAFT-NOT-FROZEN`。
@@ -52,7 +54,7 @@
 
 - 长度 **2–94**，字符不重复，每个字符必须落在 ASCII `0x21–0x7E`（可打印、非空格）。
 - 字符集是**完整有序字符串**；不排序、不去重、不隐式映射；`charset` 参与派生的形式是其 **UTF-8 字节序列**（因此字符顺序影响密码）。
-- `requiredMask` 4 位：bit0 = 大写 `A–Z`，bit1 = 小写 `a–z`，bit2 = 数字 `0–9`，bit3 = 其他可打印 ASCII。
+- `requiredMask` 4 位：**bit0 = 小写 `a–z`，bit1 = 大写 `A–Z`**，bit2 = 数字 `0–9`，bit3 = 其他可打印 ASCII（与 `protocol.mjs` `CLASS_CHARS` 顺序、设计 §6.3、参考实现一致；原稿位序写反，2026-12-14 更正）。
 - `length >= popcount(requiredMask)`；字符集必须覆盖掩码要求的每个类别，否则 `INVALID_POLICY`（`field=charset` 或 `field=requiredMask`）。
 - 执行期（每次派生、每轮尝试后）再次核对掩码命中；watcher 不成立则以 `POLICY_EXHAUSTED` 结束，而不是返回不满足策略的密码。
 - 候选预设（非协议）：16 位、common72、`requiredMask=15`。**不宣称**该预设的网站兼容率最优；用户可自定义并保存于 Profile。
@@ -94,7 +96,7 @@ contextHex = 0000000b6578616d706c652e636f6d
 - 算法：**Argon2id v1.3**（RFC 9106），输出长度固定 **32 字节**，盐固定 **16 字节**。
 - 密码输入：`UTF8(NFC(masterPassword))` 原始字节（**不再附加**站点、长度、协议标签等任何内容）。
 - 盐：Profile 的 16 字节 `profileSalt`，B64U 解码后使用；不得截断/填充。
-- 参数 `m_kib`、`t`、`p` 由 Profile/例外显式给出；**正式生产参数未冻结**（§8）。
+- 参数 `m_kib`、`t`、`p` 由 Profile/例外显式给出；产品路径已固定 `65536 / 3 / 1 / 32B`（候选 B），**正式冻结仍待用户书面授权**（§8）。
 - 引擎：生产候选 `argon2id@1.0.1`（SIMD 与非 SIMD 两个 WASM 产物等价，T04 已验证）；`hash-wasm@4.13.0` 仅测试对照，不进入生产路径。
 - Argon2 内部的 `H0`、块排列、32 位字序（小端）属于算法内部，**不构成** OnePass 协议层字节序选择。
 
@@ -131,9 +133,9 @@ L_bits  = U32(8388608)                                # 8 Mibit = 1 MiB
 
 ## 7. 错误、Profile/Exception 与域名规则
 
-### 7.1 Profile 与例外 Metadata（格式已定，运行时未实现）
+### 7.1 Profile 与例外 Metadata（格式已定，运行时已实现）
 
-两者均为**公开**配置（不含主密码/密钥/密码），使用 UTF-8 JSON；严格白名单校验：必填、类型、范围、未知字段拒绝、版本匹配、不做通用深度合并；重复键按 `JSON.parse` 的后值处理并在 UI 回显，**不宣称**拒绝重复键。原始 JSON 建议上限 16 KiB（V06 核实，当前未冻结）。
+两者均为**公开**配置（不含主密码/密钥/密码），使用 UTF-8 JSON；严格白名单校验：必填、类型、范围、未知字段拒绝、版本匹配、不做通用深度合并；重复键按 `JSON.parse` 的后值处理并在 UI 回显，**不宣称**拒绝重复键。上限：**Profile 16 KiB、Exception 8 KiB**（实现常量，2026-12-14 核实）。
 
 ```json
 {
@@ -242,7 +244,7 @@ Fingerprint = UPPERCASE(HEX(SHA256(ProfileBytes)))[0:12]，显示为 XXXX-XXXX-X
 | `reference/vectors/golden_vectors.json` | 协议向量（密码、context、首块、记录用 K、流哈希、Profile 指纹） | 25 + 5 | `9f11d585655981d761868d22f9572651daa9ccaa3aeb691ddba752886f969819`；聚合 `2ff9d13ed25674cd0a2331c36db1212df94cc9a0646c8f72a0892590cc346f53`；`DRAFT-NOT-FROZEN` |
 | `reference/vectors/error_vectors.json` | 错误映射（code/field） | 28 | `b963f238e43588a69dca7feeef2b752bed5a6881518a379278c45042ec651db8` |
 | `reference/vectors/kdf_cross.json` | 跨实现 KDF 输入/输出（含 UTF-8、空字节、32B、盐全 0xFF、边界 m） | 8 | `d89b006e70a3d9b5171b30e20eede91cd814a2aae40876f89c92b067235895eb` |
-| `reference/vectors/v05_domain.json` | 域名建议（JS/Python 并排，含差异标记） | 55 | `1a039e579ff6849ab4f265e434c2677fd8ac4757dc361263810c9ece3568426e`；`DRAFT-NOT-FROZEN` |
+| `reference/vectors/v05_domain.json` | 域名建议（JS/Python 并排，含差异标记） | 55 | `d4463732d1cf8d150e05b51014dab54491d6478e87fffad48ed14ce1275bece3`；`DRAFT-NOT-FROZEN` |
 | `reports/_raw/boundary_v11_cases.json` | 边界用例（kdfCalls 断言） | 49 | 见 `reports/_raw/boundary_v11_{py,js}.json`（49/49 一致） |
 | `reports/_raw/kat_result.json` | RFC 9106 Argon2d/i/id、RFC 4231 HMAC-SHA256、FIPS 180-2 SHA-256、U32/LP 自检 | 10 | `10/10 PASS`（Python `argon2-cffi`） |
 | `reports/_raw/kat_node.json` | 同一批 KAT + 8 组跨实现 KDF，JS 双后端 | 19 | `19/19 PASS`（argon2id-lib + hash-wasm） |
@@ -294,7 +296,7 @@ node wasm-poc\scripts\android-page-check.mjs  # Android 页（桌面 HTTPS）PAS
 |---|---|---|
 | Android Chrome 真机性能/兼容性 | 证据缺失（UNVERIFIED） | 用户用 §9 页面在至少一台日常 Android 设备执行并回传 JSON；或用户书面接受残余风险 |
 | m/t/p 最终值 | 用户决策 | 依据 §8.1–8.2 明确选择并记录 |
-| Profile/Exception 运行时与存储 | 功能未实现（V06） | 最小 PWA 验收前完成；格式本身可按 §7.1 冻结 |
+| Profile/Exception 运行时与存储 | 已实现（Stage 3 起） | store v3、Exception 自包含；证据见 `reports/Stage3_验证/V1_收敛.md` |
 | 输出显示格式（“OnePass v1”分段/校验和/空白） | 决策未关闭 | 属导出/显示层，不改变派生；冻结前需与派生结果一并确认 |
 | Python 参考与 WHATWG IPv4 语义差异 | 参考实现限制 | 可选：补 WHATWG IPv4 解析后重跑 55 例；不作为 JS 生产路径前置条件 |
 

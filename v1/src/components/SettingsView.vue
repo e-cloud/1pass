@@ -11,6 +11,8 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import {
   activeProfile,
   allLegacyDocument,
+  canUseStoreLocks,
+  clearAllData,
   clearGenerated,
   deleteLegacyData,
   downloadText,
@@ -18,7 +20,6 @@ import {
   exportProfile,
   importProfile,
   removeGlobalProfile,
-  resetAll,
   saveDefaults,
   setNotice,
   setProfile,
@@ -38,7 +39,6 @@ import {
   newSaltB64,
   purgeCaches,
   rawStoreText,
-  resetStoreStorage,
   validateDefaults,
   type CacheEntry,
   type ProfileBackup,
@@ -139,7 +139,7 @@ async function createProfile(): Promise<void> {
       saltB64: newSaltB64(),
       defaults: { length: 16, charset: PRESETS.common72 as string, requiredMask: 15 },
     });
-    setProfile(created);
+    await setProfile(created);
     message.value = "已创建全局配置。请把它导出备份；它不包含主密码。";
   } catch (err) {
     message.value = (err as Error).message;
@@ -218,9 +218,9 @@ async function clearOnepassCaches(): Promise<void> {
   message.value = `已清理 ${removed.length} 个 V1 缓存；V0、入口与其它同源应用的缓存不受影响。清理后需联网重新打开才能恢复离线可用。`;
 }
 
-function doRemoveProfile(): void {
+async function doRemoveProfile(): Promise<void> {
   try {
-    removeGlobalProfile();
+    await removeGlobalProfile();
     clearGenerated();
     confirmRemoveProfile.value = false;
     message.value = "已移除全局配置；修改前的配置备份仍保留，可随时导入恢复。";
@@ -229,9 +229,9 @@ function doRemoveProfile(): void {
   }
 }
 
-function doDeleteLegacy(): void {
+async function doDeleteLegacy(): Promise<void> {
   try {
-    deleteLegacyData();
+    await deleteLegacyData();
     confirmDeleteLegacy.value = false;
     message.value = "已删除历史数据与迁移前备份；当前全局配置与自动备份未受影响。";
   } catch (err) {
@@ -239,14 +239,17 @@ function doDeleteLegacy(): void {
   }
 }
 
-function doResetAll(): void {
-  resetStoreStorage();
-  resetAll();
-  clearGenerated();
-  confirmReset.value = false;
-  void refreshBackups();
-  void refreshCaches();
-  message.value = "已彻底清除 V1 数据：全局配置、历史记录与全部自动备份均已删除。";
+async function doResetAll(): Promise<void> {
+  try {
+    await clearAllData();
+    clearGenerated();
+    confirmReset.value = false;
+    void refreshBackups();
+    void refreshCaches();
+    message.value = "已彻底清除 V1 数据：全局配置、历史记录与全部自动备份均已删除。";
+  } catch (err) {
+    message.value = (err as Error).message;
+  }
 }
 
 onMounted(() => {
@@ -409,7 +412,7 @@ onMounted(() => {
             <Icon name="download" :size="16" /> 导出全局配置（JSON）
           </button>
           <div v-if="backups.length > 0" class="rounded-[12px] border border-line bg-surface px-3 py-2" data-testid="auto-backups">
-            <p class="text-[12.5px] font-medium text-muted">自动备份（替换配置或修改默认规则前保存，最多 3 份）</p>
+            <p class="text-[12.5px] font-medium text-muted">自动备份（替换配置或修改默认规则前保存；按派生内容去重，不自动删除）</p>
             <ul class="mt-1 divide-y divide-line">
               <li v-for="item in backups" :key="item.key" class="list-row">
                 <span class="mono min-w-0 break-all text-[12px]">{{ item.key.replace("onepass.v1.store.backup.profile-", "") }}</span>
@@ -417,6 +420,9 @@ onMounted(() => {
               </li>
             </ul>
           </div>
+          <p v-if="!canUseStoreLocks()" class="text-[12.5px] leading-relaxed text-muted" data-testid="lock-unsupported">
+            当前浏览器不支持 Web Locks：写入前仍会重新读取并比对配置，但极端并发下只能保证“拒绝已确认的陈旧写入”，无法提供与支持环境相同的互斥保证。
+          </p>
           <textarea
             v-model="importText"
             class="textarea-mono"

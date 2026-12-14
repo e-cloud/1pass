@@ -1,6 +1,6 @@
 {
   "schema": "onepass-modern-stage1/domain-compare/v1",
-  "generatedAt": "2026-12-13T14:58:35.657Z",
+  "generatedAt": "2026-12-14T07:50:25.107Z",
   "ruleId": "modern-domain-v1",
   "inputs": "E:\\github\\group-e-cloud\\1pass\\validation\\stage1\\reference\\vectors\\v05_domain_inputs.json",
   "js": {

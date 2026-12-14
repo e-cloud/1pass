@@ -1,0 +1,66 @@
+{
+  "stage": "5",
+  "task": "T20",
+  "builtAt": "2026-12-14T07:42:45.622Z",
+  "dist": "E:\\github\\group-e-cloud\\1pass\\v1\\dist-prod",
+  "shots": [
+    {
+      "file": "E:\\github\\group-e-cloud\\1pass\\reports\\Stage5_验证\\screens-prod\\01-desktop-generate-result.png",
+      "width": 1280,
+      "height": 1500
+    },
+    {
+      "file": "E:\\github\\group-e-cloud\\1pass\\reports\\Stage5_验证\\screens-prod\\02-desktop-policy-open.png",
+      "width": 1280,
+      "height": 1500
+    },
+    {
+      "file": "E:\\github\\group-e-cloud\\1pass\\reports\\Stage5_验证\\screens-prod\\03-desktop-settings.png",
+      "width": 1280,
+      "height": 1500
+    },
+    {
+      "file": "E:\\github\\group-e-cloud\\1pass\\reports\\Stage5_验证\\screens-prod\\04-desktop-settings-lifecycle.png",
+      "width": 1280,
+      "height": 1500
+    },
+    {
+      "file": "E:\\github\\group-e-cloud\\1pass\\reports\\Stage5_验证\\screens-prod\\05-mobile-generate-result.png",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "checks": [
+    {
+      "name": "生产包不注入诊断钩子",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "生产构建复现 GV-001",
+      "ok": true,
+      "detail": "YFyzkdYua9m$Z6_p"
+    },
+    {
+      "name": "生产构建指纹显示",
+      "ok": true,
+      "detail": "当前配置：Golden · 指纹 11DA-DEFB-BDA1"
+    },
+    {
+      "name": "移动端生产构建复现 GV-001",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无未捕获错误",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无第三方请求",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "ok": true
+}

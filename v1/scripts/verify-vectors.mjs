@@ -8,6 +8,7 @@
  * 输出：控制台摘要 + 原始 JSON（默认 reports/Stage3_验证/_raw/v1/verify-vectors.json）。
  * 用法：node scripts/verify-vectors.mjs [--json <path>] [--only GV-001,GV-017]
  */
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +20,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const V1 = path.resolve(HERE, "..");
 const ROOT = path.resolve(V1, "..");
 const VECTOR_FILE = path.join(ROOT, "validation/stage1/reference/vectors/golden_vectors.json");
+/** 冻结证据：向量文件的 SHA-256 必须与 PROTOCOL_DRAFT §12 登记一致（防止向量被静默替换）。 */
+const EXPECTED_VECTOR_SHA256 = "9f11d585655981d761868d22f9572651daa9ccaa3aeb691ddba752886f969819";
 
 function argValue(name, fallback) {
   const index = process.argv.indexOf(name);
@@ -113,7 +116,15 @@ function isCandidateB(params) {
   );
 }
 
-const raw = JSON.parse(await readFile(VECTOR_FILE, "utf8"));
+const vectorBytes = await readFile(VECTOR_FILE);
+const vectorSha256 = createHash("sha256").update(vectorBytes).digest("hex");
+if (vectorSha256 !== EXPECTED_VECTOR_SHA256) {
+  throw new Error(
+    `向量文件 SHA-256 不一致：期望 ${EXPECTED_VECTOR_SHA256}，实际 ${vectorSha256}。` +
+      "如确属有意更新向量，请同步更新 PROTOCOL_DRAFT §12 与本脚本常量后重跑全量回归。",
+  );
+}
+const raw = JSON.parse(vectorBytes.toString("utf8"));
 const vectors = raw.vectors.filter((vector) => ONLY.length === 0 || ONLY.includes(vector.vectorId));
 
 const rows = [];
@@ -144,6 +155,7 @@ const bRows = rows.filter((row) => row.productPath);
 const summary = {
   generatedAt: new Date().toISOString(),
   vectorFile: path.relative(ROOT, VECTOR_FILE).replaceAll("\\", "/"),
+  vectorFileSha256: vectorSha256,
   vectorFileStatus: raw.status,
   vectorFileProtocol: raw.protocol,
   productKdf: kdfSummary(),
