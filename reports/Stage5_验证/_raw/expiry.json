@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T09:08:29.494Z",
+  "generatedAt": "2026-12-14T09:44:29.731Z",
   "dist": "v1/dist",
   "note": "仅第 1 项为真实墙钟等待；第 2–5 项用覆盖 Date.now 的测试时钟模拟，不代表真实时间流逝。",
   "result": "PASS",
@@ -12,17 +12,17 @@
     {
       "name": "真实 120 秒后结果自动清除",
       "ok": true,
-      "detail": "elapsed=120472ms"
+      "detail": "elapsed=120488ms"
     },
     {
       "name": "真实过期耗时不早于 120 秒",
       "ok": true,
-      "detail": "elapsed=120472ms"
+      "detail": "elapsed=120488ms"
     },
     {
       "name": "真实过期耗时不明显超过 120 秒（轮询误差内）",
       "ok": true,
-      "detail": "elapsed=120472ms"
+      "detail": "elapsed=120488ms"
     },
     {
       "name": "真实过期有明确提示",

@@ -1,7 +1,7 @@
 # Stage 5 最终纠偏与发行准备总结
 
 > 日期：2026-12-14　｜　基线：`OnePass Modern Technical Design v0.2.1 Final` + Stage 4.2 任务书 + 用户对本阶段的最新指令
-> 构建：v1 生产 `mxn1zl9m`；站点生产 `mxn1wu70`；v0 `0.5.1`
+> 构建：v1 生产 `mxn2ygy3`；站点生产 `mxn2y6ci`；v0 `0.5.1`
 > 状态：**实现与验证完成，文档与候选材料完成；发布/冻结等待用户授权（NOT FROZEN / NOT RELEASED）**
 
 ## 0. 结论摘要
@@ -18,10 +18,10 @@
 | 可访问性 | **20 / 20 PASS**（四档宽度 + 200% 模拟；读屏 PARTIAL） |
 | 根入口 / 多版本 | **68 / 68 PASS** |
 | 生产离线验收 | **19 / 19 PASS** |
-| 发行包 | `onepass-0.5.1-mxn1wu70`，SHA256 128 条全一致，**3 / 3 PASS** |
+| 发行包 | `onepass-0.5.1-mxn2y6ci`，SHA256 128 条全一致，**3 / 3 PASS** |
 | 离线恢复包独立挂载 | **5 / 5 PASS**（例外元数据复现向量） |
 | 打包一致性 | 解包站点与 `dist/` **逐文件 SHA256 相同（50 文件）** |
-| 唯一候选 | **`onepass-0.5.1-mxn1wu70`**（历史包保留，不再作为候选） |
+| 唯一候选 | **`onepass-0.5.1-mxn2y6ci`**（历史包保留，不再作为候选） |
 
 关键边界：**协议未冻结、发布未授权、gh-pages 未推送**；Android 真机、真实读屏、真实 KeePass 粘贴、非 SIMD 运行环境、真实配额/权限耗尽仍为 PARTIAL/BLOCKED（见 §21）。
 
@@ -50,13 +50,13 @@
 | T12 PWA 跨构建更新 | S5-11 | `npm run test:pwa:update` 13/13（A/B 构建、SW 自动更新、指纹保留、断网复现） | PARTIAL（真实部署缓存增量未做，测试用 A/B 构建模拟） |
 | T13 静态部署 / CSP | S5-09 | `test-static-prod.mjs --dist v1/dist-prod` 15/15（GV-001、断网、meta CSP 正向 + 5 类负向） | PASS |
 | T14 生产测试代码隔离 | S5-17 | `verify-production.mjs` 19/19（无 `__onepassV1Debug`、无 `?e2e=1` 钩子、无 localhost）；构建扫描；E2E 构建单独 `dist` | PASS |
-| T15 构建产物唯一性 | S5-18 | `release/onepass-0.5.1-mxn1wu70`；build-meta buildId；解包站点与 dist 逐文件哈希一致 | PASS |
+| T15 构建产物唯一性 | S5-18 | `release/onepass-0.5.1-mxn2y6ci`；build-meta buildId；解包站点与 dist 逐文件哈希一致 | PASS |
 | T16 UI 收敛 | S5-12 | Stage 4.1 截图 + Stage 5 生产截图；按钮/无障碍名/主操作收敛 | PASS |
 | T17 移动端与可访问性 | S5-13 | `a11y-prod.mjs` 20/20（1280/768/390/320 + 200%）；`test-prod-screens.mjs` 320px 无溢出；真机/读屏 PARTIAL | PASS（部分） |
 | T18 真实剪贴板 | S5-14 | `test-clipboard.mjs` 6/6；KeePass/系统粘贴手工步骤未执行 | PARTIAL |
 | T19 冻结候选材料 | S5-16 | `PROTOCOL_FREEZE_CANDIDATE.md` 更新；golden 25 条 + API 向量 19 条；`verify-vectors` 660 断言；冻结需授权 | PASS（材料） |
-| T20 生产截图 | S5-18 | `screenshot-prod.mjs` 7 张（含 320px），583814 bytes；buildId mxn1zl9m | PASS |
-| T21 文档/体积/依赖 | S5-18 | 本文档 + README/SECURITY_MODEL；`v1` 资产 498456 bytes（gzip 168438）；`puppeteer-core` 仅 root devDependency | PASS |
+| T20 生产截图 | S5-18 | `screenshot-prod.mjs` 7 张（含 320px），583814 bytes；buildId mxn2ygy3 | PASS |
+| T21 文档/体积/依赖 | S5-18 | 本文档 + README/SECURITY_MODEL；`v1` 资产 498456 bytes；主 JS 446.15 kB（gzip 175.56 kB）；`puppeteer-core` 仅 root devDependency | PASS |
 
 状态说明：
 - **PARTIAL** 集中为 T08（例外 JSON 是对外恢复材料但缺少面向第三方的 schema 文档）、T09（快照存在于内部记录，UI 未全部展示）、T12（真实部署缓存增量未做）、T18（真实 KeePass 粘贴未执行）。
@@ -235,26 +235,26 @@
 | KDF | Argon2id v1.3：m=65536KiB、t=3、p=1、盐 16B（全局 profile salt 或例外自带 salt） |
 | 派生 | HKDF-SHA256，标签/上下文 LP 编码，字符按 charset 顺序取位 |
 | 版本/规则 | revision 0..2^32-1（u32 线序）、domainRule `modern-domain-v1`（PSL+IDNA/UTS#46，PSL 快照待确认） |
-| 构建 | v1 `mxn1zl9m`（dist-prod）；站点 `mxn1wu70`；v0 `0.5.1` |
+| 构建 | v1 `mxn2ygy3`（dist-prod）；站点 `mxn2y6ci`；v0 `0.5.1` |
 | 参考实现 | Python `validation/stage1/reference/onepass_ref.py` + JS `v1/src/crypto/protocol.mjs`（与规范副本逐字节一致，416 行/15316 字节，SHA-256 `f191dc00…7896`） |
-| 发行候选 | `release/onepass-0.5.1-mxn1wu70`（zip sha256 `3eed6674…`；tar.gz sha256 `1a6b0b3c…`） |
+| 发行候选 | `release/onepass-0.5.1-mxn2y6ci`（zip sha256 `da5924b6…`；tar.gz sha256 `188db801…`） |
 
 **状态：NOT FROZEN**。冻结前至少需要用户对 PSL 策略、CSP 收敛、备份留存策略、发布签名/托管方式给出授权；本轮不代签。
 
 ## 18. S5-17：测试构建与生产构建隔离（P0）
 
 - 测试构建：`VITE_E2E=1 npm --prefix v1 run build -- --outDir dist`（E2E 专用，含 `__onepassV1Debug` 钩子，仅在 `import.meta.env.VITE_E2E === "1"` 时注册）。
-- 生产构建：`npm --prefix v1 run build -- --outDir dist-prod --emptyOutDir`（`VITE_E2E` 未设置/空），随后 `npm run build` 汇总为站点 `mxn1wu70`。
+- 生产构建：`npm --prefix v1 run build -- --outDir dist-prod --emptyOutDir`（`VITE_E2E` 未设置/空），随后 `npm run build` 汇总为站点 `mxn2y6ci`。
 - 扫描证据：`verify-production.mjs` 19/19 检查“无调试键、无 `?e2e=1` 钩子、无 localhost 端点、无测试凭据”；`test-static-prod.mjs` 在 `v1/dist-prod` 上运行，生产页面无法访问调试钩子。
-- 构建元数据 `dist/build-meta.json`：`buildId/v1BuildId=mxn1wu70`、`v0Version=0.5.1`、`serviceWorker.root=none`、`v1=onepass-v1-mxn1wu70`、`v0=onepass-v0-*`。
+- 构建元数据 `dist/build-meta.json`：`buildId/v1BuildId=mxn2y6ci`、`v0Version=0.5.1`、`serviceWorker.root=none`、`v1=onepass-v1-mxn2y6ci`、`v0=onepass-v0-*`。
 - **限制**：构建脚本本身不做“源码含 VITE_E2E 即拒绝发布”的门禁；隔离依赖流程（生产构建不设置该变量）+ 验收扫描。冻结前建议加硬门禁（见待确认事项）。
 
 ## 19. S5-18：唯一发行候选、离线恢复与构建一致性（P0）
 
-- **唯一候选**：`release/onepass-0.5.1-mxn1wu70`（目录）+ `release/onepass-0.5.1-mxn1wu70.zip` + `.tar.gz`。`release/` 下历史包（mxm18q8e / mxm1foq2 / mxn0jnei / mxn10rfy）保留用于审计，但不再作为候选；发布时只分发本候选。
+- **唯一候选**：`release/onepass-0.5.1-mxn2y6ci`（目录）+ `release/onepass-0.5.1-mxn2y6ci.zip` + `.tar.gz`。`release/` 下历史包（mxm18q8e / mxm1foq2 / mxn0jnei / mxn10rfy / mxn1wu70）保留用于审计，但不再作为候选；发布时只分发本候选。
 - 内容与校验：`SHA256SUMS` 128 条；`release:verify` 3/3（包内哈希、离线包独立挂载、SW scope）。解包后的站点与 `dist/` 逐文件 SHA256 一致（50 文件）。
 - 离线恢复包：`site/offline-v1/`（12 文件）任意静态服务器子路径可独立打开；`offline-v1` 有自身 SW，不依赖 root 或 v0。
-- 体积：`dist/` 50 文件；`v1` 资产 498456 bytes（gzip 168438）；v0 353955 bytes；根入口 8022 bytes。
+- 体积：`dist/` 50 文件；`v1` 资产 498456 bytes（主 JS 446.15 kB / gzip 175.56 kB；CSS 27.79 kB / gzip 5.46 kB）；v0 353955 bytes；根入口 8022 bytes。
 - 依赖：运行时零第三方网络依赖；root devDependencies 仅 `puppeteer-core`（仅测试/截图脚本使用，不进 v1 产物）。
 - 报告：`reports/Stage5_验证/_raw/{e2e_v1,expiry,prod_smoke,a11y_prod,static_prod,pwa_update,offline_recovery}.json`；`release/onepass-verify/`。
 
@@ -298,7 +298,7 @@
 3. **F 项对应？** 见 §20；未修复项均为 PARTIAL/BLOCKED 并在 §21 列明。
 4. **哪些可复现？** 全部静态站点/浏览器测试可在本机复现（Node 24、Chrome、`LOCAL_CHROME`）；Android/读屏/KeePass 需外部环境，未给“已复现”结论。
 5. **哪些 PARTIAL/BLOCKED？** §21，共 10 项 PARTIAL + 5 项 BLOCKED。
-6. **候选构建与回滚？** `mxn1zl9m`（v1 生产）/`mxn1wu70`（站点）；回滚到上一候选 `mxn10rfy`（Stage 4.2）需重新打包并保留旧 `onepass-v1-*` 缓存；回滚不自动删除用户数据。旧包仍在 `release/`。
+6. **候选构建与回滚？** `mxn2ygy3`（v1 生产）/`mxn2y6ci`（站点）；回滚到上一候选 `mxn10rfy`（Stage 4.2）需重新打包并保留旧 `onepass-v1-*` 缓存；回滚不自动删除用户数据。旧包仍在 `release/`。
 7. **是否具备冻结条件？** 工程验收具备（E2E/单测/离线/包校验全绿），但**协议语义仍待决**（PSL、CSP header、备份留存、发布签名/托管方式），且 Android 真机与真实读屏未验；因此**不具备“无条件冻结”条件**，建议条件性冻结（见 §23）。
 8. **需要哪些决定？** §23 的 7 项；其中第 1、3、6、7 项直接决定冻结文本，第 2、4、5 项影响发行与恢复承诺。
 
@@ -373,13 +373,12 @@ npm run test:offline-recovery
 | 验证脚本 | `scripts/{test-pwa,test-root,test-prod-smoke,test-prod-screens,test-expiry,a11y-prod,test-static-prod,test-pwa-update,test-clipboard,test-offline-recovery,screenshot-prod}.mjs`；`scripts/ci/*`；`scripts/release/*`；`scripts/generate-stage5-vectors.mjs` |
 | 原始数据 | `reports/Stage5_验证/_raw/*.json`；`reports/Stage4.2_验证/_raw/*.json`；截图 `reports/*/screens`、`prod-screens` |
 | 黄金向量 | `validation/stage1/reference/vectors/golden_vectors.json`（25）；`scripts/generate-stage5-vectors.mjs` 生成的 API 向量（19） |
-| 发行候选 | `release/onepass-0.5.1-mxn1wu70{,.zip,.tar.gz}`、`release/onepass-verify/` |
+| 发行候选 | `release/onepass-0.5.1-mxn2y6ci{,.zip,.tar.gz}`、`release/onepass-verify/` |
 | 文档 | 本文、`SECURITY_MODEL_V1.md`、`PROTOCOL_FREEZE_CANDIDATE.md`、`CI.md`、`DEPLOY_STRUCTURE.md`、`README.md` |
 
 ## 27. 最终状态声明
 
 - 本轮**未推送**任何远程仓库；`gh-pages` 与线上部署保持未变更。
-- **协议未冻结**（NOT FROZEN）；**未发布**（NOT RELEASED）；唯一候选为 `onepass-0.5.1-mxn1wu70`，仅供评审与授权后发布。
+- **协议未冻结**（NOT FROZEN）；**未发布**（NOT RELEASED）；唯一候选为 `onepass-0.5.1-mxn2y6ci`，仅供评审与授权后发布。
 - 本文所有 PASS 均有 `reports/` 中的原始 JSON/截图/构建元数据对应；PARTIAL/BLOCKED 已显式列出，不把“未测”写成“通过”。
 - 下一步：等待用户确认 §23 的 7 项决策并授权冻结/发布；未获授权前不新建“v1.0.0 final”标签、不改协议标识、不推送。
-

@@ -4,7 +4,7 @@
 > 基线：Design v0.2.1 Final + Stage 1（V01–V05）+ Stage 1.1（T01–T04）+ Stage 3 收敛 + Stage 4/4.1/4.2 + Stage 5（S5-01–S5-18）
 > 生成：2026-12-13 · 本文件不替代 `validation/stage1/PROTOCOL_DRAFT.md`（字节级细节与证据索引仍以该文件为准）。
 > 2026-12-14 复核修订：掩码位序、`applyMetaEdit`、错误码、16/8 KiB、store v3、E2E 项数、`?e2e` 边界、向量文件哈希等按实现与证据更正；协议标识/指纹标识的取舍仍待用户决策（§9 D-S3-02）。
-> 2026-12-14 Stage 5 修订：备份语义改为“单份 + 手动刷新 + 可清理”（不自动轮转）；跨标签页保护为 Web Locks + revisionToken + `storage` 事件；meta CSP 只承诺静态托管下的部分纵深；测试计数更新为 E2E 101 / 单测 50 / 静态 15 / 生产冒烟 11 / 包校验 128；发行候选为 `onepass-0.5.1-mxn1wu70`。
+> 2026-12-14 Stage 5 修订：备份语义改为“单份 + 手动刷新 + 可清理”（不自动轮转）；跨标签页保护为 Web Locks + revisionToken + `storage` 事件；meta CSP 只承诺静态托管下的部分纵深；测试计数更新为 E2E 101 / 单测 50 / 静态 15 / 生产冒烟 11 / 包校验 128；发行候选为 `onepass-0.5.1-mxn2y6ci`。
 > 冻结动作：用户确认后，将 `PROTOCOL_DRAFT.md` 改名并升级为 `PROTOCOL.md`，同时把向量文件中的 `status` 从 `DRAFT-NOT-FROZEN` 改为 `FROZEN`。
 
 ## 1. 候选协议标识
@@ -155,4 +155,4 @@
 - Stage 4.2 质量证据：`docs/Stage4.2_发布前质量总结.md`（E2E 78 项、静态生产化、跨构建升级、真实剪贴板、生产扫描/T14）与 `reports/Stage4_验证/`
 - Stage 5 证据：`reports/Stage5_验证/_raw/{e2e_v1,expiry,prod_smoke,a11y_prod,static_prod,offline_recovery}.json`；`reports/Stage4.2_验证/_raw/pwa_update.json`；`docs/Stage5_最终纠偏与发行准备总结.md`
 - Stage 5 单测：`v1/src/lib/{stage5-store,stage5-policy,vectors,worker,exceptions}.test.ts`（50/50）
-- 唯一发行候选：`release/onepass-0.5.1-mxn1wu70/`（SHA256SUMS 128 条）；归档 zip sha256 `3eed667464311eafb939673809b7477c1c1d88ddb3415ac8b7c5a30ecb39a9b2`，tar.gz sha256 `1a6b0b3c42424671612dbdbe87ac8c182720c8690888382c26d72095f7c408a3`；解包站点与 `dist/` 逐文件一致（50 文件）。
+- 唯一发行候选：`release/onepass-0.5.1-mxn2y6ci/`（SHA256SUMS 128 条）；归档 zip sha256 `da5924b6299031639948dedf5e5012c3ce0ba958d61fa36ac42eb5057aabdad9`，tar.gz sha256 `188db8013c256c911210325e8382167960626534382fcbb83ca61a3c96211512`；解包站点与 `dist/` 逐文件一致（50 文件）。

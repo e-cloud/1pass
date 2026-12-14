@@ -1,15 +1,15 @@
 {
   "dist": "v1/dist-prod",
-  "buildId": "mxn1zl9m",
+  "buildId": "mxn2ygy3",
   "htmlH1": null,
   "externalUrls": [],
   "totalBytes": 583814,
-  "totalGzipBytes": 188245,
+  "totalGzipBytes": 188247,
   "v1Bytes": 583814,
-  "v1GzipBytes": 188245,
+  "v1GzipBytes": 188247,
   "files": [
     {
-      "file": "assets/index-DPlR3rJZ.js",
+      "file": "assets/index-DpjqYyw6.js",
       "bytes": 446157,
       "gzip": 174071
     },
@@ -56,12 +56,12 @@
     {
       "file": "sw.js",
       "bytes": 2659,
-      "gzip": 1236
+      "gzip": 1237
     },
     {
       "file": "index.html",
       "bytes": 1269,
-      "gzip": 796
+      "gzip": 797
     },
     {
       "file": "manifest.webmanifest",
