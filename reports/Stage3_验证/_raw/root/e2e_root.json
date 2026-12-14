@@ -1,21 +1,21 @@
 {
   "stage": "Stage3",
   "suite": "root-entry",
-  "generatedAt": "2026-12-13T18:43:42.824Z",
+  "generatedAt": "2026-12-14T05:26:39.951Z",
   "browser": {
     "executablePath": "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
     "version": "Chrome/159.0.8154.58"
   },
   "servers": {
     "main": "http://127.0.0.1:48102",
-    "legacyFixture": "http://127.0.0.1:56622",
-    "shadowFixture": "http://127.0.0.1:56666"
+    "legacyFixture": "http://127.0.0.1:50217",
+    "shadowFixture": "http://127.0.0.1:50362"
   },
   "buildMeta": {
-    "buildId": "mxm6vx5o",
-    "v1BuildId": "mxm6vx5o",
+    "buildId": "mxmtxw5e",
+    "v1BuildId": "mxmtxw5e",
     "v0Version": "0.5.1",
-    "builtAt": "2026-12-13T18:40:59.095Z"
+    "builtAt": "2026-12-14T05:26:25.444Z"
   },
   "total": 68,
   "passed": 68,
@@ -44,12 +44,12 @@
     {
       "name": "build-meta.serviceWorker.root === none",
       "ok": true,
-      "detail": "{\"root\":\"none\",\"v1\":\"onepass-v1-mxm6vx5o\",\"v0\":\"onepass-v0-*\"}"
+      "detail": "{\"root\":\"none\",\"v1\":\"onepass-v1-mxmtxw5e\",\"v0\":\"onepass-v0-*\"}"
     },
     {
       "name": "build-meta v1 缓存命名 onepass-v1-<v1BuildId>",
       "ok": true,
-      "detail": "onepass-v1-mxm6vx5o"
+      "detail": "onepass-v1-mxmtxw5e"
     },
     {
       "name": "build-meta v0 缓存命名为 onepass-v0-*",
@@ -59,7 +59,7 @@
     {
       "name": "build-meta.sizes 含 6 个尺寸字段",
       "ok": true,
-      "detail": "{\"rootIndexBytes\":8022,\"rootAppBytes\":1910,\"rootStylesBytes\":2890,\"rootPwaBytes\":1430,\"v1AssetsBytes\":482701,\"v0TotalBytes\":353955}"
+      "detail": "{\"rootIndexBytes\":8022,\"rootAppBytes\":1910,\"rootStylesBytes\":2890,\"rootPwaBytes\":1430,\"v1AssetsBytes\":495509,\"v0TotalBytes\":353955}"
     },
     {
       "name": "sizes.rootIndexBytes 与磁盘一致",
@@ -89,7 +89,7 @@
     {
       "name": "index.html 入口资源带构建号（绕过旧根 SW 缓存）",
       "ok": true,
-      "detail": "buildId=mxm6vx5o"
+      "detail": "buildId=mxmtxw5e"
     },
     {
       "name": "app.js 不再读写 onepass.v1.store",
@@ -154,17 +154,17 @@
     {
       "name": "渲染 v1 构建号",
       "ok": true,
-      "detail": "mxm6vx5o"
+      "detail": "mxmtxw5e"
     },
     {
       "name": "渲染入口构建号",
       "ok": true,
-      "detail": "mxm6vx5o"
+      "detail": "mxmtxw5e"
     },
     {
       "name": "渲染构建时间",
       "ok": true,
-      "detail": "2026/12/14 02:40:59 / 2026-12-13T18:40:59.095Z"
+      "detail": "2026/12/14 13:26:25 / 2026-12-14T05:26:25.444Z"
     },
     {
       "name": "包含旧入口 /pwa.html 迁移说明与缓存边界",
@@ -249,12 +249,12 @@
     {
       "name": "前置：假旧根 SW 已注册到 /sw.js",
       "ok": true,
-      "detail": "http://127.0.0.1:56622/ http://127.0.0.1:56622/sw.js"
+      "detail": "http://127.0.0.1:50217/ http://127.0.0.1:50217/sw.js"
     },
     {
       "name": "前置：子 scope 假 SW 已注册到 /v0/",
       "ok": true,
-      "detail": "http://127.0.0.1:56622/v0/"
+      "detail": "http://127.0.0.1:50217/v0/"
     },
     {
       "name": "前置：1pass-*/image-cache/onepass-root-*/onepass-v*/other 测试缓存已建立",
@@ -274,7 +274,7 @@
     {
       "name": "子 scope（/v0/）注册未被触碰",
       "ok": true,
-      "detail": "http://127.0.0.1:56622/v0/ http://127.0.0.1:56622/v0/e2e-scope-sw.js"
+      "detail": "http://127.0.0.1:50217/v0/ http://127.0.0.1:50217/v0/e2e-scope-sw.js"
     },
     {
       "name": "控制台输出退役日志（fixture）",
@@ -329,7 +329,7 @@
     {
       "name": "二次加载幂等：页面无报错且子 scope 仍在",
       "ok": true,
-      "detail": "无报错 / http://127.0.0.1:56622/v0/"
+      "detail": "无报错 / http://127.0.0.1:50217/v0/"
     },
     {
       "name": "前置：页面已被遮蔽资源的旧根 SW 控制",
@@ -359,7 +359,7 @@
     {
       "name": "入口脚本按构建号引用",
       "ok": true,
-      "detail": "./app.js?v=mxm6vx5o"
+      "detail": "./app.js?v=mxmtxw5e"
     }
   ]
 }

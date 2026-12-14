@@ -1,0 +1,98 @@
+{
+  "dist": "v1/dist-prod",
+  "buildId": "mxmtwitt",
+  "htmlH1": null,
+  "externalUrls": [],
+  "totalBytes": 580214,
+  "totalGzipBytes": 186583,
+  "v1Bytes": 580214,
+  "v1GzipBytes": 186583,
+  "files": [
+    {
+      "file": "assets/index-CuJCDg6u.js",
+      "bytes": 441212,
+      "gzip": 172670
+    },
+    {
+      "file": "icons/icon-512.png",
+      "bytes": 41208,
+      "gzip": null
+    },
+    {
+      "file": "assets/index-DYxf0eH8.css",
+      "bytes": 29792,
+      "gzip": 5625
+    },
+    {
+      "file": "favicon.ico",
+      "bytes": 22382,
+      "gzip": null
+    },
+    {
+      "file": "assets/worker-B9lCRSHa.js",
+      "bytes": 16422,
+      "gzip": 6710
+    },
+    {
+      "file": "icons/icon-310.png",
+      "bytes": 10520,
+      "gzip": null
+    },
+    {
+      "file": "icons/icon-192.png",
+      "bytes": 6655,
+      "gzip": null
+    },
+    {
+      "file": "assets/simd-D3K7xn2B.wasm",
+      "bytes": 4416,
+      "gzip": null
+    },
+    {
+      "file": "assets/no-simd-ByNQZFmN.wasm",
+      "bytes": 3667,
+      "gzip": null
+    },
+    {
+      "file": "sw.js",
+      "bytes": 2659,
+      "gzip": 1235
+    },
+    {
+      "file": "manifest.webmanifest",
+      "bytes": 665,
+      "gzip": null
+    },
+    {
+      "file": "index.html",
+      "bytes": 616,
+      "gzip": 343
+    }
+  ],
+  "shots": [
+    {
+      "name": "01-generate-empty",
+      "file": "reports/Stage4.2_验证/prod-screens/01-generate-empty.png"
+    },
+    {
+      "name": "02-generate-result",
+      "file": "reports/Stage4.2_验证/prod-screens/02-generate-result.png"
+    },
+    {
+      "name": "03-settings",
+      "file": "reports/Stage4.2_验证/prod-screens/03-settings.png"
+    },
+    {
+      "name": "04-policy-editor",
+      "file": "reports/Stage4.2_验证/prod-screens/04-policy-editor.png"
+    },
+    {
+      "name": "05-account-expanded",
+      "file": "reports/Stage4.2_验证/prod-screens/05-account-expanded.png"
+    },
+    {
+      "name": "06-mobile",
+      "file": "reports/Stage4.2_验证/prod-screens/06-mobile.png"
+    }
+  ]
+}

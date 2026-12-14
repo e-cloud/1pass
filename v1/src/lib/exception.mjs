@@ -126,8 +126,8 @@ export function parseExceptionMetadata(text) {
   if (utf8Length(doc.accountId) > 1024) throw new OnePassError("INVALID_METADATA", "accountId 超过 1024 字节");
 
   const revision = doc.revision;
-  if (!Number.isInteger(revision) || revision < 0 || revision > 0x7fffffff) {
-    throw new OnePassError("INVALID_METADATA", "revision 必须是非负整数");
+  if (!Number.isInteger(revision) || revision < 0 || revision > 0xffffffff) {
+    throw new OnePassError("INVALID_METADATA", "revision 必须是 0–4294967295 的整数");
   }
   const length = doc.length;
   if (!Number.isInteger(length) || length < 1 || length > 128) {

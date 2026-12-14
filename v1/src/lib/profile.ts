@@ -473,6 +473,95 @@ export function backupLegacyText(text: string): string | null {
   }
 }
 
+/**
+ * 长期全局配置在上一次“替换/修改默认规则”前的自动备份。
+ *
+ * 备份是完整、可重新导入的全局配置导出 JSON（只含 Salt 与默认规则，不含主密码）。
+ * 只有写入成功才返回键名；失败必须让调用方中止破坏性操作，不能用“下载对话框”代替持久备份。
+ */
+export function backupProfileDocument(profile: GlobalProfile): string {
+  const key = `${BACKUP_KEY_PREFIX}profile-${nowIso().replace(/[:.]/g, "-")}`;
+  try {
+    localStorage.setItem(key, exportGlobalDocument(profile));
+  } catch (error) {
+    throw new OnePassError("BACKUP_FAILED", `旧配置备份失败，已中止修改：${(error as Error).message}`);
+  }
+  pruneProfileBackups(3);
+  return key;
+}
+
+function profileBackupKeys(): string[] {
+  const keys: string[] = [];
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key && key.startsWith(`${BACKUP_KEY_PREFIX}profile-`)) keys.push(key);
+    }
+  } catch {
+    return [];
+  }
+  return keys.sort();
+}
+
+function pruneProfileBackups(keep: number): void {
+  const keys = profileBackupKeys();
+  while (keys.length > keep) {
+    const oldest = keys.shift();
+    if (oldest) {
+      try {
+        localStorage.removeItem(oldest);
+      } catch {
+        // 清理失败不影响本次备份。
+      }
+    }
+  }
+}
+
+export interface ProfileBackup {
+  key: string;
+  text: string;
+}
+
+/** 列出可恢复的旧配置备份（最新在前），供“备份与恢复”展示与下载。 */
+export function listProfileBackups(): ProfileBackup[] {
+  return profileBackupKeys()
+    .reverse()
+    .map((key) => {
+      try {
+        return { key, text: localStorage.getItem(key) ?? "" };
+      } catch {
+        return { key, text: "" };
+      }
+    })
+    .filter((item) => item.text !== "");
+}
+
+/** 读取当前持久化存储中的 Profile id；用于检测其它标签页是否已替换配置。 */
+export function persistedProfileId(): string | null {
+  try {
+    const text = localStorage.getItem(STORE_KEY);
+    if (!text) return null;
+    const parsed = JSON.parse(text) as { profile?: { id?: unknown } | null };
+    return parsed && parsed.profile && typeof parsed.profile.id === "string" ? parsed.profile.id : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 只删除“迁移前原始存储”的日期型备份，保留 Profile 自动备份。 */
+export function removeLegacyBackups(): void {
+  const keys: string[] = [];
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key && key.startsWith(BACKUP_KEY_PREFIX) && !key.startsWith(`${BACKUP_KEY_PREFIX}profile-`)) keys.push(key);
+    }
+    for (const key of keys) localStorage.removeItem(key);
+  } catch {
+    // 忽略：界面会提示状态。
+  }
+}
+
 export function rawStoreText(): string | null {
   try {
     return localStorage.getItem(STORE_KEY);

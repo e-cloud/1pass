@@ -24,11 +24,15 @@ async function listFiles(dir: string): Promise<string[]> {
  * 清单在构建时静态确定，避免运行时枚举（离线首访即可完整缓存）。
  */
 function serviceWorkerPlugin(): Plugin {
+  let outDir = "dist";
   return {
     name: "onepass-sw-inject",
     apply: "build",
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
     async closeBundle() {
-      const dist = join(ROOT, "dist");
+      const dist = join(ROOT, outDir);
       const files = (await listFiles(dist))
         .map((file) => relative(dist, file).split(sep).join("/"))
         .filter((file) => file !== "sw.js")

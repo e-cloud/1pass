@@ -17,7 +17,7 @@ Please refer to the [this article](http://en.zhenghui.org/2012/02/21/one-pass-fo
 > “根入口 + v1（Modern）+ v0（冻结）” 三代同源部署，v0 源码已移至 `v0/`。旧安装页链接
 > （`/dist/install.html`、`/pwa.html`）在统一布局下已迁移为 `/v0/`（安装入口）与 `/v0/pwa.html`。
 
-## 当前仓库结构（Stage 4.1）
+## 当前仓库结构（Stage 4.2）
 
 ```text
 v1/                       # v1（Modern）源码：Vue 3 + TypeScript + Vite，Argon2id worker
@@ -30,6 +30,7 @@ reports/Stage2_验证/_raw/ # E2E 与构建原始证据（JSON/日志）
 reports/Stage3_验证/_raw/ # v0 维护 / 根入口 / v1 收敛 / 生产离线 / 发行包原始证据
 reports/Stage4_验证/      # 产品与 UI 改造的 E2E 原始数据与截图
 reports/Stage4.1_验证/    # 界面重做后的 10 张截图、改造前对照、可访问性原始数据
+reports/Stage4.2_验证/    # 发布前质量：E2E/静态生产/更新/剪贴板原始数据与生产截图
 release/                  # 本地发行包（site / offline-v1 / offline-v0 / prebuilt-v0 / SHA256SUMS）
 ```
 
@@ -39,9 +40,13 @@ release/                  # 本地发行包（site / offline-v1 / offline-v0 / p
 npm ci; npm ci --prefix v1; npm ci --prefix v0
 npm run build       # v1 → v0 → 根入口，产物在 dist/
 npm run serve       # http://127.0.0.1:48100
-npm run test:pwa    # v1 E2E 72 项（需 VITE_E2E=1 构建）
+npm run test:pwa    # v1 E2E 78 项（需 VITE_E2E=1 构建）
 npm run test:root   # 根入口 E2E 68 项
 npm run verify:production   # 子路径生产/离线验收（19 项）
+npm run test:static:prod    # 无特殊响应头静态托管（子路径，10 项）
+npm run test:pwa:update     # 两个生产构建间 SW 更新接管（13 项）
+npm run test:clipboard      # 真实系统剪贴板（6 项，headless + CDP 授权）
+npm run screenshot:prod     # 生产构建截图与体积事实
 npm run release:package     # 生成 release/onepass-<版本>-<构建号>/
 npm run release:verify      # 解包复验（SHA-256 128 项 + 站点复验）
 ```
@@ -53,7 +58,7 @@ CI 门禁（GitHub Actions，见 `.github/workflows/ci.yml`）：
 | `static` | v1 类型检查；`npm run ci:integrity`（文档/依赖锁定/WASM/向量哈希/敏感串）；三处 `npm audit --omit=dev` |
 | `vectors` | Stage 1 双实现黄金向量 660 项、域名规则 55 例、Python KAT 与边界向量 |
 | `build` | v1 + v0 + 根入口全量构建；`npm run ci:dist` 校验产物结构与 `build-meta` 尺寸 |
-| `e2e` | 用 `VITE_E2E=1` 构建测试产物，真实 Chrome 内核运行 `test:pwa`（72 项）与 `test:root`（68 项） |
+| `e2e` | 用 `VITE_E2E=1` 构建测试产物，真实 Chrome 内核运行 `test:pwa`（78 项）与 `test:root`（68 项） |
 
 本地等价命令与固定哈希清单见 [`docs/CI.md`](docs/CI.md)。
 
@@ -69,6 +74,10 @@ Stage 4.1 界面重做（浅色单卡片 / Tailwind v4 / 齿轮设置页 / 工�
 改造前后截图与原始检查数据在 `reports/Stage4.1_验证/`。
 Stage 4 改造前的问题清单仍保留在
 [`docs/Stage4_UI现状与外部审阅.md`](docs/Stage4_UI现状与外部审阅.md) 作对照。
+
+Stage 4.2 发布前质量（配置生命周期/备份恢复/缓存误删/生产 TDZ/静态托管/更新/剪贴板/生产截图）见
+[`docs/Stage4.2_发布前质量总结.md`](docs/Stage4.2_发布前质量总结.md)；
+原始数据在 `reports/Stage4.2_验证/`。本阶段仍**不冻结协议**，不解决 Android 真机与 gh-pages 真实部署。
 
 安全提示：本阶段未冻结任何候选参数，未向远端推送；v1 主密码不落盘、导出不包含主密码。
 

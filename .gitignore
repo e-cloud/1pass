@@ -65,3 +65,5 @@ validation/stage1/reports/_raw/android-page-cert/*.pem
 
 # Stage 3 本地发行包（构建产物，不入库）
 release/
+v1/dist-prod/
+v1/dist-prodB/

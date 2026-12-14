@@ -9,17 +9,23 @@ import {
   BACKUP_KEY_PREFIX,
   STORE_KEY,
   STORE_VERSION,
+  backupProfileDocument,
   buildGlobalProfile,
   classifyCache,
   computeProfileFingerprint,
   exportGlobalDocument,
   importGlobalDocument,
+  listProfileBackups,
   loadStore,
   newSaltB64,
+  persistedProfileId,
+  removeLegacyBackups,
   resetStoreStorage,
+  saveStore,
   updateGlobalDefaults,
   validateDefaults,
 } from "../src/lib/profile.ts";
+import { parseExceptionMetadata } from "../src/lib/exception.mjs";
 import { PRESETS } from "../src/crypto/protocol.mjs";
 import { applyPreset, matchPreset, setCategory, validateEditor } from "../src/lib/policy.mjs";
 
@@ -222,6 +228,69 @@ await ok("统一规则编辑器：预设/三状态/自定义字符集保序", ()
 
   const errors = validateEditor({ length: 6, charset: "a a", mask: 0 });
   assert.ok(errors.some((item: string) => item.includes("空格") || item.includes("ASCII")));
+});
+
+await ok("T07 字符集保序：禁止/允许/必含只增删对应类别，不按类别重排", () => {
+  const interleaved = "aA1!bB2@";
+  const noLower = setCategory(interleaved, 15, "lower", "forbidden");
+  assert.equal(noLower.charset, "A1!B2@", "只删除小写字母且保留其余字符相对顺序");
+  assert.equal(noLower.mask & 1, 0);
+
+  const symbolsStill = setCategory(interleaved, noLower.mask, "symbols", "required");
+  assert.equal(symbolsStill.charset, interleaved, "必含状态不应改变字符集内容与顺序");
+  assert.equal(symbolsStill.mask & 8, 8);
+
+  const reAllowed = setCategory(noLower.charset, noLower.mask, "lower", "allowed");
+  assert.ok(reAllowed.charset.startsWith("A1!B2@"), "重新允许不得打乱原有字符顺序");
+  assert.equal([...reAllowed.charset].slice(6).join(""), "abcdefghijklmnopqrstuvwxyz", "新增字符顺序必须确定");
+});
+
+await ok("T06 Revision：例外元数据接受 uint32 全范围，拒绝越界与小数", () => {
+  const maxDoc = JSON.stringify({
+    protocol: "onepass-modern-v1",
+    profileSalt: GOLDEN_SALT,
+    siteId: "example.com",
+    accountId: "",
+    revision: 4294967295,
+    length: 16,
+    charset: PRESETS.common72,
+    requiredMask: 15,
+  });
+  assert.equal(parseExceptionMetadata(maxDoc).metadata.revision, 4294967295);
+  for (const revision of [4294967296, -1, 1.5]) {
+    const doc = maxDoc.replace("4294967295", String(revision));
+    assert.throws(() => parseExceptionMetadata(doc), /revision/);
+  }
+});
+
+await ok("T01 持久备份：修改配置前可备份、可列出、可识别当前配置", async () => {
+  memory.clear();
+  const profile = await buildGlobalProfile({
+    saltB64: GOLDEN_SALT,
+    defaults: { length: 16, charset: PRESETS.common72 as string, requiredMask: 15 },
+  });
+  saveStore({
+    schema: "onepass.v1.store",
+    version: 3,
+    profile,
+    legacy: [],
+    migration: { pending: false, candidateId: null, notes: [] },
+    preferences: {},
+  });
+  const key = backupProfileDocument(profile);
+  const backups = listProfileBackups();
+  assert.equal(backups.length, 1);
+  assert.equal(backups[0]!.key, key);
+  assert.equal(JSON.parse(backups[0]!.text).profile.saltB64, GOLDEN_SALT);
+  assert.equal(persistedProfileId(), profile.id);
+});
+
+await ok("T10 删除历史备份不影响全局配置自动备份", async () => {
+  memory.set(`${BACKUP_KEY_PREFIX}2026-01-01`, "legacy");
+  removeLegacyBackups();
+  assert.equal(memory.has(`${BACKUP_KEY_PREFIX}2026-01-01`), false);
+  assert.equal(listProfileBackups().length >= 1, true, "profile- 前缀自动备份必须保留");
+  assert.ok(memory.has(STORE_KEY), "全局配置本体不得被删除");
 });
 
 await ok("newSaltB64 每次不同且解码为 16 字节", async () => {

@@ -180,13 +180,15 @@ try {
   report.observations.v1HtmlHeaders = htmlHeaders;
   check("无 COOP/COEP 响应头", !htmlHeaders["cross-origin-opener-policy"] && !htmlHeaders["cross-origin-embedder-policy"], JSON.stringify(htmlHeaders));
 
-  await page.type("input.secret-input", GOLDEN.master);
+  await page.type('[data-testid="site-input"]', GOLDEN.siteId);
+  await page.type('[data-testid="master-input"]', GOLDEN.master);
   await page.click('[data-testid="generate-button"]');
   await page.waitForSelector('[data-testid="generated-password"]', { timeout: 40000 });
-  const onlinePassword = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
+  await page.click('[data-testid="toggle-visibility"]');
+  await page.waitForFunction(() => !(document.querySelector('[data-testid="generated-password"]')?.textContent ?? "").includes("•"), { timeout: 5000 });
+  const onlinePassword = await page.$eval('[data-testid="generated-password"]', (node) => node.textContent?.trim() ?? "");
   check("在线 GV-001", onlinePassword === GOLDEN.password, onlinePassword);
-  const onlineMeta = await page.evaluate(() => document.querySelector('[data-testid="generated-meta"]')?.textContent?.replace(/\s+/g, " ") ?? "");
-  check("生成元信息展示长度 16", /长度 16/.test(onlineMeta), onlineMeta);
+  check("结果区展示", Boolean(await page.$('[data-testid="result-panel"]')));
 
   const swInfo = await page.evaluate(async () => {
     const ready = await Promise.race([navigator.serviceWorker.ready, new Promise((resolve) => setTimeout(() => resolve(null), 8000))]);
@@ -231,19 +233,21 @@ try {
   }
   check("断网后重开 v1 外壳", offlineLoaded, report.offlineError ?? "");
 
-  await offlinePage.type("input.secret-input", GOLDEN.master);
+  await offlinePage.type('[data-testid="site-input"]', GOLDEN.siteId);
+  await offlinePage.type('[data-testid="master-input"]', GOLDEN.master);
   await offlinePage.click('[data-testid="generate-button"]');
   let offlinePassword = "";
   let offlineDetail = "";
   try {
     await offlinePage.waitForSelector('[data-testid="generated-password"]', { timeout: 60000 });
-    offlinePassword = await offlinePage.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
+    await offlinePage.click('[data-testid="toggle-visibility"]');
+    await offlinePage.waitForFunction(() => !(document.querySelector('[data-testid="generated-password"]')?.textContent ?? "").includes("•"), { timeout: 5000 });
+    offlinePassword = await offlinePage.$eval('[data-testid="generated-password"]', (node) => node.textContent?.trim() ?? "");
   } catch {
     offlineDetail = await offlinePage.evaluate(() => document.querySelector(".error")?.textContent?.trim() ?? "无结果").catch(() => "");
   }
   check("断网重开后 GV-001 一致", offlinePassword === GOLDEN.password, `${offlinePassword} ${offlineDetail}`);
-  const offlineMeta = await offlinePage.evaluate(() => document.querySelector('[data-testid="generated-meta"]')?.textContent?.replace(/\s+/g, " ") ?? "");
-  check("断网生成元信息展示长度 16", /长度 16/.test(offlineMeta), offlineMeta);
+  check("断网结果区展示", Boolean(await offlinePage.$('[data-testid="result-panel"]')));
   await offlinePage.setOfflineMode(false);
 
   // ---- 3. manifest ----
@@ -287,3 +291,5 @@ try {
   await new Promise((resolve) => server.close(resolve));
 }
 console.log(`生产/离线验收通过（${checks.length} 项）→ ${path.relative(ROOT, OUT)}`);
+
+

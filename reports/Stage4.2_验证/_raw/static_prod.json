@@ -1,0 +1,68 @@
+{
+  "dist": "E:\\github\\group-e-cloud\\1pass\\v1\\dist-prod",
+  "subpath": "/onepass/",
+  "checks": [
+    {
+      "name": "T13 子路径静态加载成功",
+      "ok": true,
+      "detail": "http://127.0.0.1:48161/onepass/"
+    },
+    {
+      "name": "T13 生产运行期无未捕获错误",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "T13 生产 HTML 无 CSP meta（已知限制）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "T13 响应头无 COOP/COEP/CORP",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "T13 SW 已注册且作用域限定在子路径",
+      "ok": true,
+      "detail": "{\"scope\":\"http://127.0.0.1:48161/onepass/\",\"active\":\"activated\",\"waiting\":null,\"installing\":null,\"consoleLines\":[]}"
+    },
+    {
+      "name": "T13 v1 预缓存建立",
+      "ok": true,
+      "detail": "onepass-v1-mxmtwitt"
+    },
+    {
+      "name": "T13 子路径下生成 GV-001",
+      "ok": true,
+      "detail": "YFyzkdYua9m$Z6_p"
+    },
+    {
+      "name": "T13 断网重开仍可加载页面",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "T13 断网重开复现 GV-001",
+      "ok": true,
+      "detail": "YFyzkdYua9m$Z6_p"
+    },
+    {
+      "name": "T13 无第三方请求",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "thirdParty": [],
+  "headers": {
+    "/onepass/": {
+      "connection": "keep-alive",
+      "date": "Mon, 14 Dec 2026 05:26:52 GMT",
+      "keep-alive": "timeout=5",
+      "cache-control": "no-store",
+      "content-length": "616",
+      "content-type": "text/html; charset=utf-8"
+    }
+  },
+  "cspMeta": "absent"
+}

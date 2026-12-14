@@ -89,7 +89,7 @@ function onCharset(event: Event): void {
       >
         {{ item.label }}
       </button>
-      <span v-if="preset === 'custom'" class="chip chip-active" data-testid="preset-custom">自定义</span>
+      <span v-if="preset === 'custom'" class="chip chip-active" data-testid="preset-custom">自定义字符</span>
     </div>
 
     <div class="flex flex-wrap items-end gap-4">

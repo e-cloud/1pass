@@ -1,0 +1,25 @@
+{
+  "maxRevision": {
+    "password": "L*gOFIkBmtb1tgTi",
+    "attempts": 1,
+    "bytesConsumed": 18
+  },
+  "accountId": {
+    "password": "t@!Lk%Agxe9eMoF4",
+    "attempts": 1,
+    "bytesConsumed": 22
+  },
+  "orderedCharset": {
+    "password": "5Ix_3RjQnN0TbUcb",
+    "attempts": 1,
+    "bytesConsumed": 18
+  },
+  "revision3": {
+    "password": "rJh$QwE8G&#RTOS*",
+    "attempts": 1,
+    "bytesConsumed": 21
+  },
+  "exceptionSalt": {
+    "password": "Vq0@TA^-_H08b4oK"
+  }
+}

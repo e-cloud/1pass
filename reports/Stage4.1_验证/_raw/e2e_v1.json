@@ -1,65 +1,18 @@
 {
   "stage": "stage4",
   "browser": "Chrome/159.0.8154.58",
-  "dist": "dist",
-  "v1Base": "/v1/",
+  "dist": "v1/dist",
+  "v1Base": "/",
   "capabilities": {
-    "rootEntry": true,
-    "v0": true
+    "rootEntry": false,
+    "v0": false
   },
   "meta": {
-    "schemaVersion": 2,
-    "buildId": "mxm6vx5o",
-    "v1BuildId": "mxm6vx5o",
-    "v0Version": "0.5.1",
-    "builtAt": "2026-12-13T18:40:59.095Z",
-    "serviceWorker": {
-      "root": "none",
-      "v1": "onepass-v1-mxm6vx5o",
-      "v0": "onepass-v0-*"
-    },
-    "entry": {
-      "root": "/",
-      "v0": "/v0/",
-      "v1": "/v1/",
-      "legacyPwa": "/pwa.html"
-    },
-    "sizes": {
-      "rootIndexBytes": 8022,
-      "rootAppBytes": 1910,
-      "rootStylesBytes": 2890,
-      "rootPwaBytes": 1430,
-      "v1AssetsBytes": 482701,
-      "v0TotalBytes": 353955
-    }
+    "buildId": "v1-only",
+    "v1BuildId": "unknown"
   },
-  "startedAt": "2026-12-13T18:43:06.392Z",
+  "startedAt": "2026-12-14T05:25:30.832Z",
   "checks": [
-    {
-      "name": "入口标题",
-      "ok": true,
-      "detail": "OnePass"
-    },
-    {
-      "name": "入口包含 v1 链接",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "入口包含 v0 链接",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "入口不加载 v1 资源",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "入口无三方请求",
-      "ok": true,
-      "detail": ""
-    },
     {
       "name": "U18 损坏存储 → 显示提示且不覆盖",
       "ok": true,
@@ -93,7 +46,7 @@
     {
       "name": "U01 只有一份全局配置",
       "ok": true,
-      "detail": "\"JfUeGpp9titb0eCCWpqUvA\""
+      "detail": "\"gJZ3n0Mt39_iy8rZzTTkhw\""
     },
     {
       "name": "U02 GV-001 密码一致",
@@ -104,6 +57,11 @@
       "name": "U02 默认遮蔽",
       "ok": true,
       "detail": "••••••••••••••••"
+    },
+    {
+      "name": "U02/T09 默认遮蔽时 DOM 无密码副本",
+      "ok": true,
+      "detail": ""
     },
     {
       "name": "U02 可显示明文",
@@ -123,7 +81,7 @@
     {
       "name": "U02 成功后 Worker 已终止",
       "ok": true,
-      "detail": "{\"workerAlive\":false,\"pending\":0,\"generation\":3,\"active\":false}"
+      "detail": "{\"workerAlive\":false,\"pending\":0,\"generation\":4,\"active\":false}"
     },
     {
       "name": "U02 页面无后端/KDF 选择器",
@@ -156,7 +114,7 @@
       "detail": "YFyzkdYua9m$Z6_p"
     },
     {
-      "name": "U05 不同账号得到不同密码",
+      "name": "U05 账号参数与独立参考实现一致",
       "ok": true,
       "detail": "t@!Lk%Agxe9eMoF4"
     },
@@ -174,6 +132,31 @@
       "name": "U06 Revision 复原后复现",
       "ok": true,
       "detail": "YFyzkdYua9m$Z6_p"
+    },
+    {
+      "name": "T06 最大 Revision 与独立参考实现一致",
+      "ok": true,
+      "detail": "L*gOFIkBmtb1tgTi"
+    },
+    {
+      "name": "T06 最大值时 + 按钮禁用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "T06 Revision 未被截断为负数",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "T03 换站点重置账号",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "T03 换站点重置轮换编号",
+      "ok": true,
+      "detail": ""
     },
     {
       "name": "U07 纯数字规则生成 11 位数字",
@@ -202,6 +185,11 @@
     },
     {
       "name": "U10 保序字符集生成只含其字符",
+      "ok": true,
+      "detail": "5Ix_3RjQnN0TbUcb"
+    },
+    {
+      "name": "U10 保序字符集结果与独立参考实现一致",
       "ok": true,
       "detail": "5Ix_3RjQnN0TbUcb"
     },
@@ -246,12 +234,12 @@
       "detail": "YFyzkdYua9m$Z6_p"
     },
     {
-      "name": "U14 结果标记来源=例外",
+      "name": "U14/T08 结果区标明例外来源",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "U16 例外 Salt 生成结果与全局不同",
+      "name": "U16 例外 Salt 结果与独立参考实现一致",
       "ok": true,
       "detail": "Vq0@TA^-_H08b4oK"
     },
@@ -296,6 +284,11 @@
       "detail": ""
     },
     {
+      "name": "T01 修改默认规则前留下自动备份",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "U19 导入后指纹复原",
       "ok": true,
       "detail": ""
@@ -304,6 +297,31 @@
       "name": "U19 导入后默认长度复原",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "T11 V1 缓存被清理",
+      "ok": true,
+      "detail": "onepass-v0-e2e,1pass-precache-e2e"
+    },
+    {
+      "name": "T11 V0 缓存保留",
+      "ok": true,
+      "detail": "onepass-v0-e2e,1pass-precache-e2e"
+    },
+    {
+      "name": "T11 根/历史缓存保留",
+      "ok": true,
+      "detail": "onepass-v0-e2e,1pass-precache-e2e"
+    },
+    {
+      "name": "T02 损坏后可粘贴备份恢复",
+      "ok": true,
+      "detail": "11DABDA1"
+    },
+    {
+      "name": "T02 恢复后仍复现 GV-001",
+      "ok": true,
+      "detail": "YFyzkdYua9m$Z6_p"
     },
     {
       "name": "U20 取消提示出现",
@@ -318,7 +336,7 @@
     {
       "name": "U20 取消后 Worker 终止",
       "ok": true,
-      "detail": "{\"workerAlive\":false,\"pending\":0,\"generation\":4,\"active\":false}"
+      "detail": "{\"workerAlive\":false,\"pending\":0,\"generation\":7,\"active\":false}"
     },
     {
       "name": "U20 参数变化使旧结果失效",
@@ -381,19 +399,9 @@
       "detail": ""
     },
     {
-      "name": "U23 v0 页面可加载",
+      "name": "v1 运行期无未捕获错误",
       "ok": true,
-      "detail": "OnePass - Mobile Version"
-    },
-    {
-      "name": "U23 v0 SW 作用域 /v0/",
-      "ok": true,
-      "detail": "http://127.0.0.1:48111/v0/"
-    },
-    {
-      "name": "U23 v0 使用自己的 sw.js",
-      "ok": true,
-      "detail": "http://127.0.0.1:48111/v0/sw.js"
+      "detail": ""
     }
   ],
   "observations": {
@@ -401,12 +409,8 @@
       "desktop-generate.png",
       "desktop-settings.png",
       "narrow-generate.png"
-    ],
-    "v0ServiceWorker": {
-      "scope": "http://127.0.0.1:48111/v0/",
-      "script": "http://127.0.0.1:48111/v0/sw.js"
-    }
+    ]
   },
   "result": "PASS",
-  "finishedAt": "2026-12-13T18:43:32.696Z"
+  "finishedAt": "2026-12-14T05:25:58.608Z"
 }

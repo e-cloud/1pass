@@ -21,29 +21,29 @@ export const CLASS_DEFS = Object.freeze([
 export const PRESET_DEFS = Object.freeze([
   {
     id: "common72",
-    label: "常用72",
-    hint: "大小写 + 数字 + 10 个常用符号，四类必含",
+    label: "通用密码",
+    hint: "72 个字符：大小写 + 数字 + 10 个符号，四类必含",
     charset: PRESETS.common72,
     mask: 15,
   },
   {
     id: "alnum62",
-    label: "字母数字62",
-    hint: "大小写 + 数字，三类必含，不含符号",
+    label: "字母与数字",
+    hint: "62 个字符：大小写 + 数字，三类必含，不含符号",
     charset: PRESETS.alphanumeric,
     mask: 7,
   },
   {
     id: "digits10",
-    label: "纯数字10",
-    hint: "只允许数字",
+    label: "纯数字",
+    hint: "10 个数字，只允许数字",
     charset: PRESETS.digits,
     mask: 4,
   },
   {
     id: "ascii94",
-    label: "ASCII94",
-    hint: "全部可打印非空格 ASCII，四类必含",
+    label: "完整字符集",
+    hint: "94 个可打印非空格 ASCII，四类必含",
     charset: PRESETS.ascii94,
     mask: 15,
   },
@@ -159,7 +159,8 @@ export function validateEditor({ length, charset, mask }) {
 /** 供界面展示的一行策略摘要（不含秘密）：位长 · 预设 · 必含类别。 */
 export function policySummary({ length, charset, mask }) {
   const preset = matchPreset(charset, mask);
-  const presetLabel = preset === "custom" ? "自定义" : PRESET_DEFS.find((item) => item.id === preset)?.label ?? "自定义";
+  const presetLabel =
+    preset === "custom" ? "自定义字符" : PRESET_DEFS.find((item) => item.id === preset)?.label ?? "自定义字符";
   const requiredCount = [1, 2, 4, 8].filter((bit) => (mask & bit) !== 0).length;
   const requiredText =
     requiredCount === 0 ? "无必含" : requiredCount === 4 ? "四类字符必含" : `${requiredCount} 类字符必含`;

@@ -9,8 +9,18 @@
  * 安全边界不变：一次性 Worker、迟到消息丢弃、成功/失败/取消后终止；主密码只在本页内存中，
  * 结果默认遮蔽、120 秒自动清除，任何影响输出的参数变化都会让旧结果立即消失。
  */
-import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
-import { activeProfile, clearGenerated, downloadText, resolveMigration, setNotice, setProfile, state } from "../lib/state";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import {
+  activeProfile,
+  clearGenerated,
+  downloadText,
+  importProfile,
+  rawStoreText,
+  resolveMigration,
+  setNotice,
+  setProfile,
+  state,
+} from "../lib/state";
 import { buildGlobalProfile, APP_VERSION } from "../lib/profile";
 import { derivePassword, cancelDerivations, terminateWorker } from "../lib/argon2";
 import { parseExceptionMetadata } from "../lib/exception.mjs";
@@ -28,6 +38,14 @@ const busy = ref(false);
 const error = ref("");
 const revealed = ref(false);
 const remaining = ref(0);
+/** 上一次生效的 Site ID：仅用于“换站后重置账号/轮换”的判断（必须在 immediate watch 之前声明）。 */
+let previousSiteId = "";
+/** 派生/计时状态同样必须先于 immediate watch 声明，避免 setup 期间访问未初始化的 let（TDZ）。 */
+let epoch = 0;
+let countdown: ReturnType<typeof setInterval> | null = null;
+let countdownDeadline = 0;
+let countdownGeneration = 0;
+
 const policyOpen = ref(false);
 const accountOpen = ref(false);
 const siteEditOpen = ref(false);
@@ -37,6 +55,10 @@ const exceptionError = ref("");
 const exceptionActive = ref(false);
 /** 例外模式下的完整自包含参数（含 Salt 覆盖），退出时清空。 */
 const exceptionMeta = ref<ReturnType<typeof parseExceptionMetadata>["metadata"] | null>(null);
+const restoreText = ref("");
+const restoreError = ref("");
+const restoreBusy = ref(false);
+const restoreOpen = ref(false);
 const siteMode = ref<"auto" | "manual">("auto");
 const manualSiteId = ref("");
 const siteConfirmed = ref(false);
@@ -134,6 +156,19 @@ const accountSummary = computed(() => {
   if (!account && form.revision === 0) return "默认";
   return `${account || "无账号"} · 轮换 ${form.revision}`;
 });
+/** 非默认规则必须在折叠状态下也能被识别，避免“高级设置/已启用”这类模糊提示。 */
+const policyAdjusted = computed(() => {
+  const base = defaults.value;
+  if (!base || exceptionActive.value) return false;
+  return base.length !== form.length || base.charset !== form.charset || base.requiredMask !== form.requiredMask;
+});
+const exceptionSaltDiff = computed(
+  () =>
+    exceptionActive.value &&
+    !!exceptionMeta.value &&
+    !!profile.value &&
+    exceptionMeta.value.profileSalt !== profile.value.saltB64,
+);
 const canGenerate = computed(() => {
   if (state.store.migration.pending) return false;
   if (!profile.value && !exceptionActive.value) return false;
@@ -145,17 +180,21 @@ const canGenerate = computed(() => {
 });
 const masked = computed(() => (state.generated ? "•".repeat(state.generated.password.length) : ""));
 
-let epoch = 0;
-let countdown: ReturnType<typeof setInterval> | null = null;
-
 function resetFormToDefaults(): void {
   const base = defaults.value ?? { length: 16, charset: PRESETS.common72 as string, requiredMask: 15 };
   form.length = base.length;
   form.charset = base.charset;
   form.requiredMask = base.requiredMask;
+  form.accountId = "";
+  form.revision = 0;
   policyOpen.value = false;
   accountOpen.value = false;
   siteEditOpen.value = false;
+  siteConfirmed.value = false;
+  previousSiteId = "";
+  restoreOpen.value = false;
+  restoreText.value = "";
+  restoreError.value = "";
   exceptionActive.value = false;
   exceptionMeta.value = null;
   exceptionText.value = "";
@@ -164,24 +203,46 @@ function resetFormToDefaults(): void {
 }
 
 function stopCountdown(): void {
+  countdownGeneration += 1;
   if (countdown) {
     clearInterval(countdown);
     countdown = null;
   }
+  countdownDeadline = 0;
   remaining.value = 0;
 }
 
+/**
+ * 结果过期使用绝对截止时间，而不是“每秒减一”：后台标签页的定时器可能被延迟，
+ * 恢复可见时按真实时钟重新计算；旧计时器不会清掉新结果（按 generation 判断）。
+ */
 function startCountdown(): void {
   stopCountdown();
-  remaining.value = countdownMs / 1000;
+  const generation = ++countdownGeneration;
+  countdownDeadline = Date.now() + countdownMs;
+  remaining.value = Math.ceil(countdownMs / 1000);
   countdown = setInterval(() => {
-    remaining.value -= 1;
-    if (remaining.value <= 0) {
+    if (generation !== countdownGeneration) return;
+    const left = countdownDeadline - Date.now();
+    remaining.value = Math.max(0, Math.ceil(left / 1000));
+    if (left <= 0) {
       stopCountdown();
       clearGenerated();
       setNotice("生成结果已按时间自动清除。");
     }
   }, 1000);
+}
+
+/** 后台标签页的定时器可能被节流；回到前台时按真实截止时间补算一次。 */
+function recheckCountdown(): void {
+  if (!countdownDeadline) return;
+  const left = countdownDeadline - Date.now();
+  remaining.value = Math.max(0, Math.ceil(left / 1000));
+  if (left <= 0) {
+    stopCountdown();
+    clearGenerated();
+    setNotice("生成结果已按时间自动清除。");
+  }
 }
 
 /** 终止 Worker + 清空主密码 + 旧结果失效；不清空用户正在编辑的其它输入。 */
@@ -225,6 +286,26 @@ watch(
   () => [form.siteInput, manualSiteId.value, siteMode.value].join("\u0000"),
   () => {
     siteConfirmed.value = false;
+  },
+);
+
+/**
+ * T03：实际站点标识变化时，恢复默认账户参数（账号、轮换编号）。
+ * 同一站点内修改 URL 路径不会触发（siteId 不变）；逐字符输入也不会反复重置，
+ * 只在“有效站点标识从 A 变成 B”时执行一次。密码规则属于用户显式调整的临时覆盖，
+ * 通过摘要中的“已调整”标记继续可见，不会静默继承。
+ */
+watch(
+  () => effective.value.siteId,
+  (next, prev) => {
+    const before = prev || previousSiteId;
+    previousSiteId = next;
+    if (exceptionActive.value) return;
+    if (!before || !next || before === next) return;
+    if (!form.accountId && form.revision === 0) return;
+    form.accountId = "";
+    form.revision = 0;
+    setNotice("站点标识已变化，已恢复默认账号与轮换编号；密码规则摘要会标明是否已调整。");
   },
 );
 
@@ -343,12 +424,12 @@ function clearResult(): void {
 
 function adjustRevision(delta: number): void {
   const next = Math.trunc(form.revision) + delta;
-  form.revision = Math.min(0x7fffffff, Math.max(0, next));
+  form.revision = Math.min(0xffffffff, Math.max(0, next));
 }
 
 function onRevisionInput(event: Event): void {
   const value = Number((event.target as HTMLInputElement).value);
-  form.revision = Number.isFinite(value) ? Math.min(0x7fffffff, Math.max(0, Math.trunc(value))) : 0;
+  form.revision = Number.isFinite(value) ? Math.min(0xffffffff, Math.max(0, Math.trunc(value))) : 0;
 }
 
 function onManualSiteInput(event: Event): void {
@@ -383,6 +464,8 @@ function closeException(): void {
   exceptionMeta.value = null;
   exceptionText.value = "";
   exceptionError.value = "";
+  form.accountId = "";
+  form.revision = 0;
   invalidateResultOnly();
   setNotice("已退出例外模式：Salt 覆盖已清除，恢复使用全局配置。");
 }
@@ -404,14 +487,11 @@ async function parseAndGenerate(): Promise<void> {
   }
 }
 
-/** 导出当前完整有效参数（默认模式=全局 Salt+当前表单；例外模式=例外参数）。 */
-function exportException(): void {
+/** 当前完整有效派生参数（默认模式=全局 Salt+当前表单；例外模式=例外参数）。 */
+function currentParamsDocument(): Record<string, unknown> | null {
   const params = effective.value;
-  if (!params.saltB64 || !params.siteId) {
-    error.value = "当前没有可导出的有效参数（缺少 Salt 或站点标识）";
-    return;
-  }
-  const doc = {
+  if (!params.saltB64 || !params.siteId) return null;
+  return {
     protocol: "onepass-modern-v1",
     profileSalt: params.saltB64,
     siteId: params.siteId,
@@ -422,8 +502,62 @@ function exportException(): void {
     requiredMask: params.requiredMask,
     appVersion: APP_VERSION,
   };
+}
+
+/**
+ * 导出“当前参数”而不是“最近生成结果的参数”：生成结果在参数变化时会立即失效，
+ * 因此二者始终一致；未生成过密码时也允许导出，但界面文案不声称它已经过网站验证。
+ */
+function exportException(): void {
+  const params = effective.value;
+  const doc = currentParamsDocument();
+  if (!doc) {
+    error.value = "当前没有可导出的有效参数（缺少 Salt 或站点标识）";
+    return;
+  }
   downloadText(`onepass-exception-${params.siteId.replace(/[^a-z0-9.-]+/gi, "_") || "site"}.json`, JSON.stringify(doc, null, 2));
-  setNotice("已导出例外参数；请保存在外部（如密码管理器条目附件），丢失后只能凭完整输入重建。");
+  setNotice("已导出当前完整参数（不是生成历史）；请保存在外部，丢失后只能凭完整输入重建。");
+}
+
+async function copyExceptionJson(): Promise<void> {
+  const doc = currentParamsDocument();
+  if (!doc) {
+    error.value = "当前没有可复制的有效参数（缺少 Salt 或站点标识）";
+    return;
+  }
+  copyToClipboard(JSON.stringify(doc), "已复制当前参数 JSON，可直接粘贴到 KeePass 自定义字段");
+}
+
+async function restoreFromText(): Promise<void> {
+  restoreError.value = "";
+  if (!restoreText.value.trim()) {
+    restoreError.value = "请先粘贴全局配置 JSON。";
+    return;
+  }
+  restoreBusy.value = true;
+  try {
+    const outcome = await importProfile(restoreText.value);
+    restoreText.value = "";
+    restoreOpen.value = false;
+    setNotice(
+      outcome.notes.length > 0
+        ? `已恢复全局配置。${outcome.notes.join(" ")}`
+        : "已恢复全局配置；相同输入会复现原来的密码。",
+    );
+  } catch (err) {
+    restoreError.value = (err as Error).message;
+  } finally {
+    restoreBusy.value = false;
+  }
+}
+
+function downloadRawStoreText(): void {
+  const text = rawStoreText();
+  if (!text) {
+    error.value = "没有可下载的原始存储文本";
+    return;
+  }
+  downloadText("onepass-v1-store-corrupted.json", text);
 }
 
 async function chooseMigration(useCandidate: boolean): Promise<void> {
@@ -448,7 +582,12 @@ async function createFirstProfile(): Promise<void> {
   }
 }
 
+onMounted(() => {
+  document.addEventListener("visibilitychange", recheckCountdown);
+});
+
 onBeforeUnmount(() => {
+  document.removeEventListener("visibilitychange", recheckCountdown);
   epoch += 1;
   terminateWorker("UNMOUNT", "页面已离开");
   stopCountdown();
@@ -458,8 +597,39 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="stack" data-testid="generate-panel">
+    <!-- 配置损坏：不静默生成新 Salt，先保住原始数据 -->
+    <section v-if="state.corrupted" class="card card-main border-danger/30" data-testid="generate-corrupted">
+      <h2 class="card-title text-danger"><Icon name="alert" :size="17" />本地配置损坏，已停止写入</h2>
+      <p class="mt-1 text-[13.5px] leading-relaxed text-muted">
+        {{ state.errorMessage }} 为避免覆盖原始数据，本页不会创建新配置或生成密码。可以先下载原始存储文本，再用备份恢复。
+      </p>
+      <div class="row mt-4">
+        <button type="button" class="btn-ghost" data-testid="download-corrupted-store" @click="downloadRawStoreText">
+          <Icon name="download" :size="16" /> 下载原始存储
+        </button>
+        <button type="button" class="btn-primary" data-testid="restore-from-backup" @click="restoreOpen = !restoreOpen">
+          <Icon name="upload" :size="16" /> 用备份恢复
+        </button>
+      </div>
+      <div v-if="restoreOpen" class="mt-3 flex flex-col gap-2" data-testid="restore-panel-corrupted">
+        <textarea
+          v-model="restoreText"
+          class="textarea-mono"
+          rows="4"
+          spellcheck="false"
+          placeholder="粘贴 onepass.v1.global 全局配置 JSON"
+          data-testid="restore-text"
+        />
+        <p v-if="restoreError" class="text-[13px] text-danger" data-testid="restore-error">{{ restoreError }}</p>
+        <button type="button" class="btn-primary self-start" :disabled="restoreBusy" data-testid="restore-confirm" @click="restoreFromText">
+          {{ restoreBusy ? "恢复中…" : "导入并恢复" }}
+        </button>
+      </div>
+      <p class="help">损坏数据不会自动删除；只有你显式导入或重置时才会覆盖。</p>
+    </section>
+
     <!-- 迁移待确认：必须由用户显式选择，不静默转换 -->
-    <section v-if="state.store.migration.pending" class="card card-main border-warn/30" data-testid="migration-panel">
+    <section v-else-if="state.store.migration.pending" class="card card-main border-warn/30" data-testid="migration-panel">
       <h2 class="card-title text-warn"><Icon name="alert" :size="17" />检测到多份可用的旧版配置</h2>
       <p class="help">需要你先做一次选择；原始旧数据全部保留，不会被删除或覆盖。</p>
       <ul class="mt-2 flex flex-col gap-1 text-[13px] text-muted">
@@ -489,7 +659,28 @@ onBeforeUnmount(() => {
         <button type="button" class="btn-primary" data-testid="create-profile" @click="createFirstProfile">
           <Icon name="plus" :size="17" /> 创建全局配置
         </button>
+        <button type="button" class="btn-ghost" data-testid="restore-profile" @click="restoreOpen = !restoreOpen">
+          <Icon name="upload" :size="16" /> 恢复已有配置
+        </button>
         <button type="button" class="btn-quiet" data-testid="exception" @click="openException">已有例外参数？用它恢复</button>
+      </div>
+      <div v-if="restoreOpen" class="mt-3 flex flex-col gap-2" data-testid="restore-panel">
+        <p class="text-[12.5px] leading-relaxed text-muted">
+          换机、清理浏览器数据或重装后，用之前导出的全局配置 JSON 恢复。恢复后相同的网站、账号与轮换编号会得到原来的密码。
+        </p>
+        <textarea
+          v-model="restoreText"
+          class="textarea-mono"
+          rows="4"
+          spellcheck="false"
+          placeholder="粘贴 onepass.v1.global 全局配置 JSON"
+          data-testid="restore-text"
+        />
+        <p v-if="restoreError" class="text-[13px] text-danger" data-testid="restore-error">{{ restoreError }}</p>
+        <button type="button" class="btn-primary self-start" :disabled="restoreBusy" data-testid="restore-confirm" @click="restoreFromText">
+          {{ restoreBusy ? "恢复中…" : "导入并恢复" }}
+        </button>
+        <p class="help">配置里只有 Salt 与默认规则，不包含主密码。</p>
       </div>
     </section>
 
@@ -517,6 +708,12 @@ onBeforeUnmount(() => {
         <div class="notice-warn text-[12.5px]">
           例外参数是自包含的：Salt、站点标识、账号、轮换编号与密码规则都来自参数本身，不会与全局配置混合。
         </div>
+        <p class="notice-warn text-[12.5px]" data-testid="exception-source-note">
+          <template v-if="exceptionSaltDiff">
+            正在使用例外参数：它的 Salt 与当前全局配置不同，密码只由这段参数重建，不依赖当前配置。
+          </template>
+          <template v-else>正在使用例外参数：本次密码只由这段参数重建，不读取当前全局配置。</template>
+        </p>
         <label class="field">
           <span class="label">例外参数 JSON</span>
           <textarea
@@ -564,6 +761,10 @@ onBeforeUnmount(() => {
           </button>
           <button type="button" class="btn-ghost h-12" data-testid="exception-exit" @click="closeException">退出例外模式</button>
         </div>
+        <button v-if="exceptionMeta" type="button" class="btn-quiet self-start" data-testid="exception-copy-json" @click="copyExceptionJson">
+          <Icon name="copy" :size="15" /> 复制当前完整参数 JSON
+        </button>
+        <p v-if="copyFeedback" class="text-[12.5px] text-ok" data-testid="exception-copy-feedback">{{ copyFeedback }}</p>
         <p class="help">退出后恢复全局 Salt；例外参数不会写回全局配置。</p>
       </div>
 
@@ -668,6 +869,7 @@ onBeforeUnmount(() => {
             <span class="fold-title"><Icon name="sliders" :size="17" /> 密码规则</span>
             <span class="flex min-w-0 items-center gap-2">
               <span class="fold-summary" data-testid="policy-summary">{{ policySummary }}</span>
+              <span v-if="policyAdjusted" class="badge badge-warn" data-testid="policy-adjusted">已调整</span>
               <Icon name="chevron-down" :size="16" :class="policyOpen ? 'rotate-180' : ''" />
             </span>
           </button>
@@ -723,6 +925,7 @@ onBeforeUnmount(() => {
                   type="button"
                   class="btn-ghost h-11 w-11 px-0 text-[17px]"
                   aria-label="轮换编号减一"
+                  :disabled="form.revision <= 0"
                   data-testid="revision-dec"
                   @click="adjustRevision(-1)"
                 >
@@ -733,7 +936,7 @@ onBeforeUnmount(() => {
                   class="input h-11 w-24 text-center font-mono"
                   type="number"
                   min="0"
-                  max="2147483647"
+                  max="4294967295"
                   step="1"
                   inputmode="numeric"
                   aria-label="密码轮换编号"
@@ -744,6 +947,7 @@ onBeforeUnmount(() => {
                   type="button"
                   class="btn-ghost h-11 w-11 px-0 text-[17px]"
                   aria-label="轮换编号加一"
+                  :disabled="form.revision >= 0xffffffff"
                   data-testid="revision-inc"
                   @click="adjustRevision(1)"
                 >
@@ -802,8 +1006,6 @@ onBeforeUnmount(() => {
         <code
           class="pw-value mt-2.5 block text-center"
           data-testid="generated-password"
-          :data-password="state.generated.password"
-          :data-source="state.generated.source"
           >{{ revealed ? state.generated.password : masked }}</code
         >
         <p class="mt-2.5 text-center text-[12px] text-muted">结果不会写入本机存储，120 秒后自动清除。</p>
@@ -816,7 +1018,7 @@ onBeforeUnmount(() => {
           <Icon name="upload" :size="15" /> 导入例外参数
         </button>
         <button type="button" class="link-quiet" data-testid="export-exception" @click="exportException">
-          <Icon name="download" :size="15" /> 导出例外参数
+          <Icon name="download" :size="15" /> 导出当前参数
         </button>
       </div>
     </section>

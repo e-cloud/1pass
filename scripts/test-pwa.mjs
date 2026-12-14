@@ -43,6 +43,11 @@ const GOLDEN_MASTER = "test-only-master-🔒";
 const GOLDEN_PASSWORD = "YFyzkdYua9m$Z6_p";
 const GOLDEN_FINGERPRINT = "11DA-DEFB-BDA1";
 const FIXED_KDF_TEXT = "64 MiB / t=3 / p=1 / 32 字节";
+// 由 validation/stage1/reference/onepass_ref.py 独立计算（scripts/gen-stage42-vectors.py）。
+const VECTOR_MAX_REVISION = "L*gOFIkBmtb1tgTi";
+const VECTOR_ACCOUNT = "t@!Lk%Agxe9eMoF4";
+const VECTOR_ORDERED = "5Ix_3RjQnN0TbUcb";
+const VECTOR_EXCEPTION_SALT = "Vq0@TA^-_H08b4oK";
 
 if (!existsSync(path.join(DIST, "index.html"))) {
   throw new Error(`未找到构建产物：${DIST}（先运行 node scripts/build.mjs 或 VITE_E2E=1 npm --prefix v1 run build）`);
@@ -189,7 +194,8 @@ async function switchTab(page, id) {
   if (id === "settings") {
     await clickTestId(page, "settings-button");
   } else {
-    await clickTestId(page, "back-button");
+    // 生成页已经是当前视图时没有“返回”按钮（例如损坏/迁移状态），直接等待面板即可。
+    if (await hasTestId(page, "back-button")) await clickTestId(page, "back-button");
   }
   await page.waitForSelector(id === "generate" ? '[data-testid="generate-panel"]' : '[data-testid="settings-panel"]', {
     timeout: 8000,
@@ -224,7 +230,25 @@ async function generate(page, { site = "example.com", master = GOLDEN_MASTER, wa
   await clickTestId(page, "generate-button");
   if (!wait) return null;
   await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
-  return page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
+  return readPassword(page);
+}
+
+/**
+ * T09：密码默认不应存在于 DOM 文本或属性里。读取时先点“显示”，读文本节点，再点回“隐藏”；
+ * 同时断言隐藏状态下没有任何元素属性/文本携带真实密码。
+ */
+async function readPassword(page) {
+  const masked = await page.$eval('[data-testid="generated-password"]', (node) => (node.textContent ?? "").includes("•"));
+  if (masked) {
+    await clickTestId(page, "toggle-visibility");
+    await page.waitForFunction(
+      () => !(document.querySelector('[data-testid="generated-password"]')?.textContent ?? "").includes("•"),
+      { timeout: 5000 },
+    );
+  }
+  const value = await page.$eval('[data-testid="generated-password"]', (node) => node.textContent?.trim() ?? "");
+  if (masked) await clickTestId(page, "toggle-visibility");
+  return value;
 }
 
 async function captureDownload(page, trigger) {
@@ -286,6 +310,8 @@ try {
   await page.setViewport({ width: 1180, height: 980 });
   const requests = trackRequests(page);
   page.on("dialog", (dialog) => void dialog.accept());
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
 
   // ---------- 入口页 ----------
   if (HAS_ROOT_ENTRY) {
@@ -335,6 +361,18 @@ try {
   check("U02 GV-001 密码一致", password === GOLDEN_PASSWORD, String(password));
   const masked = await readTestId(page, "generated-password");
   check("U02 默认遮蔽", masked.length === GOLDEN_PASSWORD.length && !masked.includes(GOLDEN_PASSWORD.slice(0, 3)), masked);
+  // T09：默认遮蔽时，真实密码不应出现在任何 DOM 文本或属性里。
+  const domLeak = await page.evaluate((secret) => {
+    const hits = [];
+    for (const element of document.querySelectorAll("*")) {
+      for (const attr of element.attributes) {
+        if (attr.value.includes(secret)) hits.push(`${element.tagName.toLowerCase()}[${attr.name}]`);
+      }
+    }
+    if (document.body.textContent?.includes(secret)) hits.push("text-node");
+    return hits;
+  }, GOLDEN_PASSWORD);
+  check("U02/T09 默认遮蔽时 DOM 无密码副本", domLeak.length === 0, domLeak.join(","));
   await clickTestId(page, "toggle-visibility");
   check("U02 可显示明文", (await readTestId(page, "generated-password")) === GOLDEN_PASSWORD);
   await clickTestId(page, "toggle-visibility");
@@ -387,7 +425,7 @@ try {
   await openAccountFold(page);
   await setTestIdValue(page, "account-input", "alice@example.com");
   const accountPw = await generate(page, { site: "example.com" });
-  check("U05 不同账号得到不同密码", accountPw !== GOLDEN_PASSWORD && accountPw.length === 16, String(accountPw));
+  check("U05 账号参数与独立参考实现一致", accountPw === VECTOR_ACCOUNT, String(accountPw));
   await setTestIdValue(page, "account-input", "");
   const storeAfterAccount = await storeState(page);
   check("U05 账号切换不写存储", JSON.stringify(storeAfterAccount) === JSON.stringify(baseline));
@@ -400,6 +438,24 @@ try {
   await clickTestId(page, "revision-dec");
   const rev0 = await generate(page, { site: "example.com" });
   check("U06 Revision 复原后复现", rev0 === GOLDEN_PASSWORD, String(rev0));
+
+  // ---------- T06 最大 Revision（uint32 全范围） ----------
+  await setTestIdValue(page, "revision-input", "4294967295");
+  const maxRevPw = await generate(page, { site: "example.com" });
+  check("T06 最大 Revision 与独立参考实现一致", maxRevPw === VECTOR_MAX_REVISION, String(maxRevPw));
+  check("T06 最大值时 + 按钮禁用", (await page.$eval('[data-testid="revision-inc"]', (node) => node.disabled)) === true);
+  check("T06 Revision 未被截断为负数", (await page.$eval('[data-testid="revision-input"]', (node) => node.value)) === "4294967295");
+  await setTestIdValue(page, "revision-input", "0");
+
+  // ---------- T03 更换站点重置临时账户参数 ----------
+  await openAccountFold(page);
+  await setTestIdValue(page, "account-input", "alice@example.com");
+  await setTestIdValue(page, "revision-input", "3");
+  await setTestIdValue(page, "site-input", "other-site.example");
+  await sleep(200);
+  check("T03 换站点重置账号", (await page.$eval('[data-testid="account-input"]', (node) => node.value)) === "");
+  check("T03 换站点重置轮换编号", (await page.$eval('[data-testid="revision-input"]', (node) => node.value)) === "0");
+  await setTestIdValue(page, "site-input", "example.com");
 
   // ---------- U07 纯数字 11 位 ----------
   await clickTestId(page, "policy-toggle");
@@ -429,6 +485,7 @@ try {
   await setTestIdValue(page, "policy-charset", ordered);
   const orderedPw = await generate(page, { site: "example.com" });
   check("U10 保序字符集生成只含其字符", [...(orderedPw ?? "")].every((char) => ordered.includes(char)), String(orderedPw));
+  check("U10 保序字符集结果与独立参考实现一致", orderedPw === VECTOR_ORDERED, String(orderedPw));
   check("U10 字符集文本顺序未被改动", (await page.$eval('[data-testid="policy-charset"]', (node) => node.value)) === ordered);
 
   // ---------- U11 非法规则：提示且不生成 ----------
@@ -457,9 +514,9 @@ try {
   await setTestIdValue(page, "master-input", GOLDEN_MASTER);
   await clickTestId(page, "exception-generate");
   await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
-  const exceptionPw = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
+  const exceptionPw = await readPassword(page);
   check("U14 导入例外元数据复现 GV-001", exceptionPw === GOLDEN_PASSWORD, String(exceptionPw));
-  check("U14 结果标记来源=例外", (await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-source"))) === "exception");
+  check("U14/T08 结果区标明例外来源", (await readTestId(page, "exception-source-note")).includes("例外参数"));
   await clickTestId(page, "exception-exit");
 
   // ---------- U16 退出例外模式不继承错误 Salt ----------
@@ -468,8 +525,8 @@ try {
   await setTestIdValue(page, "master-input", GOLDEN_MASTER);
   await clickTestId(page, "exception-generate");
   await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
-  const otherSaltPw = await page.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
-  check("U16 例外 Salt 生成结果与全局不同", otherSaltPw !== GOLDEN_PASSWORD, String(otherSaltPw));
+  const otherSaltPw = await readPassword(page);
+  check("U16 例外 Salt 结果与独立参考实现一致", otherSaltPw === VECTOR_EXCEPTION_SALT, String(otherSaltPw));
   await clickTestId(page, "exception-exit");
   const afterExit = await generate(page, { site: "example.com" });
   check("U16 退出例外后恢复全局 Salt", afterExit === GOLDEN_PASSWORD, String(afterExit));
@@ -487,7 +544,7 @@ try {
   await setTestIdValue(freshPage, "master-input", GOLDEN_MASTER);
   await clickTestId(freshPage, "exception-generate");
   await freshPage.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
-  const noProfilePw = await freshPage.$eval('[data-testid="generated-password"]', (node) => node.getAttribute("data-password"));
+  const noProfilePw = await readPassword(freshPage);
   check("U15 无全局配置也能用例外元数据生成", noProfilePw === GOLDEN_PASSWORD, String(noProfilePw));
   await freshPage.close();
 
@@ -521,11 +578,54 @@ try {
   await clickTestId(page, "defaults-confirm-yes");
   await sleep(500);
   check("U19 修改默认规则后指纹变化", (await readTestId(page, "profile-fingerprint")) !== GOLDEN_FINGERPRINT);
+  // T01：修改长期默认规则前自动持久备份。
+  check("T01 修改默认规则前留下自动备份", await hasTestId(page, "auto-backups"));
   await setTestIdValue(page, "global-import-text", snapshot.text);
   await clickTestId(page, "global-import-button");
   await page.waitForSelector('[data-testid="global-import-result"]', { timeout: 10000 });
   check("U19 导入后指纹复原", (await readTestId(page, "profile-fingerprint")).replace(/\s/g, "") === GOLDEN_FINGERPRINT);
   check("U19 导入后默认长度复原", snapshotDoc.profile?.defaults?.length === 16);
+
+  // ---------- T11 缓存隔离：只清理 V1 自己，不碰 V0 / 根 / 其它同源应用 ----------
+  await page.evaluate(async () => {
+    await caches.open("onepass-v1-e2e").then((cache) => cache.put("/v1/e2e-marker", new Response("v1")));
+    await caches.open("onepass-v0-e2e").then((cache) => cache.put("/v0/e2e-marker", new Response("v0")));
+    await caches.open("1pass-precache-e2e").then((cache) => cache.put("/v0/e2e-marker2", new Response("legacy")));
+  });
+  await clickTestId(page, "cache-refresh");
+  await sleep(400);
+  await clickTestId(page, "cache-clear");
+  await clickTestId(page, "cache-confirm-yes");
+  await sleep(300);
+  const cacheNames = await page.evaluate(() => caches.keys());
+  check("T11 V1 缓存被清理", !cacheNames.includes("onepass-v1-e2e"), cacheNames.join(","));
+  check("T11 V0 缓存保留", cacheNames.includes("onepass-v0-e2e"), cacheNames.join(","));
+  check("T11 根/历史缓存保留", cacheNames.includes("1pass-precache-e2e"), cacheNames.join(","));
+
+  // ---------- T02 配置损坏后从备份文本恢复 ----------
+  await page.evaluate((text) => {
+    localStorage.setItem("onepass.v1.store.backup.profile-e2e", text);
+    localStorage.setItem("onepass.v1.store", "{broken");
+  }, snapshot.text);
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForSelector('[data-testid="app-corrupted"]', { timeout: 10000 });
+  await switchTab(page, "generate").catch(() => {});
+  await page.waitForSelector('[data-testid="generate-corrupted"]', { timeout: 10000 });
+  await clickTestId(page, "restore-from-backup");
+  await page.waitForSelector('[data-testid="restore-text"]', { timeout: 5000 });
+  await setTestIdValue(page, "restore-text", snapshot.text);
+  await clickTestId(page, "restore-confirm");
+  await page.waitForSelector('[data-testid="profile-status"]', { timeout: 15000 });
+  const restoredShort = (await readTestId(page, "profile-short-fingerprint")).replace(/[^0-9A-F]/g, "");
+  check(
+    "T02 损坏后可粘贴备份恢复",
+    restoredShort.length === 8 &&
+      GOLDEN_FINGERPRINT.replace(/-/g, "").startsWith(restoredShort.slice(0, 4)) &&
+      GOLDEN_FINGERPRINT.replace(/-/g, "").endsWith(restoredShort.slice(4)),
+    restoredShort,
+  );
+  const recoveredPw = await generate(page, { site: "example.com" });
+  check("T02 恢复后仍复现 GV-001", recoveredPw === GOLDEN_PASSWORD, String(recoveredPw));
 
   // ---------- U20 取消与参数变化 ----------
   await switchTab(page, "generate");
@@ -608,6 +708,7 @@ try {
   const offOrigin = requests.filter((url) => !url.startsWith(server.url));
   check("v1 无三方请求", offOrigin.length === 0, offOrigin.join(","));
   check("v1 不请求 v0 资源", requests.every((url) => !url.includes("/v0/")));
+  check("v1 运行期无未捕获错误", pageErrors.length === 0, pageErrors.join(" | "));
 
   // ---------- U23 v0 隔离（仅统一 dist） ----------
   if (HAS_V0) {

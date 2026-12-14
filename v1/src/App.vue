@@ -6,8 +6,8 @@
  * 生成页是主页面，设置页通过轻量入口进入并可用“返回”退出。
  * 技术参数（协议、KDF、域名规则、构建号）不再出现在页脚，统一下沉到设置页“关于”。
  */
-import { onMounted, ref } from "vue";
-import { state, initStore, setNotice } from "./lib/state";
+import { onBeforeUnmount, onMounted, ref } from "vue";
+import { state, initStore, setNotice, STORE_KEY } from "./lib/state";
 import { registerServiceWorker, activateWaitingWorker, reloadWhenControlled } from "./lib/sw";
 import { derivationDiagnostics } from "./lib/argon2";
 import GenerateView from "./components/GenerateView.vue";
@@ -38,6 +38,7 @@ function installDebug(): void {
 onMounted(async () => {
   await initStore();
   installDebug();
+  window.addEventListener("storage", onStorageChanged);
   if (state.corrupted) return;
   try {
     await registerServiceWorker({
@@ -49,6 +50,27 @@ onMounted(async () => {
   } catch {
     // 离线能力不可用不影响本地生成。
   }
+});
+
+/**
+ * 跨标签页最小一致性：另一个页面替换/删除全局配置后，本页不能继续用陈旧配置生成。
+ * 一旦检测到持久化配置的指纹或 id 变化，就重载状态并重建生成页（清除主密码与旧结果）。
+ */
+async function onStorageChanged(event: StorageEvent): Promise<void> {
+  if (event.key !== null && event.key !== STORE_KEY) return;
+  const before = state.store.profile ? `${state.store.profile.id}:${state.store.profile.fingerprint}` : "";
+  await initStore();
+  const after = state.store.profile ? `${state.store.profile.id}:${state.store.profile.fingerprint}` : "";
+  if (before !== after) {
+    state.reloadToken += 1;
+    state.generated = null;
+    state.updateReady = false;
+    setNotice("检测到其他页面修改了全局配置，已重新加载；请重新输入主密码。");
+  }
+}
+
+onBeforeUnmount(() => {
+  window.removeEventListener("storage", onStorageChanged);
 });
 
 function applyUpdate(): void {
@@ -149,7 +171,7 @@ function dismissNotice(): void {
       </div>
     </div>
 
-    <GenerateView v-if="state.view === 'generate'" />
+    <GenerateView v-if="state.view === 'generate'" :key="state.reloadToken" />
     <SettingsView v-else />
 
     <footer class="mt-5 flex items-center justify-between gap-3 text-[12px] text-muted">

@@ -9,13 +9,16 @@
 import { reactive } from "vue";
 import {
   STORE_KEY,
+  backupProfileDocument,
   backupLegacyText,
   emptyStore,
   exportGlobalDocument,
   globalProfileFromLegacy,
   importGlobalDocument,
   loadStore,
+  persistedProfileId,
   rawStoreText,
+  removeLegacyBackups,
   resetStoreStorage,
   saveStore,
   updateGlobalDefaults,
@@ -46,6 +49,8 @@ export const state = reactive({
   errorMessage: null as string | null,
   noticeMessage: null as string | null,
   updateReady: false,
+  /** 跨标签页检测到配置变化时递增，用 key 强制重建生成页（清空主密码与结果）。 */
+  reloadToken: 0,
   generated: null as GeneratedRecord | null,
   /** 迁移提示（本次会话内展示一次），内容来自 loadStore().migration.notes。 */
   migrationNotes: [] as string[],
@@ -102,6 +107,15 @@ export function clearGenerated(): void {
   state.generated = null;
 }
 
+/** 在写入前确认本页没有落后于其它标签页：否则拒绝写入，避免静默覆盖最新配置。 */
+function assertStoreFresh(): void {
+  const persisted = persistedProfileId();
+  const local = state.store.profile?.id ?? null;
+  if (persisted !== local) {
+    throw new Error("全局配置已在其他页面变更；为防止覆盖，本页没有写入。请刷新页面后重试。");
+  }
+}
+
 export function resetAll(): void {
   resetStoreStorage();
   state.store = emptyStore();
@@ -126,9 +140,13 @@ export function setProfile(profile: GlobalProfile): void {
 export async function saveDefaults(defaults: PolicyDefaults): Promise<GlobalProfile> {
   const current = activeProfile();
   if (!current) throw new Error("当前没有全局配置");
+  assertStoreFresh();
+  // 先持久备份旧配置；备份失败必须中止，避免“改了默认规则、旧环境却没有可恢复副本”。
+  const backupKey = backupProfileDocument(current);
   const next = await updateGlobalDefaults(current, defaults);
   state.store.profile = next;
   persist();
+  state.noticeMessage = `已保存新的默认规则；修改前的配置已自动备份（${backupKey}），可在“备份与恢复”下载。`;
   return next;
 }
 
@@ -153,11 +171,51 @@ export async function resolveMigration(useCandidate: boolean): Promise<void> {
 }
 
 export async function importProfile(text: string): Promise<{ notes: string[]; droppedSiteFields: string[] }> {
+  const previous = activeProfile();
+  if (previous) {
+    assertStoreFresh();
+    // 替换前必须留下可恢复的旧配置备份；失败则中止导入。
+    backupProfileDocument(previous);
+  }
   const outcome = await importGlobalDocument(text);
+  if (state.corrupted) {
+    // 用户显式用备份修复损坏数据：此时才允许覆盖损坏原文（原文仍可先行下载）。
+    state.corrupted = false;
+    state.errorMessage = null;
+    state.store = emptyStore();
+  }
   state.store.profile = outcome.profile;
   state.store.migration = { pending: false, candidateId: null, notes: [] };
   persist();
   return { notes: outcome.notes, droppedSiteFields: outcome.droppedSiteFields };
+}
+
+/** 移除当前全局配置（保留历史数据与自动备份，可随时再导入恢复）。 */
+export function removeGlobalProfile(): void {
+  const current = activeProfile();
+  if (!current) throw new Error("当前没有全局配置");
+  assertStoreFresh();
+  backupProfileDocument(current);
+  state.store.profile = null;
+  state.store.migration = {
+    pending: false,
+    candidateId: null,
+    notes: [...state.store.migration.notes, "已移除全局配置；修改前的配置备份仍保留，可在“备份与恢复”下载。"],
+  };
+  state.generated = null;
+  persist();
+}
+
+/** 删除历史记录与迁移前备份（不动当前全局配置与 Profile 自动备份）。 */
+export function deleteLegacyData(): void {
+  assertStoreFresh();
+  state.store.legacy = [];
+  state.store.migration = { pending: false, candidateId: null, notes: [] };
+  state.legacyRawText = null;
+  state.backupKey = null;
+  state.migratedFromLegacy = false;
+  removeLegacyBackups();
+  persist();
 }
 
 export function exportProfile(): string {
