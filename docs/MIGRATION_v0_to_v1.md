@@ -6,14 +6,14 @@
 
 ## 1. 两套协议对比
 
-| 维度 | v0（0.5.1，冻结基线） | v1（Stage 1 见证基线） |
+| 维度 | v0（0.5.1，冻结基线） | v1（Modern 1.0.0） |
 | --- | --- | --- |
 | 派生输入 | `domain`、`username`、`salt`（全局） | `siteId`、`accountId`、`revision`、`profileSalt`（每个 Profile 16 字节）、`length`、`charset`、`requiredMask`、KDF 参数 |
-| KDF | SHA3-512 迭代 `itCount` 次，再对 `hex(hash)` 文本做 SHA3-512 HMAC | Argon2id v=19，m=65536 KiB、t=3、p=1、tag=32，`secret=主密码`、`AD=context` |
+| KDF | SHA3-512 迭代 `itCount` 次，再对 `hex(hash)` 文本做 SHA3-512 HMAC | Argon2id v=19，m=65536 KiB、t=3、p=1、tag=32；password 为主密码 UTF-8（NFC），secret/AD 为空；`context` 只进入 HMAC-SHA256 计数器流的 Label/Context |
 | 编码 | BaseN 自定义字母表 + 截断，可能丢弃信息 | 每类字符集池内流式抽样（无偏、可复现），带字符类必需掩码 |
-| 主密码处理 | 仅内存；不落盘 | 仅内存（可选 sessionStorage），不落 localStorage/导出 |
-| 站点记录 | 无（每次手动输入域名/用户名） | `onepass.v1.store`（schema `onepass.v1.store`） |
-| 导出 | 无 | `onepass.v1.export`（仅配置，无主密码） |
+| 主密码处理 | 仅内存；不落盘 | 仅内存；不写 localStorage / IndexedDB / 导出 |
+| 站点记录 | 无（每次手动输入域名/用户名） | `onepass.v1.store`（schema v3） |
+| 导出 | 无 | `onepass.v1.global` / 例外参数 JSON（仅配置与恢复材料，无主密码） |
 | 密码可复现范围 | 同 domain/username/salt/itCount/charset/length | 同 Profile 参数 + revision + 主密码 |
 
 ## 2. 迁移路径（人工）
@@ -40,29 +40,33 @@
 
 未修复（有意）：v0 自带 mocha 测试 66 pass / 8 fail，失败集中在 `BaseN.spec.js` 的长字符串用例；
 `v0/src/lib/BaseN.js` 与 `v0/test/BaseN.spec.js` 的 blob 与 master@31d6c43 完全一致（`e4893fb…`、`a38dade…`），
-属于既有缺陷，Stage 2 不修改 v0 算法。原始日志：`reports/Stage2_验证/_raw/v0_mocha.log`。
+属于既有缺陷，v0 算法保持原样。原始日志归档于 git 历史提交 `e86e213`：`git show e86e213:reports/Stage2_验证/_raw/v0_mocha.log`。
 
 ## 4. 隔离保证
 
 - 存储键：v0 仅读写 `onepass.*`（含 `onepass:v0:last-clean`）；v1 仅读写 `onepass.v1.store`；根入口不写业务键。
-- Service Worker：根 `/`（`onepass-root-<buildId>`）、v1 `/v1/`（`onepass-v1-<v1BuildId>`）、v0 `/v0/`（`onepass-v0-*`）。
+- Service Worker：根 `/` 不注册 SW；v1 `/v1/`（`onepass-v1-<v1BuildId>`）、v0 `/v0/`（`onepass-v0-*`）。
 - 入口页不加载 v0/v1 的业务脚本；E2E 断言 `/v1/` 与 `/v0/` 目录不互相请求资源。
-- 升级：三套 SW 的 `activate` 都不自动删除旧缓存；清理由用户显式确认（入口页或 v1 设置页）。
+- 升级：v0/v1 两套 SW 的 `activate` 都不自动删除旧缓存；清理由用户显式确认（v1 设置页）。
 
 ## 5. 验证命令与证据
 
 ```powershell
-npm run build
-npm run test:pwa     # v1 E2E 23/23
-npm run test:root    # 根 E2E 21/21
+$env:VITE_E2E = "1"
+npm --prefix v1 run build -- --outDir dist-e2e
+node scripts/test-pwa.mjs --dist v1/dist-e2e    # V1 E2E 104 项（含迁移/隔离相关断言）
+npm run test:root                               # 根 E2E 68 项
+Remove-Item Env:VITE_E2E
 ```
 
-- `reports/Stage2_验证/_raw/e2e_v1.json`：GV-001 密码、冻结结果、SW scope、缓存命名空间、离线外壳。
-- `reports/Stage2_验证/_raw/e2e_root.json`：导入/导出、损坏存储不覆盖、旧缓存保留/清理、v0 安装页与书签面板占位符。
-- `reports/Stage2_验证/_raw/v0_mocha.log`：v0 既有 8 个失败（BaseN 长字符串）。
+- `git show e86e213:reports/Stage2_验证/_raw/e2e_v1.json`：GV-001 密码、SW scope、缓存命名空间、离线外壳。
+- `git show e86e213:reports/Stage2_验证/_raw/e2e_root.json`：导入/导出、损坏存储不覆盖、旧缓存保留/清理、v0 安装页与书签面板占位符。
+- `git show e86e213:reports/Stage2_验证/_raw/v0_mocha.log`：v0 既有 8 个失败（BaseN 长字符串）。
+
+上述证据路径已归档于历史提交 `e86e213`，工作区不再保留 `reports/`；当前发行级验证矩阵见 [`docs/RELEASE.md`](RELEASE.md)。
 
 ## 6. 未覆盖（PARTIAL）
 
-- v0 真机（Android/iOS）安装与生成未验证；本阶段只验证桌面浏览器加载、SW 注册与版本隔离。
+- v0 真机（Android/iOS）安装与生成未验证；桌面浏览器加载、SW 注册与版本隔离已验证。
 - v0 生成密码的浏览器端比对未做（v0 页面需要交互输入；算法基线由 v0 单元测试与本仓库归档保证）。
-- gh-pages 实际发布未执行（脚本可生成 `dist/`，但本阶段不推送远端）。
+- gh-pages 实际发布未执行（可生成 `dist/`，但本轮未推送远端）；线上验收待推送后回填，见 [`docs/RELEASE.md`](RELEASE.md)。

@@ -3,10 +3,10 @@
  * CI 门禁：离线完整性校验（不联网）。
  *
  * 覆盖：
- * 1. 关键文档/证据存在，且协议状态仍为 DRAFT-NOT-FROZEN；
+ * 1. 最终关键文档与协议向量存在，且协议状态仍为正式冻结标识；
  * 2. 依赖与锁文件固定（argon2id / tldts / puppeteer-core / v0 版本）；
  * 3. WASM 与 Stage 1 向量文件的 SHA-256 与记录一致（供应链可追溯）；
- * 4. 仓库卫生：不提交 dist/node_modules/证书，.gitignore 覆盖产物；
+ * 4. 仓库卫生：不提交 dist/node_modules/reports/证书，.gitignore 覆盖产物；
  * 5. 敏感串扫描（私钥、GitHub/AWS/Slack/Google API token）。
  *
  * 用法：node scripts/ci/check-integrity.mjs
@@ -59,30 +59,21 @@ function gmStat() {
 // ---------------------------------------------------------------------------
 // 1. 关键文件与协议状态
 // ---------------------------------------------------------------------------
+// 仅保留清理后的最终文档与协议向量；Stage 1/Stage 2 历史验证证据已归档于 git 提交 e86e213。
 const REQUIRED_FILES = [
   "README.md",
-  "docs/Stage2_实现总结.md",
+  "docs/Technical_Design.md",
   "docs/PROTOCOL.md",
+  "docs/SECURITY_MODEL_V1.md",
   "docs/DEPLOY_STRUCTURE.md",
   "docs/MIGRATION_v0_to_v1.md",
-  "docs/Stage2_验证计划.md",
-  "validation/stage1/PROTOCOL_DRAFT.md",
-  "validation/stage1/reports/Stage1_总览.md",
-  "validation/stage1/reports/Stage1.1_验证总结.md",
-  "validation/stage1/reports/V01_验证报告.md",
-  "validation/stage1/reports/V02_验证报告.md",
-  "validation/stage1/reports/V03_验证报告.md",
-  "validation/stage1/reports/V04_验证报告.md",
-  "validation/stage1/reports/V05_验证报告.md",
+  "docs/CI.md",
+  "docs/RELEASE.md",
   "validation/stage1/reference/vectors/golden_vectors.json",
   "validation/stage1/reference/vectors/error_vectors.json",
   "validation/stage1/reference/vectors/kdf_cross.json",
   "validation/stage1/reference/vectors/v05_domain.json",
   "validation/stage1/reference/vectors/v05_domain_inputs.json",
-  "reports/Stage2_验证/_raw/e2e_v1.json",
-  "reports/Stage2_验证/_raw/e2e_root.json",
-  "reports/Stage2_验证/_raw/build.log",
-  "reports/Stage2_验证/_raw/v0_mocha.log",
 ];
 const missing = REQUIRED_FILES.filter((p) => !existsSync(abs(p)));
 check("关键文档与证据存在", missing.length === 0, missing.length ? `缺少 ${missing.join(", ")}` : `${REQUIRED_FILES.length} 个文件`);
@@ -163,20 +154,21 @@ const tracked = gmStat();
 check("git 仓库可读取", tracked !== null, tracked ? `${tracked.length} 个跟踪文件` : "git ls-files 失败");
 
 if (tracked) {
-  const trackedDirs = tracked.filter((p) => p.startsWith("dist/") || p.startsWith("node_modules/") || p.includes("/node_modules/"));
-  check("未提交 dist/node_modules", trackedDirs.length === 0, trackedDirs.slice(0, 5).join(", "));
+  const trackedDirs = tracked.filter((p) =>
+    p.startsWith("dist/") || p.startsWith("node_modules/") || p.includes("/node_modules/") || p.startsWith("reports/"));
+  check("未提交 dist/node_modules/reports", trackedDirs.length === 0, trackedDirs.slice(0, 5).join(", "));
 
   const certs = tracked.filter((p) => /\.(pem|key|p12|pfx|crt)$/i.test(p));
   check("未提交证书/私钥文件", certs.length === 0, certs.slice(0, 5).join(", "));
 
   const ignore = readFileSync(abs(".gitignore"), "utf8");
   check(".gitignore 覆盖产物目录", /^dist\/?$/m.test(ignore) && /^node_modules\/?$/m.test(ignore), "");
+  check(".gitignore 覆盖本地验证产物 reports/", /^reports\/?$/m.test(ignore), "");
 
   // 5. 敏感串扫描（只扫文本配置/代码，向量与原始日志属于测试数据，单独跳过）
   const TEXT_EXT = /\.(js|mjs|cjs|ts|vue|py|json|jsonc|ya?ml|toml|md|html|css|sh|ps1|txt|ini|env)$/i;
   const SKIP_PREFIXES = [
     "validation/stage1/reference/vectors/",
-    "reports/",
     "package-lock.json",
     "v0/package-lock.json",
     "v1/package-lock.json",

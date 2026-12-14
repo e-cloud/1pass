@@ -7,10 +7,10 @@
 | 协议标识 | `onepass-modern-v1` |
 | 协议状态 | `FROZEN` |
 | 冻结日期 | 2026-12-14 |
-| 冻结授权 | 用户于 2026-12-14 明确授权（正式冻结、GitHub Pages 发布与线上验收） |
+| 冻结授权 | 用户于 2026-12-14 明确授权（正式冻结；发布执行与线上验收见 `docs/RELEASE.md`） |
 | 软件版本 | v1 `1.0.0`；v0 历史版本 `0.5.1` |
 | 本文件权威性 | 本文件是 OnePass Modern V1 密码学与恢复格式的**唯一权威规范**；其他文档与其冲突时以本文件为准 |
-| 历史草案 | `validation/stage1/PROTOCOL_DRAFT.md` 保留为研发过程证据，不再具有规范效力 |
+| 历史草案 | 研发期字节级草案（原 `validation/stage1/PROTOCOL_DRAFT.md`）已归档于 git 历史提交 `e86e213`，不再具有规范效力 |
 
 本文件冻结的是**行为契约**：给定相同输入（主密码、Profile Salt、站点/账号/规则、Revision、Length、Charset、RequiredMask），任何正确实现都必须产出相同密码、相同错误语义与相同 Profile 指纹。
 
@@ -202,7 +202,7 @@ else: index = raw % n；candidate += charset[index]
 - PSL 快照：数据内日期 `2026-05-24`，`allowPrivateDomains=true`；随发行包冻结，不随普通应用更新自动变化。
 - 已保存 Exception 中的 Site ID 永不重新解析；规则变化只影响“建议值”。
 - 已登记参考实现差异：非规范 IPv4（`1.2.3`→`1.2.0.3`、`192.168.1.010`→`192.168.1.8`）JS 接受并强制确认，Python 参考实现拒绝；PSL 快照日期不同；私有后缀标记字段表达不同。以上不改变生产行为。
-- 55 组域名用例与 2 项已登记差异继续保留（`reports/_raw/v05_psl_upgrade.json`、`reference/vectors/v05_domain.json`）。
+- 55 组域名用例与 2 项已登记差异继续保留（`validation/stage1/reference/vectors/v05_domain.json`；PSL 升级分析原始报告已归档于 git 历史提交 `e86e213`）。
 
 ---
 
@@ -258,7 +258,7 @@ Fingerprint = UPPERCASE(HEX(SHA-256(ProfileBytes)))[0:12]
 | PF-004 | 域名规则名变化必须改变指纹 | `8930-40B6-30F2` |
 | PF-005 | 协议 ID 变化必须改变指纹（experimental） | `1391-8D20-D167` |
 
-历史 Draft 指纹（PF-001 `11DA-DEFB-BDA1` 等）保留在 Stage 5 历史报告与旧向量副本中，仅作研发证据，不是正式验收标准。
+历史 Draft 指纹（PF-001 `11DA-DEFB-BDA1` 等）已归档于 git 历史提交 `e86e213`，仅作研发证据，不是正式验收标准。
 
 ---
 
@@ -363,11 +363,11 @@ stream = HMAC-SHA256-Counter(K, Label, Context, L_bits=8388608)
 
 | 证据 | 位置 |
 |---|---|
-| 字节级阶段草案（历史） | `validation/stage1/PROTOCOL_DRAFT.md` |
+| 字节级阶段草案（历史） | 归档于 git 历史提交 `e86e213`（原 `validation/stage1/PROTOCOL_DRAFT.md`） |
 | 正式向量 | `validation/stage1/reference/vectors/golden_vectors.json` |
 | 独立 Python 参考实现 | `validation/stage1/reference/onepass_ref.py`；`verify_golden_frozen.py` |
 | 生成器 | `validation/stage1/reference/gen_vectors.py` |
 | 浏览器/Node 验证 | `v1/scripts/verify-vectors.mjs`；`validation/stage1/wasm-poc/scripts/*` |
 | 指纹 | `v1/scripts/check-fingerprints.mjs` |
-| 域名规则用例 | `validation/stage1/reference/vectors/v05_domain.json`；`reports/_raw/v05_psl_upgrade.json` |
-| Stage 5 冻结候选（引用本文件） | `docs/PROTOCOL_FREEZE_CANDIDATE.md` |
+| 域名规则用例 | `validation/stage1/reference/vectors/v05_domain.json`；PSL 升级分析原始报告归档于 git 历史提交 `e86e213` |
+| 冻结前审计快照（历史） | 归档于 git 历史提交 `e86e213`（原 `docs/PROTOCOL_FREEZE_CANDIDATE.md`） |

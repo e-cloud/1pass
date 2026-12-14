@@ -1,7 +1,0 @@
-[poc] chrome Chrome/159.0.8154.58
-[poc] meta: worker=true coi=true simd=true hw=12
-[poc] vectors: argon2id-lib=25 条/失败 0 hash-wasm=25 条/失败 0
-[poc] warm p50: {"argon2id-lib":{"A":169.1,"B":161.92,"C":353.1,"D":510.46},"hash-wasm":{"A":187.5,"B":182.25,"C":372.98,"D":541.41}}
-[poc] cold total p50: {"argon2id-lib":366.58,"hash-wasm":384.71}
-[poc] bundle: {"bytes":344076,"gzipBytes":141505,"wasmBytes":8083}
-[poc] 写出 reports/_raw/poc_browser_v12.json、reports/_raw/perf_desktop_v12.json、reports/evidence/v01_poc.png

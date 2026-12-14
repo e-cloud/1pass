@@ -1,5 +1,0 @@
-[[90m20:43:54[39m] Failed to load external module @babel/register
-[[90m20:43:54[39m] Requiring external module babel-register
-[[90m20:43:55[39m] Using gulpfile E:\github\group-e-cloud\1pass\v0\gulpfile.babel.js
-[[90m20:43:55[39m] Task 'test' is not in your gulpfile
-[[90m20:43:55[39m] Please check the documentation for proper gulpfile formatting

@@ -1,16 +1,17 @@
 # CI 门禁说明
 
 > 状态：**已实现**（`.github/workflows/ci.yml`）· 适用：所有 push / PR / 手动触发
-> 原则：CI 只验证“已声明的契约”，不冻结任何候选参数；产物与证据必须可追溯。
+> 原则：CI 只验证“已声明的契约”；协议已正式冻结，向量/哈希/WASM 的变更需要新协议标识与授权提交。产物与证据必须可追溯。
 
-## 1. 四个 Job
+## 1. 五个 Job
 
 | Job | 依赖 | 做什么 | 失败意味着 |
 | --- | --- | --- | --- |
-| `static` | — | 安装根/v1 依赖；`vue-tsc` 类型检查；`scripts/ci/check-integrity.mjs`；三处生产依赖 `npm audit --omit=dev` | 类型回归、依赖漂移、WASM/向量被改、文档/证据缺失、提交了敏感文件 |
-| `vectors` | `static` | `wasm-poc` 双实现复跑 660 项黄金向量；域名规则 55 例；Python `kat.py` 与 `boundary_v11.py` | 协议实现与已记录向量不一致（在冻结前必须解释并更新证据，而不是改断言） |
+| `static` | — | 安装根/v1 依赖；`vue-tsc` 类型检查；v1 单元测试（63 项）；`scripts/ci/check-integrity.mjs`；三处生产依赖 `npm audit --omit=dev` | 类型回归、单元回归、依赖漂移、WASM/向量被改、最终文档缺失、提交了敏感文件 |
+| `vectors` | `static` | `wasm-poc` 双实现复跑 660 项黄金向量；域名规则 55 例；Python `kat.py` 与 `boundary_v11.py` | 协议实现与已记录向量不一致（必须解释并更新证据，而不是改断言） |
 | `build` | `static` | 三处 `npm ci` → `node scripts/build.mjs` → `scripts/ci/verify-dist.mjs`；上传 `dist` artifact | 构建失败，或产物结构/`build-meta` 尺寸/token 替换/缓存命名/重定向页不符合约定 |
-| `e2e` | `build` | 下载 `dist`，在 ubuntu 真实 Chrome 内核跑 `test:pwa`（104 项，全部硬断言 PASS）与 `test:root`（68 项） | 浏览器侧行为回归（SW、离线、隔离、黄金向量 GV-001、例外直出、CSP、根入口） |
+| `e2e` | `build` | 下载 `dist`，在 ubuntu 真实 Chrome 内核跑 V1 E2E（104 项）与根入口 E2E（68 项） | 浏览器侧行为回归（SW、离线、隔离、黄金向量 GV-001、例外直出、CSP、根入口） |
+| `prod` | `build` | 无钩子生产构建（`v1/dist-prod`）；生产冒烟（11 项）；静态托管等价（15 项）；跨版本 SW 更新（13 项） | 生产构建被 E2E 钩子污染、静态托管/离线行为回归、SW 更新接管失败 |
 
 ## 2. 本地等价命令
 
@@ -18,13 +19,14 @@
 # 与 static 对应
 npm ci; npm ci --prefix v1
 npm --prefix v1 run typecheck
+npm --prefix v1 run test:unit      # 63 项（25 向量 + 11 指纹 + 9 配置 + 18 备份/恢复）
 npm run ci:integrity
 npm audit --omit=dev --audit-level=high
 npm audit --prefix v1 --omit=dev --audit-level=high
 npm audit --prefix v0 --omit=dev --audit-level=high
 
 # 与 vectors 对应（首次需安装 Stage 1 验证依赖）
-npm test:vectors
+npm run test:vectors
 node validation/stage1/wasm-poc/scripts/v05-domains.mjs
 cd validation/stage1/reference; python kat.py; python boundary_v11.py
 
@@ -33,17 +35,34 @@ npm ci --prefix v0 --ignore-scripts
 npm run build
 npm run ci:dist
 
-# 与 e2e 对应（本地用 Edge/Chrome，CI 用 ubuntu 的 google-chrome）
-npm run test:pwa
+# 与 e2e 对应（需要 VITE_E2E=1 的测试构建；本地用 Edge/Chrome，CI 用 ubuntu 的 google-chrome）
+$env:VITE_E2E = "1"
+npm --prefix v1 run build -- --outDir dist-e2e
+node scripts/test-pwa.mjs --dist v1/dist-e2e
 npm run test:root
+Remove-Item Env:VITE_E2E
 
-# Stage 5 新增（本地；CI 尚未纳入）
-npm --prefix v1 run test:unit          # 63 项（25 + 11 + 9 + 18）
-npm run test:static:prod               # 15 项（含 meta CSP 负向）
-npm run test:prod-smoke                # 11 项
-npm run test:expiry                    # 10 项（真实 120s）
-npm run test:offline-recovery          # 5 项（离线包 + 例外元数据）
+# 与 prod 对应（生产构建与静态托管/更新验证）
+npm --prefix v1 run build -- --outDir dist-prod
+node scripts/test-prod-smoke.mjs
+node scripts/test-static-prod.mjs
+npm run test:pwa:update
+
+# 本地补充验证（未全部纳入 CI）
+npm run test:expiry                # 10 项（真实 120s 到期）
+npm run test:offline-recovery      # 5 项（离线包 + 例外元数据恢复）
+npm run test:clipboard             # 6 项（真实系统剪贴板，headless + CDP 授权）
+npm run verify:production          # 生产/离线验收（27 项）
+npm run test:prod-screens          # 6 项（生产构建关键页面截图与 GV 复核）
+
+# 发行（本地，需要 Chrome；产出写入 gitignored 的 reports/、release/）
+node scripts/release/final-gate.mjs
+npm run release:package
+npm run release:archive
+npm run release:verify
 ```
+
+测试与门禁的原始输出（JSON/日志/截图）默认写入本地 `reports/`，该目录被 `.gitignore` 忽略，不进入仓库；历史证据归档于 git 历史提交 `e86e213`。
 
 ## 3. 固定哈希（`scripts/ci/check-integrity.mjs`）
 
@@ -57,15 +76,23 @@ npm run test:offline-recovery          # 5 项（离线包 + 例外元数据）
 | `validation/stage1/reference/vectors/v05_domain.json` | `d4463732d1cf8d150e05b51014dab54491d6478e87fffad48ed14ce1275bece3` |
 | `validation/stage1/reference/vectors/v05_domain_inputs.json` | `14400fec6d179dc091bf269f4b903ba27040d8a5957ce1067bc057a66d949f40` |
 
-更新规则：**只有**协议冻结、重新生成向量或升级依赖时才能改哈希；同一次提交必须同时更新本文件、`check-integrity.mjs` 与报告，并在提交信息里写明原因。
+`check-integrity.mjs` 同时校验：
+
+- 最终文档集齐备：`README.md`、`docs/Technical_Design.md`、`docs/PROTOCOL.md`、`docs/SECURITY_MODEL_V1.md`、`docs/DEPLOY_STRUCTURE.md`、`docs/MIGRATION_v0_to_v1.md`、`docs/CI.md`、`docs/RELEASE.md`。
+- `docs/PROTOCOL.md` 含 `FROZEN` 与 `onepass-modern-v1`；`golden_vectors.json` 的 `status=FROZEN`、协议标识正确；PF-001 为 `F5C5-70C8-9E20`。
+- 三处 `package-lock.json` 与依赖锁定一致；WASM 与向量文件哈希未变；未提交 `dist/`、`node_modules/`、`reports/`；`.gitignore` 覆盖上述目录。
+- 敏感串扫描（token/私钥等）。
+
+更新规则：**只有**协议冻结、重新生成向量或升级依赖时才能改哈希；同一次提交必须同时更新本文件、`check-integrity.mjs` 与相关验证记录，并在提交信息里写明原因。
 
 ## 4. 门禁边界（不做的事）
 
 1. 不跑真机（Android/iOS/Safari/Firefox），相关结论仍为 PARTIAL，不因 CI 变绿而被当作已验证。
-2. 协议已冻结：`check-integrity.mjs` 断言 `docs/PROTOCOL.md` 含 `FROZEN`、向量 `status=FROZEN`、
-   协议为 `onepass-modern-v1` 且 PF-001 为正式指纹；任何协议变更需新协议标识与授权提交。
+2. 协议已冻结：任何协议变更需新协议标识与授权提交，不能只改断言或向量哈希。
 3. 不审计 v0 的开发依赖漏洞（2018 年工具链），只审计三处**生产依赖**（`--omit=dev`）；v0 的开发依赖风险登记在 `docs/MIGRATION_v0_to_v1.md`。
 4. 不部署：CI 只产出 `dist` artifact，不推送 `gh-pages`；发布仍需人工确认（见 `docs/DEPLOY_STRUCTURE.md`）。
+
+本轮未启用远程 CI/CD（工作流已定义但不运行），验证在本地执行，见 [`docs/RELEASE.md`](RELEASE.md)。
 
 ## 5. 常见失败与处理
 
@@ -76,3 +103,4 @@ npm run test:offline-recovery          # 5 项（离线包 + 例外元数据）
 | `未提交 dist/node_modules` | 误把产物加入版本库 | `git rm -r --cached dist`，检查 `.gitignore` |
 | `敏感串扫描` | 误提交 token/私钥 | 立即轮换凭据并从历史移除（不要在后续提交里“删除”了事） |
 | `e2e` 在 CI 失败、本地通过 | ubuntu Chrome 版本/字体差异 | 记录差异；必要时把断言改为“行为等价”而非像素/文案硬编码 |
+| 最终文档缺失 | 文档清理不完整 | 补齐文档集，而不是把它从 `check-integrity.mjs` 移除 |

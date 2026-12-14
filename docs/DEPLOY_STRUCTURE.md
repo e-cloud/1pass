@@ -1,9 +1,9 @@
-# 部署结构与缓存命名空间（Stage 2 基线 · Stage 3 根入口收敛）
+# 部署结构与缓存命名空间
 
 > 事实基线：本仓库当前 `dist/` 由 `node scripts/build.mjs` 生成，`build-meta.json` 记录
-> `schemaVersion=2`、`buildId=mxm18q8e`、`v1BuildId=mxm18q8e`、`v0Version=0.5.1`、
-> `builtAt=2026-12-13T16:02:59.421Z`。**Stage 3 起根入口不再生成 `dist/sw.js`，也不再注册
-> 任何 Service Worker**；历史根 SW 由入口页在首次加载时退役（见 §4）。
+> `schemaVersion=2`、`buildId=mxnfby3e`、`v1BuildId=mxnfby3e`、`v0Version=0.5.1`、
+> `builtAt=2026-12-14T15:25:13.234Z`。根入口不生成 `dist/sw.js`，也不注册任何 Service Worker；
+> 历史根 SW 由入口页在首次加载时退役（见 §4）。
 
 ## 1. 源码目录
 
@@ -23,25 +23,27 @@
 │  ├─ serve-dist.mjs         # 本地静态服务（默认 127.0.0.1:48100）
 │  ├─ test-pwa.mjs           # v1 E2E（Puppeteer；项数以脚本输出为准）
 │  ├─ test-root.mjs          # 根入口 E2E（68 项：版本选择页 / 旧入口兼容 / 根 SW 退役 / 幂等 / 升级死锁回归）
+│  ├─ release/               # final-gate / package / archive / verify-package
 │  └─ t01_baseline_archive.py# v0 基线归档与 gh-pages 对比
-├─ docs/                     # 设计基线、迁移说明、部署结构、验证计划
-├─ validation/               # 基线归档（baseline-v0-0.5.0）与 Stage 1 证据（validation/stage1）
-└─ reports/Stage2_验证/_raw/ # E2E 原始 JSON、v0 测试日志
+├─ docs/                     # 最终文档集（设计、协议、安全、部署、迁移、CI、发行）
+└─ validation/               # 独立复核资产：stage1/reference（向量+Python）、wasm-poc、baseline-v0-0.5.0、legacy-vectors
 ```
+
+`reports/`、`dist/`、`release/` 均为本地 gitignored 目录：测试输出、构建产物与发行包不入库。
 
 ## 2. 构建
 
 ```powershell
 npm ci                # 根编排依赖（puppeteer-core）
 npm ci --prefix v1    # v1 依赖（vue/vite/argon2id/tldts）
-npm ci --prefix v0    # v0 依赖（node@10 工具链；可加 --ignore-scripts）
+npm ci --prefix v0 --ignore-scripts   # v0 依赖（node@10 工具链）
 npm run build         # 依次：vite build（v1）→ node@10 gulp（v0）→ 根入口 → 组装 dist/
 ```
 
 - v0 构建通过 `npx -y node@10.24.1 node_modules/gulp/bin/gulp.js`（`NODE_ENV=Production`）执行；
   若 `v0/node_modules` 不存在会先 `npm ci`（可 `--skip-install` 跳过）。
 - 构建 ID 由 `scripts/build.mjs` 生成（base36 时间戳令牌 `<ts>`，可用 `ONEPASS_BUILD_ID`/`ONEPASS_V1_BUILD_ID` 覆盖），
-  缓存名前缀由使用方拼接（收敛后仅剩 `onepass-v1-<ts>` 与 v0 的 `onepass-v0-*`），不会出现双前缀；
+  缓存名前缀由使用方拼接（仅 `onepass-v1-<ts>` 与 v0 的 `onepass-v0-*`），不会出现双前缀；
   根入口元数据只经 `dist/build-meta.json` 暴露（`schemaVersion=2`、`serviceWorker.root="none"`）。
 - 根入口是纯静态版本选择页：不预缓存、不注册 Service Worker，`dist/` 中不存在 `sw.js`
   （`scripts/build.mjs` 会显式断言，防止模板或旧逻辑被重新引入）。
@@ -52,7 +54,7 @@ npm run build         # 依次：vite build（v1）→ node@10 gulp（v0）→ �
 dist/
 ├─ index.html / styles.css / app.js / build-meta.json
 ├─ pwa.html                   # 旧书签兼容：脚本跳转（保留 query/hash）→ ./v0/pwa.html
-├─ favicon.ico                # 根入口不再有 sw.js
+├─ favicon.ico                # 根入口无 sw.js
 ├─ v1/
 │  ├─ index.html
 │  ├─ site.webmanifest
@@ -61,11 +63,11 @@ dist/
 │  ├─ favicon-16x16.png | favicon-32x32.png | apple-touch-icon.png
 │  ├─ android-chrome-192x192.png | android-chrome-512x512.png | logo.svg
 │  └─ assets/
-│     ├─ index-<hash>.js     (448,042 B)
-│     ├─ index-<hash>.css    (27,757 B)
-│     ├─ worker-<hash>.js    (16,416 B)
-│     ├─ simd-<hash>.wasm    (4,416 B)
-│     └─ no-simd-<hash>.wasm (3,667 B)
+│     ├─ index-Cf32rQ4x.js     (448,042 B)
+│     ├─ index-WoQtOXhl.css    (27,757 B)
+│     ├─ worker-BUSDWEAF.js    (16,416 B)
+│     ├─ simd-D3K7xn2B.wasm    (4,416 B)
+│     └─ no-simd-ByNQZFmN.wasm (3,667 B)
 └─ v0/                       (v0 0.5.1 完整产物)
    ├─ index.html (11,283 B) / pwa.html (11,061 B) / mobile.html (20,265 B)
    ├─ app.js / mobile.js / bundle.js (19,511 B) / install.js / sw.js / manifest.json
@@ -81,7 +83,7 @@ dist/
 | 部署位置 | Service Worker scope | Cache Storage 名 | 说明 |
 | --- | --- | --- | --- |
 | `/`（统一入口） | 无（不注册） | 无（页面不创建缓存） | 只渲染版本选择页与 `build-meta.json`；负责退役旧根 SW（见下） |
-| `/v1/` | `/v1/` | `onepass-v1-<ts>`（当前：`onepass-v1-mxnfby3e`） | v1 预缓存 11 个文件（见构建日志） |
+| `/v1/` | `/v1/` | `onepass-v1-<ts>`（当前：`onepass-v1-mxnfby3e`） | v1 预缓存自身构建产物（清单以 `sw.js` 的 `PRECACHE` 为准） |
 | `/v0/` | `/v0/` | `onepass-v0-precache-<origin>/v0/`（Workbox 2.x 实际名）与 `onepass-v0-image` | v0 原始 Workbox 2.x 前缀已改为 `onepass-v0` |
 | 旧 gh-pages 遗留 | `/` | `1pass-precache-*`、`image-cache`、`onepass-root-*` | 由入口页在加载时**自动退役**：只删这三类，绝不触碰其它前缀 |
 
@@ -104,28 +106,42 @@ dist/
 ```powershell
 npm run build
 node scripts/serve-dist.mjs --port 48100          # 或 npm run serve
-npm run test:pwa                                  # 需要本机 Chrome/Edge；项数以脚本输出为准
+node scripts/test-pwa.mjs --dist v1/dist-e2e      # 需先 VITE_E2E=1 构建；项数以脚本输出为准
 npm run test:root                                 # 68 项
+npm run ci:integrity                              # 文档/依赖/向量/WASM 哈希与敏感串
 ```
 
 - `serve-dist.mjs` 与 GitHub Pages 行为一致：默认**不注入** CSP/COOP/COEP/CORP/Referrer-Policy
   等任何额外响应头，只做静态文件与 MIME；目录缺尾斜杠返回 301。`--isolation` 仅用于
   crossOriginIsolated 实验，不作为验收路径。
-- `test:pwa` 自动挑本机 Chrome/Edge（`CHROME_PATH` 可覆盖），并启动/关闭静态服务；原始输出
-  `reports/Stage2_验证/_raw/e2e_v1.json`。
-- `test:root` 覆盖版本选择页结构、构建元数据渲染、`/v0/` `/v1/` 资源可加载、旧 `/pwa.html`
+- `test-pwa` 自动挑本机 Chrome/Edge（`CHROME_PATH` 可覆盖），并启动/关闭静态服务；原始输出写入
+  本地 gitignored 的 `reports/`，不进入仓库。
+- `test-root` 覆盖版本选择页结构、构建元数据渲染、`/v0/` `/v1/` 资源可加载、旧 `/pwa.html`
   跳转保留 query/hash、根入口无 SW、历史根 SW 退役（fixture 站点注册假旧 SW 与
   `1pass-*`/`image-cache`/`onepass-root-*` 缓存、并注册 `/v0/` 子 scope 假 SW；断言根注册被注销、
   三类旧缓存被删、子 scope 与其它前缀保留、控制台日志可见、二次刷新幂等且不报错）、升级死锁回归（假旧 SW 用
-  cacheFirst 遮蔽 `/app.js` 时内联退役仍生效）、无跨 origin 请求；原始输出
-  `reports/Stage3_验证/_raw/root/e2e_root.json`（运行日志同名目录下 `test-root_run.log`）。
+  cacheFirst 遮蔽 `/app.js` 时内联退役仍生效）、无跨 origin 请求；原始输出同样写入本地 `reports/`。
 - 两套 E2E 均为**单实例串行**运行（避免端口/浏览器冲突）；`puppeteer` 安装不下载浏览器。
+- 历史验证证据（V01–V05 报告、原始 JSON/日志）已归档于 git 历史提交 `e86e213`，工作区不再保留；
+  可用 `git show e86e213:validation/stage1/reports/...` 查看。
 
-## 6. 发布（本阶段未执行）
+## 6. 发行包
 
-Stage 5 FCL 已产出唯一发行候选 `release/onepass-0.5.1-mxn8f2di/`（`site/` + `offline-v1/` +
-`offline-v0/` + `prebuilt-v0/` + `SHA256SUMS`，另附 `.zip`/`.tar.gz`；`release/` 不入库），
-归档哈希与 128 条校验见 `docs/Stage5_FinalClosure_总结.md` §D。候选不等于发布：仍需用户授权。
+当前发行候选：`release/onepass-0.5.1-mxnfby3e/`（`buildId=mxnfby3e`），包含：
+
+| 内容 | 文件数 | 体积 |
+| --- | --- | --: |
+| `site/`（线上站点，根 6 + v1 15 + v0 32） | 53 | 1089.6 KiB |
+| `offline-v1/` | 15 | 714.5 KiB |
+| `offline-v0/` | 32 | 345.7 KiB |
+| `prebuilt-v0/` | 33 | — |
+| `SHA256SUMS.txt` | — | 134 条校验和 |
+
+归档：`onepass-0.5.1-mxnfby3e.zip`（SHA-256 `57d8aac2…a95cae10`）与
+`onepass-0.5.1-mxnfby3e.tar.gz`（SHA-256 `5f44f9ff…3e20358be16ef54`）。
+完整发行事实、构建/打包/验证命令与回滚口径见 [`docs/RELEASE.md`](RELEASE.md)。
+
+发布步骤（本轮**未执行**远端推送）：
 
 1. `npm run build` 生成 `dist/`。
 2. 将 `dist/` 内容发布到 `gh-pages` 分支根目录（`index.html` 在根，`v0/`、`v1/` 为其子目录）。
@@ -134,7 +150,7 @@ Stage 5 FCL 已产出唯一发行候选 `release/onepass-0.5.1-mxn8f2di/`（`sit
 4. 已废弃的 `v0/gh-pages-deploy.sh` 会 checkout gh-pages 并 `cp -rf dist/** ./`，
    **会覆盖根目录历史文件**；若坚持使用，必须先备份分支并在提交前人工 diff。
 
-未执行原因：本阶段禁止向远端推送、禁止冻结参数；部署动作等待评审确认。
+Tag `v1.0.0` 在最终清理提交上本地创建，尚未推送；线上验收待用户推送后回填（见 `docs/RELEASE.md`）。
 
 ## 7. 风险与待确认
 

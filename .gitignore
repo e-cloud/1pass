@@ -46,10 +46,8 @@ demo/bundle\.js
 node_modules/
 dist/
 *.log
-# Stage 2 原始运行日志属于证据，需入库（上面的 *.log 仅用于本地噪声）
-!reports/Stage2_验证/_raw/*.log
-# Stage 1 原始运行日志同样属于证据（reports/_raw 下仅限该目录）
-!validation/stage1/reports/_raw/*.log
+# 本地验证产物（不入库；历史证据见 git 提交 e86e213）
+reports/
 
 # Python 虚拟环境与缓存（Stage 1 验证用）
 validation/stage1/.venv/

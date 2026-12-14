@@ -9,7 +9,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { suggestSiteId, DOMAIN_RULE_ID, DOMAIN_RULE_STEPS } from "../shared/domain.mjs";
@@ -23,6 +23,8 @@ const tldtsPkg = require("tldts/package.json");
 
 const inputsPath = join(stage1, "reference/vectors/v05_domain_inputs.json");
 const pyRef = join(stage1, "reference/v05_domain.py");
+// 清理历史报告后输出目录不再预置，脚本自行创建（位置已被 .gitignore 的 reports/ 覆盖）。
+mkdirSync(join(stage1, "reports/_raw"), { recursive: true });
 const pyOut = join(stage1, "reports/_raw/v05_domain_py.json");
 
 /** 跨平台解析 Python：显式环境变量 → 仓库 venv → 系统 python3/python。 */
