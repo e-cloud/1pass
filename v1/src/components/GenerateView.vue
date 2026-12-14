@@ -688,10 +688,11 @@ function onPageShow(event: PageTransitionEvent): void {
           class="textarea-mono"
           rows="4"
           spellcheck="false"
-          placeholder="粘贴 onepass.v1.global 全局配置 JSON"
+          placeholder="粘贴 OnePass 导出的完整、自包含配置 JSON（不是主密码）"
           data-testid="restore-text"
         />
-        <p v-if="restoreError" class="text-[13px] text-danger" data-testid="restore-error">{{ restoreError }}</p>
+        <p v-if="restoreError" class="text-[13px] text-danger" data-testid="restore-error" role="alert">{{ restoreError }}</p>
+        <p class="help">至少 8 个字符；必须是完整配置文档，不能只粘贴 Salt 或主密码。</p>
         <button type="button" class="btn-primary self-start" :disabled="restoreBusy" data-testid="restore-confirm" @click="restoreFromText">
           {{ restoreBusy ? "恢复中…" : "导入并恢复" }}
         </button>
@@ -735,6 +736,7 @@ function onPageShow(event: PageTransitionEvent): void {
         </button>
         <button type="button" class="btn-quiet" data-testid="exception" @click="openException">已有例外参数？用它恢复</button>
       </div>
+      <p class="help">此处无需输入主密码：先建立本地 Salt 与默认规则，之后生成时才输入主密码。</p>
       <div v-if="restoreOpen" class="mt-3 flex flex-col gap-2" data-testid="restore-panel">
         <p class="text-[12.5px] leading-relaxed text-muted">
           换机、清理浏览器数据或重装后，用之前导出的全局配置 JSON 恢复。恢复后相同的网站、账号与轮换编号会得到原来的密码。
@@ -744,10 +746,10 @@ function onPageShow(event: PageTransitionEvent): void {
           class="textarea-mono"
           rows="4"
           spellcheck="false"
-          placeholder="粘贴 onepass.v1.global 全局配置 JSON"
+          placeholder="粘贴 OnePass 导出的完整、自包含配置 JSON（不是主密码）"
           data-testid="restore-text"
         />
-        <p v-if="restoreError" class="text-[13px] text-danger" data-testid="restore-error">{{ restoreError }}</p>
+        <p v-if="restoreError" class="text-[13px] text-danger" data-testid="restore-error" role="alert">{{ restoreError }}</p>
         <button type="button" class="btn-primary self-start" :disabled="restoreBusy" data-testid="restore-confirm" @click="restoreFromText">
           {{ restoreBusy ? "恢复中…" : "导入并恢复" }}
         </button>
@@ -924,7 +926,7 @@ function onPageShow(event: PageTransitionEvent): void {
               <Icon :name="masterVisible ? 'eye-off' : 'eye'" :size="18" />
             </button>
           </span>
-          <span class="help">只在本页内存中使用；生成结束、取消或离开后清空，不写入任何存储。</span>
+        <span class="help">本地记忆主密码：关闭、取消或离开本页即清除；只在当前页面内存中使用，不写入存储。</span>
         </label>
 
         <!-- 折叠：密码规则 -->

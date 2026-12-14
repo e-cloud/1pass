@@ -1,21 +1,21 @@
 {
-  "buildA": "mxmyg9jl",
+  "buildA": "mxn1zl9m",
   "buildB": "stage42-b",
   "checks": [
     {
       "name": "T12 两份构建的缓存命名空间不同",
       "ok": true,
-      "detail": "mxmyg9jl → stage42-b"
+      "detail": "mxn1zl9m → stage42-b"
     },
     {
       "name": "T12-A SW 已激活",
       "ok": true,
-      "detail": "{\"controller\":\"http://127.0.0.1:48171/onepass/sw.js\",\"scope\":\"http://127.0.0.1:48171/onepass/\",\"active\":\"activated\",\"waiting\":null,\"caches\":[\"onepass-v1-mxmyg9jl\"]}"
+      "detail": "{\"controller\":\"http://127.0.0.1:48171/onepass/sw.js\",\"scope\":\"http://127.0.0.1:48171/onepass/\",\"active\":\"activated\",\"waiting\":null,\"caches\":[\"onepass-v1-mxn1zl9m\"]}"
     },
     {
       "name": "T12-A 缓存命名空间为构建 A",
       "ok": true,
-      "detail": "onepass-v1-mxmyg9jl"
+      "detail": "onepass-v1-mxn1zl9m"
     },
     {
       "name": "T12-A 复现 GV-001",
@@ -35,17 +35,17 @@
     {
       "name": "T12 新版本接管且使用构建 B 缓存",
       "ok": true,
-      "detail": "onepass-v1-mxmyg9jl,1pass-precache-v2-test,onepass-v1-stage42-b"
+      "detail": "onepass-v1-mxn1zl9m,1pass-precache-v2-test,onepass-v1-stage42-b"
     },
     {
       "name": "T12 旧版本缓存未误删",
       "ok": true,
-      "detail": "onepass-v1-mxmyg9jl,1pass-precache-v2-test,onepass-v1-stage42-b"
+      "detail": "onepass-v1-mxn1zl9m,1pass-precache-v2-test,onepass-v1-stage42-b"
     },
     {
       "name": "T12 其它命名空间缓存保留",
       "ok": true,
-      "detail": "onepass-v1-mxmyg9jl,1pass-precache-v2-test,onepass-v1-stage42-b"
+      "detail": "onepass-v1-mxn1zl9m,1pass-precache-v2-test,onepass-v1-stage42-b"
     },
     {
       "name": "T12 更新后配置指纹保留",

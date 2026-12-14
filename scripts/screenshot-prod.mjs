@@ -118,6 +118,11 @@ try {
   await page.waitForSelector('[data-testid="site-input"]');
   await shot(page, "06-mobile");
 
+  await page.setViewport({ width: 320, height: 720, deviceScaleFactor: 2 });
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForSelector('[data-testid="site-input"]');
+  await shot(page, "07-mobile-320");
+
   mkdirSync(path.dirname(REPORT), { recursive: true });
   await writeFile(
     REPORT,
@@ -145,5 +150,4 @@ try {
   await server.close();
   rmSync(SERVE_ROOT, { recursive: true, force: true });
 }
-
 

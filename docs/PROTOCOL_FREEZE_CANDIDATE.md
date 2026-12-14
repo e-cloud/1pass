@@ -1,9 +1,10 @@
 # OnePass Modern v1 协议冻结候选（FREEZE-CANDIDATE）
 
 > 状态：**FREEZE-CANDIDATE · 未冻结**（等待用户书面确认）
-> 基线：Design v0.2.1 Final + Stage 1（V01–V05）+ Stage 1.1（T01–T04）+ Stage 3 收敛 + Stage 4/4.1/4.2 + Stage 5（S5-01–S5-11）
+> 基线：Design v0.2.1 Final + Stage 1（V01–V05）+ Stage 1.1（T01–T04）+ Stage 3 收敛 + Stage 4/4.1/4.2 + Stage 5（S5-01–S5-18）
 > 生成：2026-12-13 · 本文件不替代 `validation/stage1/PROTOCOL_DRAFT.md`（字节级细节与证据索引仍以该文件为准）。
 > 2026-12-14 复核修订：掩码位序、`applyMetaEdit`、错误码、16/8 KiB、store v3、E2E 项数、`?e2e` 边界、向量文件哈希等按实现与证据更正；协议标识/指纹标识的取舍仍待用户决策（§9 D-S3-02）。
+> 2026-12-14 Stage 5 修订：备份语义改为“单份 + 手动刷新 + 可清理”（不自动轮转）；跨标签页保护为 Web Locks + revisionToken + `storage` 事件；meta CSP 只承诺静态托管下的部分纵深；测试计数更新为 E2E 101 / 单测 50 / 静态 15 / 生产冒烟 11 / 包校验 128；发行候选为 `onepass-0.5.1-mxn1wu70`。
 > 冻结动作：用户确认后，将 `PROTOCOL_DRAFT.md` 改名并升级为 `PROTOCOL.md`，同时把向量文件中的 `status` 从 `DRAFT-NOT-FROZEN` 改为 `FROZEN`。
 
 ## 1. 候选协议标识
@@ -49,9 +50,10 @@
 
 ## 4. 配置与持久化（Stage 3 收敛后）
 
-- 常态使用**单一活动 Profile**：`profileSalt`、默认长度、字符集、必含掩码、域名规则版本。
-- Profile 的**派生环境不可伪造**：`profileSalt`、`id`、Site ID、账号、修订号无编辑入口；换 Salt 只能“创建或导入新配置”，旧配置以自动备份只读保留。
-- **默认密码规则可原地修改**（长度/字符集/必含掩码）：修改前必须持久备份旧 Profile（失败即中止），修改后按同一 `profileSalt` 重算指纹；旧密码需要旧默认规则才能复现，界面明确提示。运行时不存在 `applyMetaEdit` 一类的“编辑派生字段”入口。
+- 常态使用**单一活动 Profile**：`profileSalt`、默认长度、字符集、必含掩码、域名规则版本；不提供多 Profile 管理框架。
+- Profile 的**派生环境不可伪造**：`profileSalt`、`id`、Site ID、账号、修订号无编辑入口；换 Salt 只能“创建或导入新配置”。
+- **默认密码规则可原地修改**（长度/字符集/必含掩码）：不自动备份、不自动轮转；用户可显式“刷新当前备份”（单份、同内容去重、写后回读，失败即中止并提示）；修改后按同一 `profileSalt` 重算指纹；旧密码需要旧默认规则才能复现，界面明确提示。运行时不存在 `applyMetaEdit` 一类的“编辑派生字段”入口。
+- 删除当前配置前先提示导出/备份；删除后仍可用备份或导出的 JSON 恢复；彻底清除会删除 `onepass.v1.*`（含备份）并回读校验。
 - Exception Metadata **自包含**：`protocol`、`profileSalt`、`siteId`（最终值）、`accountId`、`revision`、`length`、`charset`、`requiredMask`（另含 `appVersion`；`kdf` 可选）；导入/导出/切换路径不得用当前 Profile 补齐会改变密码结果的字段。
 - 已保存的 Site ID 永不按域名规则自动重算；规则变化只影响新建建议值。
 - Profile 指纹 = `UPPER(HEX(SHA256(ProfileBytes)))[0:12]`，显示 `XXXX-XXXX-XXXX`，仅用于人工核对，不是签名，不进入派生。
@@ -123,28 +125,24 @@
 | Android 真机性能/兼容 | 证据缺失 | 用户回传 `android.html` JSON，或书面接受残余风险 | UNVERIFIED |
 | 输出显示格式（分段/校验和） | 用户决策 | 确认是否冻结为导出层规范 | 待确认 |
 | 历史 SW 迁移与完整离线生成 | 证据 | Stage 3 §六 验收（BASE/v0、BASE/v1 子路径、断网重开复现 GV） | **已关闭**：升级模拟 47/47；生产/离线 19/19（`reports/Stage3_验证/`） |
-| Profile/Exception 运行时持久化 | 功能 | Stage 3 收敛后的最小实现 + 测试 | **已关闭**：store v3（自 v2 迁移）+ 例外自包含；Stage 3 单元 11/11、9/9；Stage 4.2 E2E 61→78 项并持续增加（Stage 5 追加 S5 用例） |
+| Profile/Exception 运行时持久化 | 功能 | Stage 3 收敛后的最小实现 + 测试 | **已关闭**：store v3（自 v2 迁移）+ 例外自包含；Stage 5 单测 50/50、E2E 101/101；跨标签页并发用例含于 E2E |
 | Python 参考 WHATWG IPv4 差异 | 参考实现限制 | 可选补齐；不影响 JS 生产路径 | 登记 |
 | 指纹协议标识 `-draft` | 用户决策 | 是否保持 `onepass-modern-v1-draft`（不影响密码，仅指纹展示） | 待确认（D-S3-02） |
-| CSP（生产 HTML 无 `frame-ancestors`/report） | 实现+决策 | Stage 5 S5-09 已注入 meta CSP；需确认接受 meta 边界 | 已实现，待书面确认 |
-| 跨标签页并发写入 | 实现 | Web Locks + 写入前内容签名比对；不支持环境给出能力提示 | 已实现（`state.ts` `STORE_LOCK_NAME`/`assertStoreFresh`），有定向单测 |
-| 自动备份轮转 | 用户决策 | 首版**不轮转**：同日备份只留最早、按派生环境去重、无单条删除；是否需要上限/清空入口 | 待确认（D-S5-01） |
+| CSP（生产 HTML 无 `frame-ancestors`/report） | 实现+决策 | Stage 5 S5-09 已注入 meta CSP；需确认接受 meta 边界 | 已实现：静态生产 15/15（含 5 类负向）；待书面确认 |
+| 跨标签页并发写入 | 实现 | Web Locks + 写入前内容签名比对；不支持环境给出能力提示 | 已实现（`state.ts` `STORE_LOCK_NAME`/`assertStoreFresh`/`revisionToken` + `storage` 事件），E2E 含“接近同时写入”用例；单进程测试限制见 Stage 5 §4 |
+| 备份留存 | 用户决策 | 首版**单份 + 手动刷新 + 同内容去重**，无自动轮转、无单条删除；是否增加历史/上限由用户决定 | 待确认（Stage 5 D5） |
 | `?e2e=1` 只读诊断钩子 | 实现边界 | 仅存在于 `VITE_E2E=1` 测试构建；生产构建已剔除（`App.vue` 编译期守卫） | **已关闭**：生产包扫描无标记；测试构建保留只读钩子 |
 
 ## 9. 需要用户确认的决策（一次性列出）
 
-1. **KDF 参数**：确认固定 `65536 KiB / t=3 / p=1 / 32B`（候选 B）。产品路径已固定该取值，仅缺“正式冻结”的书面授权。
-2. **Android 残余风险**：接受 UNVERIFIED 进入冻结，或等待真机回传 `android.html` 报告。
-3. **生产后端**：确认仅 `argon2id@1.0.1`（SIMD/非 SIMD 自动），`hash-wasm` 仅测试。
-4. **单一 Profile**：确认常态单 Profile + 例外自包含，不提供多 Profile 管理框架。
-5. **指纹协议标识**：当前 `onepass-modern-v1-draft`（对齐 PF 向量）；是否保持 `-draft`？改名会使已展示指纹待重算（不影响密码）。
-6. **`?e2e=1` 诊断钩子**：**已关闭**——钩子只在 `VITE_E2E=1` 测试构建注入，生产构建编译期剔除并已扫描确认；冻结沿用该边界即可。
-7. **输出显示格式**：确认沿用 Stage 1 候选（16 位、common72、mask=15 作为默认展示/导出行为），或单列导出层规范。
-8. **PSL 快照策略**：`tldts@7.6.7` + `2026-05-24` 快照是否随版本固定并年检。
-9. **store 版本**：当前为 v3（自 v2 迁移）；是否把迁移规则补录进主设计文档（设计文档当前禁改，规则现只在代码注释与 `V1_收敛.md` §5.3）。
-10. **发布授权**：本轮未推送 `gh-pages`、未冻结 `PROTOCOL.md`、未改设计文档；发布窗口与推送需明确授权。
-11. **CSP 接受度**：已注入 meta CSP（`default-src 'none'` 等，`script-src 'self' 'wasm-unsafe-eval'`）；meta 无法表达 `frame-ancestors`/`report-uri`，是否接受该边界，或在静态托管层补响应头。
-12. **备份轮转**：首版自动备份“按派生环境去重、同日只留最早、不自动删除”；是否接受无上限保留，或增加数量/体积上限与单条删除入口。
+1. **KDF 参数**：确认固定 `65536 KiB / t=3 / p=1 / 32B`（候选 B）。产品路径已固定该取值，仅缺“正式冻结”的书面授权；Android 真机证据仍 UNVERIFIED，需接受残余风险或等待回传。
+2. **协议/指纹标识**：协议标识候选 `onepass-modern-v1`；指纹输入当前用 `onepass-modern-v1-draft`。是否冻结为 `onepass-modern-v1`？改名只影响已展示指纹，不影响密码。
+3. **PSL 快照策略**：`tldts@7.6.7` + `2026-05-24` 快照是否随版本固定并年检；更新快照会改变站点标识与密码输出，必须作为协议变更处理。
+4. **CSP 接受度**：meta CSP 已实现（静态生产 15/15，含 5 类负向）；meta 无法表达 `frame-ancestors`/`report-uri`。接受该边界，或在静态托管层补响应头？
+5. **备份留存**：首版“单份 + 手动刷新 + 同内容去重”，无自动轮转、无单条删除。接受，还是增加上限/历史/删除入口？
+6. **输出显示格式**：确认沿用 16 位、common72、mask=15 作为默认展示/导出行为，或单列导出层规范。
+7. **发布签名与托管**：当前只提供 SHA256SUMS 与打包自检（128 条一致）。是否需要签名离线包/固定发布渠道？
+8. **发布授权**：本轮未推送 `gh-pages`、未冻结 `PROTOCOL.md`、未改设计文档；发布窗口与推送需明确授权（含 store v3 迁移规则是否补录主设计文档）。
 
 ## 10. 证据索引
 
@@ -155,5 +153,6 @@
 - 生产协议模块与规范实现逐字节一致：`v1/src/crypto/protocol.mjs` ≡ `validation/stage1/wasm-poc/shared/protocol.mjs`（2026-12-14 复校：416 行 / 15316 字节，SHA-256 均为 `f191dc00…7896`）
 - Stage 3 端到端证据：`reports/Stage3_验证/`（`V0_维护验收.md`、`根入口收敛.md`、`V1_收敛.md`、`_raw/production_offline.json` 19/19、`_raw/legacy/v0_upgrade_simulation.json` 47/47）
 - Stage 4.2 质量证据：`docs/Stage4.2_发布前质量总结.md`（E2E 78 项、静态生产化、跨构建升级、真实剪贴板、生产扫描/T14）与 `reports/Stage4_验证/`
-- Stage 5 并发/持久化证据：`v1/scripts/stage5-store-entry.ts`（行/备份/并发 6 项）与其 `test-stage5-store.mjs` 运行记录
-- 发行包：`release/onepass-0.5.1-mxm1foq2/`（128 条 SHA-256、`verify_package.json` 解包校验通过）；归档 sha256 见 `docs/Stage3_发布准备总结.md` §7.3
+- Stage 5 证据：`reports/Stage5_验证/_raw/{e2e_v1,expiry,prod_smoke,a11y_prod,static_prod,offline_recovery}.json`；`reports/Stage4.2_验证/_raw/pwa_update.json`；`docs/Stage5_最终纠偏与发行准备总结.md`
+- Stage 5 单测：`v1/src/lib/{stage5-store,stage5-policy,vectors,worker,exceptions}.test.ts`（50/50）
+- 唯一发行候选：`release/onepass-0.5.1-mxn1wu70/`（SHA256SUMS 128 条）；归档 zip sha256 `3eed667464311eafb939673809b7477c1c1d88ddb3415ac8b7c5a30ecb39a9b2`，tar.gz sha256 `1a6b0b3c42424671612dbdbe87ac8c182720c8690888382c26d72095f7c408a3`；解包站点与 `dist/` 逐文件一致（50 文件）。

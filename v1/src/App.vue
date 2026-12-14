@@ -152,25 +152,25 @@ function dismissNotice(): void {
         </div>
       </div>
 
-      <div v-if="state.corrupted" class="notice-danger" data-testid="app-corrupted">
+      <div v-if="state.corrupted" class="notice-danger" data-testid="app-corrupted" role="alert">
         <p class="font-medium">本地配置无法解析（{{ state.errorMessage }}）。</p>
         <p class="mt-1">为避免覆盖数据，本标签页已停止写入；可到“设置”下载原始存储文本或重置。</p>
       </div>
 
-      <div v-else-if="state.errorMessage" class="notice-danger" data-testid="app-error">
+      <div v-else-if="state.errorMessage" class="notice-danger" data-testid="app-error" role="alert">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span>{{ state.errorMessage }}</span>
           <button type="button" class="btn-quiet" data-testid="app-error-dismiss" @click="state.errorMessage = ''">关闭</button>
         </div>
       </div>
 
-      <div v-if="state.migratedFromLegacy" class="notice-info" data-testid="migration-banner">
+      <div v-if="state.migratedFromLegacy" class="notice-info" data-testid="migration-banner" role="status">
         检测到旧版数据：已建立新模型并保留原始数据。
         <template v-if="state.store.migration.pending">请在下方先确认使用哪份旧配置。</template>
         <template v-else>旧配置原文可在“设置 → 历史数据”逐条下载。</template>
       </div>
 
-      <div v-if="state.noticeMessage" class="notice-ok" data-testid="app-notice">
+      <div v-if="state.noticeMessage" class="notice-ok" data-testid="app-notice" role="status" aria-live="polite">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span>{{ state.noticeMessage }}</span>
           <button type="button" class="btn-quiet" data-testid="notice-dismiss" @click="dismissNotice">关闭</button>

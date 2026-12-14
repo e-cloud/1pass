@@ -23,7 +23,9 @@
     "screenshot:stage4": "node scripts/screenshot-stage4.mjs",
     "screenshot:prod": "node scripts/screenshot-prod.mjs",
     "test:prod-smoke": "node scripts/test-prod-smoke.mjs",
-    "test:prod-screens": "node scripts/test-prod-screens.mjs"
+    "test:prod-screens": "node scripts/test-prod-screens.mjs",
+    "test:expiry": "node scripts/test-expiry.mjs",
+    "test:offline-recovery": "node scripts/test-offline-recovery.mjs"
   },
   "devDependencies": {
     "puppeteer-core": "26.1.0"

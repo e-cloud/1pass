@@ -16,9 +16,10 @@ import {
   removeLegacyBackups,
   BACKUP_KEY_PREFIX,
   STORE_KEY,
+  exportGlobalDocument,
   type StoreV3,
 } from "../src/lib/profile";
-import { initStore, state, setProfile, saveDefaults, clearAllData, canUseStoreLocks } from "../src/lib/state";
+import { initStore, state, setProfile, saveDefaults, clearAllData, canUseStoreLocks, importProfile } from "../src/lib/state";
 import { PRESETS } from "../src/crypto/protocol.mjs";
 
 class MemoryStorage {
@@ -26,6 +27,8 @@ class MemoryStorage {
   failSet = false;
   /** 模拟“不抛错但静默丢弃写入”的隐私模式。 */
   dropSet = false;
+  /** 只让指定 key 的写入失败（用于“备份成功、新配置写入失败”）。 */
+  failKeys = new Set<string>();
   failRemove = false;
   get length(): number {
     return this.map.size;
@@ -38,6 +41,7 @@ class MemoryStorage {
   }
   setItem(key: string, value: string): void {
     if (this.failSet) throw new Error("SimulatedQuotaExceeded");
+    if (this.failKeys.has(key)) throw new Error("SimulatedQuotaExceeded");
     if (this.dropSet) return;
     this.map.set(key, String(value));
   }
@@ -111,6 +115,43 @@ test("saveDefaults：备份失败时不得改写持久化配置", async () => {
   assert.equal(state.store.profile?.defaults.length, 16, "内存状态也必须回到未修改");
 });
 
+test("saveDefaults：备份成功但新配置写入失败时，不进入虚假的成功状态", async () => {
+  storage.clear();
+  const profile = await makeProfile("A");
+  await initStore();
+  await setProfile(profile);
+  const before = storage.getItem(STORE_KEY);
+  const noticeBefore = state.noticeMessage;
+  try {
+    storage.failKeys.add(STORE_KEY);
+    await assert.rejects(saveDefaults({ ...defaults, length: 20 }), /STORAGE_FAILED|写入/);
+  } finally {
+    storage.failKeys.delete(STORE_KEY);
+  }
+  assert.equal(storage.getItem(STORE_KEY), before, "新配置写入失败后旧配置必须原样保留");
+  assert.equal(state.store.profile?.defaults.length, 16, "内存状态必须回到旧配置");
+  assert.equal(state.noticeMessage, noticeBefore, "不得提示“已保存”");
+  const backups = listProfileBackups().map((item) => item.text);
+  assert.ok(
+    backups.some((text) => text.includes(profile.fingerprint)),
+    "写入失败前完成的备份应保留，供后续恢复",
+  );
+});
+
+test("saveStore：静默丢弃写入（隐私模式）必须被回读校验发现", () => {
+  storage.clear();
+  const store = emptyStore() as StoreV3;
+  storage.setItem(STORE_KEY, "{}");
+  const before = storage.getItem(STORE_KEY);
+  try {
+    storage.dropSet = true;
+    assert.throws(() => saveStore(store), /STORAGE_FAILED|写入/);
+  } finally {
+    storage.dropSet = false;
+  }
+  assert.equal(storage.getItem(STORE_KEY), before, "静默丢弃不得被当成成功");
+});
+
 test("跨标签页：外部已改写时，陈旧写入被拒绝且不覆盖他人数据", async () => {
   storage.clear();
   const mine = await makeProfile("mine");
@@ -136,6 +177,26 @@ test("setProfile：已有配置时拒绝直接替换（必须走导入备份）"
   await setProfile(first);
   await assert.rejects(setProfile(await makeProfile("second")), /已有全局配置/);
   assert.equal(state.store.profile?.id, first.id);
+});
+
+test("importProfile：新配置写入失败时回滚内存与持久化，并保留旧配置备份", async () => {
+  storage.clear();
+  await initStore();
+  const first = await makeProfile("first");
+  await setProfile(first);
+  const other = await makeProfile("other", 20);
+  const doc = exportGlobalDocument(other);
+  const before = storage.getItem(STORE_KEY);
+  try {
+    storage.failKeys.add(STORE_KEY);
+    await assert.rejects(importProfile(doc), /STORAGE_FAILED|写入/);
+  } finally {
+    storage.failKeys.delete(STORE_KEY);
+  }
+  assert.equal(storage.getItem(STORE_KEY), before, "导入失败不得覆盖旧配置");
+  assert.equal(state.store.profile?.id, first.id, "内存必须回滚到旧配置");
+  const backups = listProfileBackups().map((item) => item.text);
+  assert.ok(backups.some((text) => text.includes(first.fingerprint)), "旧配置必须已有可恢复备份");
 });
 
 test("backupLegacyText：静默丢弃写入时返回 null", () => {

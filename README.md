@@ -41,18 +41,20 @@ release/                  # 本地发行包（site / offline-v1 / offline-v0 / p
 npm ci; npm ci --prefix v1; npm ci --prefix v0
 npm run build       # v1 → v0 → 根入口，产物在 dist/
 npm run serve       # http://127.0.0.1:48100
-npm run test:pwa    # v1 E2E 85 项（需 VITE_E2E=1 构建；默认读 dist/，v1-only 用 --dist v1/dist）
+npm run test:pwa    # v1 E2E 101 项（需 VITE_E2E=1 构建；默认读 dist/，v1-only 用 --dist v1/dist）
 npm run test:root   # 根入口 E2E 68 项
-npm run test:unit   # v1 单元：17 + 11 + 9 + 10（mocha + node:test）
+npm --prefix v1 run test:unit   # v1 单元：17 + 11 + 9 + 13 = 50（mocha + node:test）
 npm run verify:production   # 子路径生产/离线验收（19 项）
-npm run test:static:prod    # 无特殊响应头静态托管（子路径，10 项）
+npm run test:static:prod    # 无特殊响应头静态托管（子路径，15 项，含 CSP 负向）
 npm run test:pwa:update     # 两个生产构建间 SW 更新接管（13 项）
 npm run test:clipboard      # 真实系统剪贴板（6 项，headless + CDP 授权）
-npm run test:prod-smoke     # 生产构建冒烟（10 项：无钩子/CSP/Worker/确定性/无三方请求）
+npm run test:prod-smoke     # 生产构建冒烟（11 项：无钩子/CSP/Worker/确定性/无三方请求）
 npm run test:prod-screens   # 生产构建关键页面截图与 GV 复核（6 项）
 npm run screenshot:prod     # 生产构建截图与体积事实
 npm run release:package     # 生成 release/onepass-<版本>-<构建号>/
 npm run release:verify      # 解包复验（SHA-256 128 项 + 站点复验）
+npm run test:offline-recovery  # 离线包无配置 + 例外元数据恢复（5 项）
+npm run test:expiry         # 真实 120s 到期与边界（10 项）
 ```
 
 CI 门禁（GitHub Actions，见 `.github/workflows/ci.yml`）：
@@ -62,7 +64,7 @@ CI 门禁（GitHub Actions，见 `.github/workflows/ci.yml`）：
 | `static` | v1 类型检查；`npm run ci:integrity`（文档/依赖锁定/WASM/向量哈希/敏感串）；三处 `npm audit --omit=dev` |
 | `vectors` | Stage 1 双实现黄金向量 660 项、域名规则 55 例、Python KAT 与边界向量 |
 | `build` | v1 + v0 + 根入口全量构建；`npm run ci:dist` 校验产物结构与 `build-meta` 尺寸 |
-| `e2e` | 用 `VITE_E2E=1` 构建测试产物，真实 Chrome 内核运行 `test:pwa`（85 项）与 `test:root`（68 项） |
+| `e2e` | 用 `VITE_E2E=1` 构建测试产物，真实 Chrome 内核运行 `test:pwa`（101 项）与 `test:root`（68 项） |
 
 本地等价命令与固定哈希清单见 [`docs/CI.md`](docs/CI.md)。
 
@@ -85,6 +87,12 @@ Stage 4.2 发布前质量（配置生命周期/备份恢复/缓存误删/生产 
 
 Stage 5 发布前质量修复（配置锁定/例外运行化/生命周期清密/Revision 上限/存储边界/恢复校验/真实剪贴板/生产隔离）见
 [`docs/Stage5_发布前质量修复总结.md`](docs/Stage5_发布前质量修复总结.md)。
+
+Stage 5 最终纠偏与发行准备（S5-01…S5-18：恢复新简报/事务与跨页保护/参数契约/秘密生命周期/meta CSP/安全模型/
+PWA 回归/UI 与可访问性/剪贴板/生产向量/冻结候选/构建隔离/唯一发行候选）见
+[`docs/Stage5_最终纠偏与发行准备总结.md`](docs/Stage5_最终纠偏与发行准备总结.md)；
+安全边界见 [`docs/SECURITY_MODEL_V1.md`](docs/SECURITY_MODEL_V1.md)。
+唯一发行候选为 `release/onepass-0.5.1-mxn1wu70`（zip/tar.gz + SHA256SUMS）；**协议未冻结、发布未授权、未推送**。
 
 安全提示：本阶段未冻结任何候选参数，未向远端推送；v1 主密码不落盘、导出不包含主密码。
 

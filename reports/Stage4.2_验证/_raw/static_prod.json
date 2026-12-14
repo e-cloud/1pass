@@ -30,12 +30,37 @@
     {
       "name": "T13 v1 预缓存建立",
       "ok": true,
-      "detail": "onepass-v1-mxmyg9jl"
+      "detail": "onepass-v1-mxn1zl9m"
     },
     {
       "name": "T13 子路径下生成 GV-001",
       "ok": true,
       "detail": "YFyzkdYua9m$Z6_p"
+    },
+    {
+      "name": "S5-09 内联脚本被 meta CSP 拦截",
+      "ok": true,
+      "detail": "undefined"
+    },
+    {
+      "name": "S5-09 跨源脚本被拦截",
+      "ok": true,
+      "detail": "undefined"
+    },
+    {
+      "name": "S5-09 eval 被拦截",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "name": "S5-09 跨源连接被拦截",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "name": "S5-09 违规被上报且覆盖 script/eval/connect",
+      "ok": true,
+      "detail": "script-src-elem,script-src-elem,script-src,connect-src,frame-src"
     },
     {
       "name": "T13 断网重开仍可加载页面",
@@ -57,7 +82,7 @@
   "headers": {
     "/onepass/": {
       "connection": "keep-alive",
-      "date": "Mon, 14 Dec 2026 07:37:31 GMT",
+      "date": "Mon, 14 Dec 2026 09:11:35 GMT",
       "keep-alive": "timeout=5",
       "cache-control": "no-store",
       "content-length": "1269",

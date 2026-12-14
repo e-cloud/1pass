@@ -1,0 +1,140 @@
+{
+  "schema": "onepass-s5-ui-vectors",
+  "generatedBy": "validation/stage1/reference/gen_s5_ui_vectors.py",
+  "kdf": "matrix-B 65536/3/1/32",
+  "protocol": "onepass-modern-v1-draft",
+  "cases": [
+    {
+      "id": "S5-LEN11",
+      "input": {
+        "masterPassword": "test-only-master-🔒",
+        "profileSaltB64": "AAECAwQFBgcICQoLDA0ODw",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 11,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "kdf": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1,
+          "hashLen": 32
+        }
+      },
+      "password": "lE@tw7W2Bus",
+      "attempts": 2,
+      "bytesConsumed": 27
+    },
+    {
+      "id": "S5-UNICODE",
+      "input": {
+        "masterPassword": "测试主密码-🔐",
+        "profileSaltB64": "AAECAwQFBgcICQoLDA0ODw",
+        "siteId": "example.com",
+        "accountId": "用户@例子",
+        "revision": 0,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "kdf": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1,
+          "hashLen": 32
+        }
+      },
+      "password": "18UX2*vtOpNlsKke",
+      "attempts": 2,
+      "bytesConsumed": 37
+    },
+    {
+      "id": "S5-INTERLEAVED",
+      "input": {
+        "masterPassword": "test-only-master-🔒",
+        "profileSaltB64": "AAECAwQFBgcICQoLDA0ODw",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 20,
+        "charset": "aA1!bB2@cC3#dD4$eE5%fF6^gG7&hH8*iI9(jJ0)kK-_",
+        "requiredMask": 15,
+        "kdf": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1,
+          "hashLen": 32
+        }
+      },
+      "password": "hED$%d$67E3cB)68c2hf",
+      "attempts": 1,
+      "bytesConsumed": 21
+    },
+    {
+      "id": "S5-MASK-ONLY",
+      "input": {
+        "masterPassword": "test-only-master-🔒",
+        "profileSaltB64": "AAECAwQFBgcICQoLDA0ODw",
+        "siteId": "example.com",
+        "accountId": "",
+        "revision": 0,
+        "length": 20,
+        "charset": "aA1!bB2@cC3#dD4$eE5%fF6^gG7&hH8*iI9(jJ0)kK-_",
+        "requiredMask": 1,
+        "kdf": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1,
+          "hashLen": 32
+        }
+      },
+      "password": "$6KC0&$6i47!2EEIbc%E",
+      "attempts": 1,
+      "bytesConsumed": 24
+    },
+    {
+      "id": "S5-EXCEPTION-DIGITS",
+      "input": {
+        "masterPassword": "test-only-master-🔒",
+        "profileSaltB64": "AQIDBAUGBwgJCgsMDQ4PEA",
+        "siteId": "other.example",
+        "accountId": "",
+        "revision": 0,
+        "length": 12,
+        "charset": "0123456789",
+        "requiredMask": 4,
+        "kdf": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1,
+          "hashLen": 32
+        }
+      },
+      "password": "293036797964",
+      "attempts": 1,
+      "bytesConsumed": 12
+    },
+    {
+      "id": "S5-REV-7-UNICODE",
+      "input": {
+        "masterPassword": "测试主密码-🔐",
+        "profileSaltB64": "AAECAwQFBgcICQoLDA0ODw",
+        "siteId": "example.com",
+        "accountId": "用户@例子",
+        "revision": 7,
+        "length": 16,
+        "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+        "requiredMask": 15,
+        "kdf": {
+          "m_kib": 65536,
+          "t": 3,
+          "p": 1,
+          "hashLen": 32
+        }
+      },
+      "password": "cmLbo*!l3vC1!tgN",
+      "attempts": 1,
+      "bytesConsumed": 18
+    }
+  ]
+}

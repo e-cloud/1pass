@@ -48,6 +48,13 @@ const VECTOR_MAX_REVISION = "L*gOFIkBmtb1tgTi";
 const VECTOR_ACCOUNT = "t@!Lk%Agxe9eMoF4";
 const VECTOR_ORDERED = "5Ix_3RjQnN0TbUcb";
 const VECTOR_EXCEPTION_SALT = "Vq0@TA^-_H08b4oK";
+// S5-15 独立参考向量（由 validation/stage1/reference/gen_s5_ui_vectors.py 计算）。
+const S5_VECTOR_LEN11 = "lE@tw7W2Bus";
+const S5_VECTOR_UNICODE = "18UX2*vtOpNlsKke";
+const S5_VECTOR_INTERLEAVED = "hED$%d$67E3cB)68c2hf";
+const S5_VECTOR_MASK_ONLY = "$6KC0&$6i47!2EEIbc%E";
+const S5_VECTOR_EXCEPTION_DIGITS = "293036797964";
+const S5_INTERLEAVED_CHARSET = "aA1!bB2@cC3#dD4$eE5%fF6^gG7&hH8*iI9(jJ0)kK-_";
 
 if (!existsSync(path.join(DIST, "index.html"))) {
   throw new Error(`未找到构建产物：${DIST}（先运行 node scripts/build.mjs 或 VITE_E2E=1 npm --prefix v1 run build）`);
@@ -500,6 +507,53 @@ try {
   check("U10 保序字符集结果与独立参考实现一致", orderedPw === VECTOR_ORDERED, String(orderedPw));
   check("U10 字符集文本顺序未被改动", (await page.$eval('[data-testid="policy-charset"]', (node) => node.value)) === ordered);
 
+  // ---------- S5-15 非默认长度（独立参考向量） ----------
+  await clickTestId(page, "preset-common72");
+  await setTestIdValue(page, "policy-length", "11");
+  const len11Pw = await generate(page, { site: "example.com" });
+  check("S5-15 非默认长度 11 与独立参考一致", len11Pw === S5_VECTOR_LEN11, String(len11Pw));
+
+  // ---------- S5-15 Unicode 主密码及账号 ----------
+  await setTestIdValue(page, "policy-length", "16");
+  await openAccountFold(page);
+  await setTestIdValue(page, "account-input", "用户@例子");
+  const unicodePw = await generate(page, { site: "example.com", master: "测试主密码-🔐" });
+  check("S5-15 Unicode 主密码/账号与独立参考一致", unicodePw === S5_VECTOR_UNICODE, String(unicodePw));
+  await setTestIdValue(page, "account-input", "");
+
+  // ---------- S5-15/S5-07 交错顺序字符集：保序 + 独立参考 ----------
+  await setTestIdValue(page, "policy-charset", S5_INTERLEAVED_CHARSET);
+  await setTestIdValue(page, "policy-length", "20");
+  for (const key of ["lower", "upper", "digits", "symbols"]) {
+    await clickTestId(page, `class-${key}-required`);
+  }
+  const interleavedPw = await generate(page, { site: "example.com" });
+  check("S5-15 交错字符集与独立参考一致", interleavedPw === S5_VECTOR_INTERLEAVED, String(interleavedPw));
+  check(
+    "S5-07 交错字符集文本未被重排",
+    (await page.$eval('[data-testid="policy-charset"]', (node) => node.value)) === S5_INTERLEAVED_CHARSET,
+    "charset changed",
+  );
+
+  // ---------- S5-07 仅修改 Required Mask：字符集不变、密码符合独立参考 ----------
+  await clickTestId(page, "class-upper-allowed");
+  await clickTestId(page, "class-digits-allowed");
+  await clickTestId(page, "class-symbols-allowed");
+  const maskOnlyPw = await generate(page, { site: "example.com" });
+  check(
+    "S5-07 仅修改 Mask 时字符序列不变",
+    (await page.$eval('[data-testid="policy-charset"]', (node) => node.value)) === S5_INTERLEAVED_CHARSET,
+    "charset changed",
+  );
+  check("S5-07 仅修改 Mask 的密码与独立参考一致", maskOnlyPw === S5_VECTOR_MASK_ONLY, String(maskOnlyPw));
+  const exportedNow = JSON.parse((await captureDownload(page, () => clickTestId(page, "export-exception"))).text);
+  check(
+    "S5-05 导出为当前有效参数（长度/字符集/掩码）",
+    exportedNow.length === 20 && exportedNow.charset === S5_INTERLEAVED_CHARSET && exportedNow.requiredMask === 1,
+    JSON.stringify({ length: exportedNow.length, mask: exportedNow.requiredMask }),
+  );
+  await clickTestId(page, "policy-reset-defaults");
+
   // ---------- U11 非法规则：提示且不生成 ----------
   await setTestIdValue(page, "policy-length", "3");
   await sleep(150);
@@ -543,6 +597,33 @@ try {
   const afterExit = await generate(page, { site: "example.com" });
   check("U16 退出例外后恢复全局 Salt", afterExit === GOLDEN_PASSWORD, String(afterExit));
   check("U16 全局配置 Salt 未被例外改写", (await storeState(page)).profile.saltB64 === GOLDEN_SALT_B64);
+
+  // ---------- S5-15 例外 Metadata 自定义长度/字符集（独立参考向量） ----------
+  await clickTestId(page, "open-exception");
+  await setTestIdValue(
+    page,
+    "exception-json",
+    JSON.stringify(
+      exceptionDoc({
+        profileSalt: OTHER_SALT_B64,
+        siteId: "other.example",
+        length: 12,
+        charset: "0123456789",
+        requiredMask: 4,
+      }),
+    ),
+  );
+  await setTestIdValue(page, "master-input", GOLDEN_MASTER);
+  await clickTestId(page, "exception-generate");
+  await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
+  const digitsExceptionPw = await readPassword(page);
+  check(
+    "S5-15 例外 Metadata 自定义长度/字符集与独立参考一致",
+    digitsExceptionPw === S5_VECTOR_EXCEPTION_DIGITS,
+    String(digitsExceptionPw),
+  );
+  check("S5-15 例外结果长度与 Metadata 一致", digitsExceptionPw.length === 12, String(digitsExceptionPw.length));
+  await clickTestId(page, "exception-exit");
 
   // ---------- U15 无 Profile 时例外恢复 ----------
   const freshPage = await context.newPage();
@@ -597,6 +678,80 @@ try {
   await page.waitForSelector('[data-testid="global-import-result"]', { timeout: 10000 });
   check("U19 导入后指纹复原", (await readTestId(page, "profile-fingerprint")).replace(/\s/g, "") === GOLDEN_FINGERPRINT);
   check("U19 导入后默认长度复原", snapshotDoc.profile?.defaults?.length === 16);
+
+  // ---------- S5-03 跨标签页：变更通知 + 并发写拒绝 ----------
+  const storeBeforeCrossTab = await page.evaluate(() => localStorage.getItem("onepass.v1.store"));
+  const page2 = await context.newPage();
+  await page2.setViewport({ width: 1180, height: 980 });
+  await page2.goto(`${server.url}${V1_BASE}?e2e=1`, { waitUntil: "networkidle0" });
+  await page2.waitForSelector('[data-testid="profile-status"]', { timeout: 15000 });
+  await switchTab(page2, "settings");
+  await setTestIdValue(page2, "policy-length", "22");
+  await clickTestId(page2, "save-defaults");
+  await clickTestId(page2, "defaults-confirm-yes");
+  await sleep(600);
+  check("S5-03 第二标签页写入成功", (await storeState(page2)).profile.defaults.length === 22);
+  await page.waitForFunction(
+    () => (document.querySelector('[data-testid="app-notice"]')?.textContent ?? "").includes("其他页面"),
+    { timeout: 10000 },
+  );
+  check(
+    "S5-03 第一标签页收到跨页变更提示",
+    (await readTestId(page, "app-notice")).includes("其他页面"),
+    await readTestId(page, "app-notice"),
+  );
+  check("S5-03 第一标签页已同步新配置", (await storeState(page)).profile.defaults.length === 22);
+  await page2.close();
+
+  // 模拟“另一个标签页刚写入、本页尚未收到事件”的竞争：本地持久化被外部改写后，
+  // 本页的写入必须被内容级新鲜度检查拒绝，而不是覆盖别人的修改。
+  await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem("onepass.v1.store"));
+    raw.profile.defaults.length = 30;
+    raw.profile.updatedAt = new Date().toISOString();
+    localStorage.setItem("onepass.v1.store", JSON.stringify(raw));
+  });
+  await setTestIdValue(page, "policy-length", "18");
+  await clickTestId(page, "save-defaults");
+  await clickTestId(page, "defaults-confirm-yes");
+  await sleep(500);
+  const conflictText = await readTestId(page, "defaults-error").catch(() => "");
+  check("S5-03 并发写被拒绝并说明原因", conflictText.includes("其他页面"), conflictText);
+  check("S5-03 并发写未覆盖他人修改", (await storeState(page)).profile.defaults.length === 30);
+
+  // 接近同时写入：两个真实页面各自保存不同的默认长度；Web Locks 应串行化，
+  // 后进入者必须重新读取并识别内容已变化（拒绝），最终存储必须始终是完整合法文档。
+  const page3 = await context.newPage();
+  const page4 = await context.newPage();
+  for (const [target, length] of [[page3, "24"], [page4, "26"]]) {
+    await target.setViewport({ width: 1180, height: 980 });
+    await target.goto(`${server.url}${V1_BASE}?e2e=1`, { waitUntil: "networkidle0" });
+    await target.waitForSelector('[data-testid="profile-status"]', { timeout: 15000 });
+    await switchTab(target, "settings");
+    await setTestIdValue(target, "policy-length", length);
+  }
+  await Promise.all([clickTestId(page3, "save-defaults"), clickTestId(page4, "save-defaults")]);
+  await Promise.all([clickTestId(page3, "defaults-confirm-yes"), clickTestId(page4, "defaults-confirm-yes")]);
+  await sleep(1200);
+  const raced = await page.evaluate(() => {
+    try {
+      const raw = localStorage.getItem("onepass.v1.store");
+      const doc = JSON.parse(raw);
+      return { ok: true, version: doc.version, length: doc.profile?.defaults?.length, rawLength: raw.length };
+    } catch (error) {
+      return { ok: false, error: String(error) };
+    }
+  });
+  check("S5-03 并发写入后存储仍是完整合法文档", raced.ok && raced.version === 3, JSON.stringify(raced));
+  check("S5-03 并发写入结果只落地其中一个候选值", raced.length === 24 || raced.length === 26, JSON.stringify(raced));
+  await page3.close();
+  await page4.close();
+
+  // 还原到跨页测试前的存储，避免影响后续用例的 GV-001 与指纹期望。
+  await page.evaluate((raw) => localStorage.setItem("onepass.v1.store", raw), storeBeforeCrossTab);
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForSelector('[data-testid="profile-status"]', { timeout: 15000 });
+  await switchTab(page, "settings");
 
   // ---------- T11 缓存隔离：只清理 V1 自己，不碰 V0 / 根 / 其它同源应用 ----------
   await page.evaluate(async () => {

@@ -11,7 +11,7 @@
     "buildId": "v1-only",
     "v1BuildId": "unknown"
   },
-  "startedAt": "2026-12-14T07:57:57.705Z",
+  "startedAt": "2026-12-14T09:34:14.925Z",
   "checks": [
     {
       "name": "U18 损坏存储 → 显示提示且不覆盖",
@@ -46,7 +46,7 @@
     {
       "name": "U01 只有一份全局配置",
       "ok": true,
-      "detail": "\"iwmraDJFykck4Ek8wnH8Iw\""
+      "detail": "\"sTiwOwBJM4D-mn9wjSlBOA\""
     },
     {
       "name": "U02 GV-001 密码一致",
@@ -204,6 +204,41 @@
       "detail": ""
     },
     {
+      "name": "S5-15 非默认长度 11 与独立参考一致",
+      "ok": true,
+      "detail": "lE@tw7W2Bus"
+    },
+    {
+      "name": "S5-15 Unicode 主密码/账号与独立参考一致",
+      "ok": true,
+      "detail": "18UX2*vtOpNlsKke"
+    },
+    {
+      "name": "S5-15 交错字符集与独立参考一致",
+      "ok": true,
+      "detail": "hED$%d$67E3cB)68c2hf"
+    },
+    {
+      "name": "S5-07 交错字符集文本未被重排",
+      "ok": true,
+      "detail": "charset changed"
+    },
+    {
+      "name": "S5-07 仅修改 Mask 时字符序列不变",
+      "ok": true,
+      "detail": "charset changed"
+    },
+    {
+      "name": "S5-07 仅修改 Mask 的密码与独立参考一致",
+      "ok": true,
+      "detail": "$6KC0&$6i47!2EEIbc%E"
+    },
+    {
+      "name": "S5-05 导出为当前有效参数（长度/字符集/掩码）",
+      "ok": true,
+      "detail": "{\"length\":20,\"mask\":1}"
+    },
+    {
       "name": "U11 非法规则显示明确原因",
       "ok": true,
       "detail": ""
@@ -259,6 +294,16 @@
       "detail": ""
     },
     {
+      "name": "S5-15 例外 Metadata 自定义长度/字符集与独立参考一致",
+      "ok": true,
+      "detail": "293036797964"
+    },
+    {
+      "name": "S5-15 例外结果长度与 Metadata 一致",
+      "ok": true,
+      "detail": "12"
+    },
+    {
       "name": "U15 无全局配置也能用例外元数据生成",
       "ok": true,
       "detail": "YFyzkdYua9m$Z6_p"
@@ -302,6 +347,41 @@
       "name": "U19 导入后默认长度复原",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "S5-03 第二标签页写入成功",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S5-03 第一标签页收到跨页变更提示",
+      "ok": true,
+      "detail": "检测到其他页面修改了全局配置，已重新加载；请重新输入主密码。关闭"
+    },
+    {
+      "name": "S5-03 第一标签页已同步新配置",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S5-03 并发写被拒绝并说明原因",
+      "ok": true,
+      "detail": "全局配置已在其他页面变更；为防止覆盖，本页没有写入。请刷新页面后重试。"
+    },
+    {
+      "name": "S5-03 并发写未覆盖他人修改",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "S5-03 并发写入后存储仍是完整合法文档",
+      "ok": true,
+      "detail": "{\"ok\":true,\"version\":3,\"length\":26,\"rawLength\":517}"
+    },
+    {
+      "name": "S5-03 并发写入结果只落地其中一个候选值",
+      "ok": true,
+      "detail": "{\"ok\":true,\"version\":3,\"length\":26,\"rawLength\":517}"
     },
     {
       "name": "T11 V1 缓存被清理",
@@ -447,5 +527,5 @@
     ]
   },
   "result": "PASS",
-  "finishedAt": "2026-12-14T07:58:28.412Z"
+  "finishedAt": "2026-12-14T09:34:54.506Z"
 }

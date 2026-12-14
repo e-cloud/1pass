@@ -1,0 +1,58 @@
+{
+  "generatedAt": "2026-12-14T09:08:29.494Z",
+  "dist": "v1/dist",
+  "note": "仅第 1 项为真实墙钟等待；第 2–5 项用覆盖 Date.now 的测试时钟模拟，不代表真实时间流逝。",
+  "result": "PASS",
+  "checks": [
+    {
+      "name": "真实等待前结果可读且与 GV-001 一致",
+      "ok": true,
+      "detail": "YFyzkdYua9m$Z6_p"
+    },
+    {
+      "name": "真实 120 秒后结果自动清除",
+      "ok": true,
+      "detail": "elapsed=120472ms"
+    },
+    {
+      "name": "真实过期耗时不早于 120 秒",
+      "ok": true,
+      "detail": "elapsed=120472ms"
+    },
+    {
+      "name": "真实过期耗时不明显超过 120 秒（轮询误差内）",
+      "ok": true,
+      "detail": "elapsed=120472ms"
+    },
+    {
+      "name": "真实过期有明确提示",
+      "ok": true,
+      "detail": "生成结果已按时间自动清除。关闭"
+    },
+    {
+      "name": "真实等待期间无未捕获错误",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "后台延迟后恢复可见：按真实截止时间清除",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "过期后点击“显示”不产生明文，且结果被清除",
+      "ok": true,
+      "detail": "{\"absent\":true,\"hasPlaintext\":false}"
+    },
+    {
+      "name": "过期后点击“复制”不读取已过期结果",
+      "ok": true,
+      "detail": "{\"absent\":true,\"feedback\":\"\"}"
+    },
+    {
+      "name": "旧截止时间不会清除新结果",
+      "ok": true,
+      "detail": "{\"alive\":true,\"notice\":\"\",\"panelText\":\"生成结果  隐藏 复制 清除ZDp#NxpacuhS6qBw结果不会写入本机存储，120 秒后自动清除。\"}"
+    }
+  ]
+}

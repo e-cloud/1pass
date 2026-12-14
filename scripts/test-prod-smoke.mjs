@@ -1,11 +1,12 @@
 /**
- * Stage 5 S5-15：生产构建（无 VITE_E2E）的 UI→Worker 冒烟。
+ * Stage 5 S5-15：生产构建（无 VITE_E2E）的 UI→Worker 固定向量复现冒烟。
  *
- * 目的：证明生产包没有诊断钩子、CSP 生效、首次配置→生成→显示全链路可用，
- * 且密码长度/字符集/分类符合默认规则（不落任何真实密码，使用公开测试主密码）。
+ * 目的：证明生产包没有诊断钩子、CSP 生效，并在真实 UI 中（而非注入调试钩子）
+ * 复现独立参考实现生成的向量：GV-001、非默认长度、Unicode 主密码+账号+Revision、
+ * 以及自包含例外元数据（不同 Salt）。
  * 用法：node scripts/test-prod-smoke.mjs [--dist v1/dist-prod] [--json reports/Stage5_验证/_raw/prod_smoke.json]
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchBrowser } from "./lib/browser.mjs";
@@ -24,6 +25,16 @@ const OUT = path.resolve(ROOT, argValue("--json", "reports/Stage5_验证/_raw/pr
 const PORT = Number(argValue("--port", "48131"));
 const COMMON72 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-";
 const MASTER = "test-only-master-🔒";
+const GOLDEN_SALT = "AAECAwQFBgcICQoLDA0ODw";
+const OTHER_SALT = "AQIDBAUGBwgJCgsMDQ4PEA";
+
+/** 与独立参考实现（validation/stage1/reference）生成的 s5_ui_vectors.json 一致。 */
+const EXPECT = {
+  golden: "YFyzkdYua9m$Z6_p",
+  len11: "lE@tw7W2Bus",
+  rev7Unicode: "cmLbo*!l3vC1!tgN",
+  exceptionDigits: "293036797964",
+};
 
 const checks = [];
 function check(name, ok, detail = "") {
@@ -32,6 +43,65 @@ function check(name, ok, detail = "") {
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function storeWithDefaults({ length = 16 } = {}) {
+  return {
+    schema: "onepass.v1.store",
+    version: 3,
+    profile: {
+      id: "p-golden",
+      name: "Golden",
+      protocol: "onepass-modern-v1",
+      saltB64: GOLDEN_SALT,
+      domainRule: "modern-domain-v1",
+      defaults: { length, charset: COMMON72, requiredMask: 15 },
+      fingerprint: "11DA-DEFB-BDA1",
+      createdAt: "2026-12-13T00:00:00.000Z",
+      updatedAt: "2026-12-13T00:00:00.000Z",
+    },
+    legacy: [],
+    migration: { pending: false, candidateId: null, notes: [] },
+    preferences: {},
+  };
+}
+
+async function seedStore(page, store) {
+  await page.evaluate((value) => localStorage.setItem("onepass.v1.store", JSON.stringify(value)), store);
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForSelector('[data-testid="site-input"]', { timeout: 20000 });
+}
+
+async function setValue(page, testId, value) {
+  await page.waitForSelector(`[data-testid="${testId}"]`, { timeout: 15000 });
+  await page.evaluate(
+    (args) => {
+      const element = document.querySelector(`[data-testid="${args.testId}"]`);
+      element.value = args.value;
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+    { testId, value },
+  );
+  await sleep(80);
+}
+
+async function click(page, testId) {
+  await page.waitForSelector(`[data-testid="${testId}"]`, { timeout: 15000 });
+  await page.click(`[data-testid="${testId}"]`);
+}
+
+async function generate(page, { site = "example.com", master = MASTER } = {}) {
+  await setValue(page, "site-input", site);
+  await setValue(page, "master-input", master);
+  await page.waitForSelector('[data-testid="generate-button"]:not([disabled])', { timeout: 15000 });
+  await click(page, "generate-button");
+  await page.waitForSelector('[data-testid="generated-password"]', { timeout: 40000 });
+  await page.waitForFunction(() => document.querySelector('[data-testid="generated-password"]')?.textContent?.trim().length > 0, {
+    timeout: 40000,
+  });
+  await click(page, "toggle-visibility");
+  await sleep(80);
+  return page.evaluate(() => document.querySelector('[data-testid="generated-password"]')?.textContent?.trim() ?? "");
+}
 
 const server = await startServer({ root: DIST, port: PORT, host: "127.0.0.1" });
 const { browser, executablePath, version } = await launchBrowser(true);
@@ -45,8 +115,9 @@ try {
   await page.goto(`${server.url}/`, { waitUntil: "networkidle0" });
   await page.waitForSelector('[data-testid="create-profile"]', { timeout: 15000 });
   check("生产包无诊断钩子", await page.evaluate(() => window.__onepassV1Debug === undefined));
+
+  // 走一次真实“建立配置”流程，确认首次使用路径可用；随后替换为固定 Salt 的公开测试配置。
   await page.click('[data-testid="create-profile"]');
-  // generate-panel 是常驻外层容器；真正的“已建配置”信号是站点输入框出现。
   await page.waitForSelector('[data-testid="site-input"]', { timeout: 20000 });
 
   const cspBlocked = await page.evaluate(() => {
@@ -57,33 +128,54 @@ try {
   });
   check("CSP 阻止内联脚本执行", cspBlocked);
 
-  await page.evaluate((value) => {
-    const input = document.querySelector('[data-testid="site-input"]');
-    input.value = value;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  }, "example.com");
-  await sleep(150);
-  await page.evaluate((value) => {
-    const input = document.querySelector('[data-testid="master-input"]');
-    input.value = value;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  }, MASTER);
-  await page.click('[data-testid="generate-button"]');
-  await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
-  await page.click('[data-testid="toggle-visibility"]');
-  const password = await page.evaluate(
+  await seedStore(page, storeWithDefaults());
+  const golden = await generate(page);
+  check("S5-15 生产 UI 复现 GV-001", golden === EXPECT.golden, golden);
+
+  // 刷新后同输入同输出（确定性），不依赖任何调试钩子。
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.waitForSelector('[data-testid="site-input"]', { timeout: 20000 });
+  const again = await generate(page);
+  check("刷新后同输入同输出（确定性）", again === golden, again);
+
+  await seedStore(page, storeWithDefaults({ length: 11 }));
+  const len11 = await generate(page);
+  check("S5-15 生产 UI 复现非默认长度向量", len11 === EXPECT.len11, len11);
+
+  await seedStore(page, storeWithDefaults());
+  await click(page, "account-toggle");
+  await setValue(page, "account-input", "用户@例子");
+  await setValue(page, "revision-input", "7");
+  const rev7 = await generate(page, { master: "测试主密码-🔐" });
+  check("S5-15 生产 UI 复现 Unicode 账号 + Revision 7 向量", rev7 === EXPECT.rev7Unicode, rev7);
+
+  // 自包含例外元数据：不同 Salt、仅数字字符集、长度 12、Mask 4。
+  await click(page, "open-exception");
+  const exceptionMetadata = {
+    protocol: "onepass-modern-v1",
+    profileSalt: OTHER_SALT,
+    siteId: "other.example",
+    accountId: "",
+    revision: 0,
+    length: 12,
+    charset: "0123456789",
+    requiredMask: 4,
+  };
+  await setValue(page, "exception-json", JSON.stringify(exceptionMetadata));
+  await setValue(page, "master-input", MASTER);
+  await page.waitForSelector('[data-testid="exception-generate"]:not([disabled])', { timeout: 15000 });
+  await click(page, "exception-generate");
+  await page.waitForSelector('[data-testid="generated-password"]', { timeout: 40000 });
+  await page.waitForFunction(() => document.querySelector('[data-testid="generated-password"]')?.textContent?.trim().length > 0, {
+    timeout: 40000,
+  });
+  await click(page, "toggle-visibility");
+  await sleep(80);
+  const exception = await page.evaluate(
     () => document.querySelector('[data-testid="generated-password"]')?.textContent?.trim() ?? "",
   );
-  check("生产包生成 16 位密码", password.length === 16, `${password.length}`);
-  check(
-    "密码字符集属于 common72",
-    [...password].every((char) => COMMON72.includes(char)),
-    [...new Set(password)].join(""),
-  );
-  check(
-    "密码包含四类字符",
-    /[a-z]/.test(password) && /[A-Z]/.test(password) && /\d/.test(password) && /[^A-Za-z0-9]/.test(password),
-  );
+  check("S5-15 生产 UI 复现例外 Salt 数字向量", exception === EXPECT.exceptionDigits, exception);
+
   check(
     "生成确实经由 Worker",
     requests.some((url) => /\/assets\/worker-[^/]+\.js/.test(url)),
@@ -91,28 +183,6 @@ try {
   );
   check("无未捕获错误", errors.length === 0, errors.join(" | "));
   check("无三方请求", requests.every((url) => url.startsWith(server.url)), requests.filter((url) => !url.startsWith(server.url)).join(","));
-
-  // 生产包确定性：刷新后同一输入必须得到同一密码（不复用任何诊断钩子）。
-  await page.reload({ waitUntil: "networkidle0" });
-  await page.waitForSelector('[data-testid="site-input"]', { timeout: 20000 });
-  await page.evaluate((value) => {
-    const input = document.querySelector('[data-testid="site-input"]');
-    input.value = value;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  }, "example.com");
-  await sleep(150);
-  await page.evaluate((value) => {
-    const input = document.querySelector('[data-testid="master-input"]');
-    input.value = value;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  }, MASTER);
-  await page.click('[data-testid="generate-button"]');
-  await page.waitForSelector('[data-testid="generated-password"]', { timeout: 30000 });
-  await page.click('[data-testid="toggle-visibility"]');
-  const second = await page.evaluate(
-    () => document.querySelector('[data-testid="generated-password"]')?.textContent?.trim() ?? "",
-  );
-  check("刷新后同输入同输出（确定性）", second === password, second);
 
   const e2eParam = await browser.newPage();
   await e2eParam.goto(`${server.url}/?e2e=1`, { waitUntil: "networkidle0" });

@@ -1,17 +1,17 @@
 {
   "dist": "v1/dist-prod",
-  "buildId": "mxmtwitt",
+  "buildId": "mxn1zl9m",
   "htmlH1": null,
   "externalUrls": [],
-  "totalBytes": 580214,
-  "totalGzipBytes": 186583,
-  "v1Bytes": 580214,
-  "v1GzipBytes": 186583,
+  "totalBytes": 583814,
+  "totalGzipBytes": 188245,
+  "v1Bytes": 583814,
+  "v1GzipBytes": 188245,
   "files": [
     {
-      "file": "assets/index-CuJCDg6u.js",
-      "bytes": 441212,
-      "gzip": 172670
+      "file": "assets/index-DPlR3rJZ.js",
+      "bytes": 446157,
+      "gzip": 174071
     },
     {
       "file": "icons/icon-512.png",
@@ -19,9 +19,9 @@
       "gzip": null
     },
     {
-      "file": "assets/index-DYxf0eH8.css",
-      "bytes": 29792,
-      "gzip": 5625
+      "file": "assets/index-CDu5THfK.css",
+      "bytes": 27794,
+      "gzip": 5432
     },
     {
       "file": "favicon.ico",
@@ -56,17 +56,17 @@
     {
       "file": "sw.js",
       "bytes": 2659,
-      "gzip": 1235
+      "gzip": 1236
+    },
+    {
+      "file": "index.html",
+      "bytes": 1269,
+      "gzip": 796
     },
     {
       "file": "manifest.webmanifest",
       "bytes": 665,
       "gzip": null
-    },
-    {
-      "file": "index.html",
-      "bytes": 616,
-      "gzip": 343
     }
   ],
   "shots": [
@@ -93,6 +93,10 @@
     {
       "name": "06-mobile",
       "file": "reports/Stage4.2_验证/prod-screens/06-mobile.png"
+    },
+    {
+      "name": "07-mobile-320",
+      "file": "reports/Stage4.2_验证/prod-screens/07-mobile-320.png"
     }
   ]
 }

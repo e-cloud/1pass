@@ -428,10 +428,11 @@ onMounted(() => {
             class="textarea-mono"
             rows="4"
             spellcheck="false"
-            placeholder="粘贴 onepass.v1.global 或旧版导出 JSON"
+            placeholder="粘贴 OnePass 导出的完整、自包含配置 JSON（onepass.v1.global 或旧版导出文档）"
             data-testid="global-import-text"
           />
-          <p v-if="importError" class="text-[13px] text-danger" data-testid="global-import-error">{{ importError }}</p>
+          <p class="help">至少 8 个字符；必须是完整配置文档，不能只粘贴 Salt 或主密码。</p>
+          <p v-if="importError" class="text-[13px] text-danger" data-testid="global-import-error" role="alert">{{ importError }}</p>
           <div v-if="importResult" class="notice-ok" data-testid="global-import-result">
             <p v-for="note in importResult.notes" :key="note">{{ note }}</p>
             <p v-if="importResult.droppedSiteFields.length > 0" class="mt-1">

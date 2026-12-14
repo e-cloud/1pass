@@ -6,7 +6,7 @@
  *
  * 用法：node scripts/test-static-prod.mjs --dist v1/dist-prod --report reports/Stage4.2_验证/_raw/static_prod.json
  */
-import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { readdirSync, readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -79,6 +79,12 @@ const store = {
 
 const server = await startServer({ root: siteRoot, port: PORT, host: "127.0.0.1", isolation: false });
 const base = `${server.url}${SUBPATH}`;
+// S5-09 负向验证需要第二个源：用于证明 script-src/connect-src/frame-src 只允许同源。
+const evilRoot = mkdtempSync(path.join(os.tmpdir(), "onepass-evil-"));
+writeFileSync(path.join(evilRoot, "evil.js"), "window.__cspExternal = 1;\n");
+writeFileSync(path.join(evilRoot, "evil.html"), "<!doctype html><title>evil</title>\n");
+const evilServer = await startServer({ root: evilRoot, port: PORT + 1, host: "127.0.0.1", isolation: false });
+const evilBase = `${evilServer.url}`;
 const { browser } = await launchBrowser();
 const page = await browser.newPage();
 const requests = trackRequests(page);
@@ -134,6 +140,62 @@ try {
   const shown = await page.$eval('[data-testid="generated-password"]', (el) => el.textContent).catch(() => "");
   check("T13 子路径下生成 GV-001", (await page.$eval('[data-testid="generated-password"]', (el) => el.textContent)) === GOLDEN_PASSWORD, String(shown));
 
+  // ---------- S5-09：meta CSP 正向生效（应用可运行）与负向拦截 ----------
+  const csp = await page.evaluate(
+    async (evilScriptUrl, evilFrameUrl) => {
+      window.__cspViolations = [];
+      document.addEventListener("securitypolicyviolation", (event) => {
+        window.__cspViolations.push({ directive: event.effectiveDirective, blockedURI: event.blockedURI });
+      });
+      const appendScript = (script) =>
+        new Promise((resolve) => {
+          script.onload = () => resolve("loaded");
+          script.onerror = () => resolve("error");
+          document.head.append(script);
+          setTimeout(() => resolve("timeout"), 800);
+        });
+      const inline = document.createElement("script");
+      inline.textContent = "window.__cspInline = 1;";
+      await appendScript(inline);
+      const external = document.createElement("script");
+      external.src = evilScriptUrl;
+      await appendScript(external);
+      let evalFailed = false;
+      try {
+        window.eval("window.__cspEval = 1;");
+      } catch {
+        evalFailed = true;
+      }
+      let connectFailed = false;
+      try {
+        await fetch(evilScriptUrl);
+      } catch {
+        connectFailed = true;
+      }
+      const frame = document.createElement("iframe");
+      frame.src = evilFrameUrl;
+      document.body.append(frame);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      frame.remove();
+      return {
+        violations: window.__cspViolations,
+        inlineFlag: window.__cspInline,
+        externalFlag: window.__cspExternal,
+        evalFlag: window.__cspEval,
+        evalFailed,
+        connectFailed,
+      };
+    },
+    `${evilBase}/evil.js`,
+    `${evilBase}/evil.html`,
+  );
+  check("S5-09 内联脚本被 meta CSP 拦截", csp.inlineFlag === undefined, String(csp.inlineFlag));
+  check("S5-09 跨源脚本被拦截", csp.externalFlag === undefined, String(csp.externalFlag));
+  check("S5-09 eval 被拦截", csp.evalFlag === undefined && csp.evalFailed, String(csp.evalFailed));
+  check("S5-09 跨源连接被拦截", csp.connectFailed === true, String(csp.connectFailed));
+  const directives = csp.violations.map((item) => item.directive).join(",");
+  check("S5-09 违规被上报且覆盖 script/eval/connect", ["script-src", "connect-src"].every((name) => directives.includes(name)), directives);
+
   // 断网重开（CDP offline）
   const cdp = await page.createCDPSession();
   await cdp.send("Network.enable");
@@ -153,7 +215,10 @@ try {
   }
   await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 
-  const thirdParty = requests.filter((url) => !url.startsWith(server.url));
+  // 排除 S5-09 负向测试主动制造的跨源请求与浏览器内部 data:/blob: 资源。
+  const thirdParty = requests.filter(
+    (url) => !url.startsWith(server.url) && !url.startsWith(evilBase) && !url.startsWith("data:") && !url.startsWith("blob:"),
+  );
   check("T13 无第三方请求", thirdParty.length === 0, thirdParty.join(","));
 
   const report = { dist: DIST, subpath: SUBPATH, checks, thirdParty, headers, cspMeta: "absent" };
@@ -163,5 +228,7 @@ try {
 } finally {
   await browser.close();
   await server.close();
+  await evilServer.close();
   rmSync(siteRoot, { recursive: true, force: true });
+  rmSync(evilRoot, { recursive: true, force: true });
 }
