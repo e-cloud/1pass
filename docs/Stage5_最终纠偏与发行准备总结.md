@@ -1,8 +1,12 @@
 # Stage 5 最终纠偏与发行准备总结
 
 > 日期：2026-12-14　｜　基线：`OnePass Modern Technical Design v0.2.1 Final` + Stage 4.2 任务书 + 用户对本阶段的最新指令
-> 构建：候选包 `mxn2y6ci`（v1 `mxn2ygy3`）；复核测试构建 `mxn4k07v`；v0 `0.5.1`
-> 状态：**实现与验证完成，文档已按 2026-12-14 复核更正；S5-03 并发缺陷待修复；发布/冻结等待用户审阅与授权（NOT FROZEN / NOT RELEASED）**
+> 构建：FCL 前候选包 `mxn2y6ci`（v1 `mxn2ygy3`）；复核测试构建 `mxn4k07v`；v0 `0.5.1`
+> 状态：**历史阶段记录（保留审计）；S5-03 已由 FCL 关闭，最终状态见 `Stage5_FinalClosure_总结.md`（NOT FROZEN / NOT RELEASED）**
+
+> **2026-12-14 FCL 更新（本文 §0–§21 为 FCL 前状态，不删改）**：S5-03 已修复并由真实双页并发硬断言关闭；
+> 最终 E2E 104/104（0 SOFTFAIL）、单元 63/63、发行门禁 13/13；唯一候选改为
+> `release/onepass-0.5.1-mxn8f2di`（历史包仅审计对照）；详见 `Stage5_FinalClosure_总结.md`。
 
 ## 0. 结论摘要
 
@@ -389,13 +393,13 @@ node scripts/ci/verify-release-trace.mjs
 | 验证脚本 | `scripts/{test-pwa,test-root,test-prod-smoke,test-prod-screens,test-expiry,a11y-prod,test-static-prod,test-pwa-update,test-clipboard,test-offline-recovery,screenshot-prod}.mjs`；`scripts/ci/*`；`scripts/release/*`；`scripts/generate-stage5-vectors.mjs` |
 | 原始数据 | `reports/Stage5_验证/_raw/*.json`；`reports/Stage4.2_验证/_raw/*.json`；截图 `reports/*/screens`、`prod-screens` |
 | 黄金向量 | `validation/stage1/reference/vectors/golden_vectors.json`（25）；`scripts/generate-stage5-vectors.mjs` 生成的 API 向量（19） |
-| 发行候选 | `release/onepass-0.5.1-mxn2y6ci{,.zip,.tar.gz}`、`release/onepass-verify/` |
+| 发行候选 | `release/onepass-0.5.1-mxn8f2di{,.zip,.tar.gz}`、`release/onepass-verify/` |
 | 文档 | 本文、`SECURITY_MODEL_V1.md`、`PROTOCOL_FREEZE_CANDIDATE.md`、`CI.md`、`DEPLOY_STRUCTURE.md`、`README.md` |
 
 ## 27. 最终状态声明
 
 - 本轮**未推送**任何远程仓库；`gh-pages` 与线上部署保持未变更。
-- **协议未冻结**（NOT FROZEN）；**未发布**（NOT RELEASED）；唯一候选为 `onepass-0.5.1-mxn2y6ci`，仅供评审与授权后发布。
+- **协议未冻结**（NOT FROZEN）；**未发布**（NOT RELEASED）；唯一候选为 `onepass-0.5.1-mxn8f2di`，仅供评审与授权后发布。
 - 本文所有 PASS 均有 `reports/` 中的原始 JSON/截图/构建元数据对应；PARTIAL/BLOCKED 已显式列出，不把“未测”写成“通过”。
 - 下一步：等待用户审阅本次复核并确认 §23 的 8 项决策，之后才授权冻结/发布；未获授权前不新建“v1.0.0 final”标签、不改协议标识、不推送。
 
@@ -420,3 +424,12 @@ node scripts/ci/verify-release-trace.mjs
 - **FCL-09 门禁**：新增 `scripts/release/gate.mjs`（拒绝诊断钩子/E2E 标识/buildId 不一致/测试未通过）与 `scripts/release/final-gate.mjs`（13 组关键测试，结果写 `reports/Stage5_FinalClosure/gate-results.json`）；`package.mjs` 无门禁结果即拒绝打包。门禁实测 **13/13 PASS**。
 - **计数口径**：单元 63/63；E2E 104/104（0 SOFTFAIL）；静态 15/15；生产冒烟 11/11；离线恢复 5/5；PWA 更新 13/13；根 68/68；向量 660/0；完整性 21/0；产物 27/0；生产验收 19/19。
 - **当前状态**：**协议仍未冻结、未发布、未推送**；最终候选与哈希见 `Stage5_FinalClosure_总结.md` §D；等待用户对冻结与发布的书面授权。
+
+## 30. FCL-09 发行包直接验证（2026-12-14 最终候选）
+
+- 候选：`release/onepass-0.5.1-mxn8f2di/`（site 50 文件 954.0 KiB；offline-v1 12 文件 572.0 KiB；SHA256SUMS 128 条）。
+- `npm run release:verify` → **3/3 PASS**（SHA256SUMS 全一致、完整站点可引导、offline-v1 仅自身路径可独立挂载）。
+- `test-offline-recovery --pkg release/onepass-0.5.1-mxn8f2di` → **5/5 PASS**（无配置恢复 + Exception 独立复现 GV-001）。
+- 完整站点 `/v1/` 子路径：`test-prod-smoke --dist release/onepass-0.5.1-mxn8f2di/site --base-path /v1/` → **11/11 PASS**（新增 `--base-path` 参数，仅用于把“完整站点根”定位到 Modern 子应用；不影响既有调用）。
+- 归档：zip SHA-256 `52c3fde1…`、tar.gz `d5cd42ac…`（完整值见 `Stage5_FinalClosure_总结.md` §D）。
+- 边界：`release/` 不入库；未推送、未冻结；Android 真机与真实 KeePass 粘贴仍为 UNVERIFIED/PARTIAL。

@@ -79,11 +79,12 @@
 - 缓存清理面板只删除 `scope==="v1"` 的缓存（`SettingsView.clearOnepassCaches` 过滤），V0/根入口不碰；`purgeCaches` 仅删除传入名单。
 - 验证结果：静态生产 15/15；E2E 104/104。
 
-### FCL-09 最终发行候选（P0，进行中 → 见 §D）
+### FCL-09 最终发行候选（P0，已完成 → 见 §D）
 
 - 新增 `scripts/release/gate.mjs`：拒绝含 `__onepassV1Debug` / `VITE_E2E` / E2E 标识的产物、buildId 与 sw 缓存名不一致、测试结果缺失或未通过、测试结果 buildId 与当前构建不一致。
 - 新增 `scripts/release/final-gate.mjs`：13 组关键测试（unit/E2E/vectors/integrity/dist/verify-production/root/prod-smoke/static/offline/update/clipboard/screens），结果写 `reports/Stage5_FinalClosure/gate-results.json`；`package.mjs` 无门禁结果即拒绝打包。
-- 验证结果：门禁 **13/13 PASS**（`_raw/*.log`）。
+- 验证结果：门禁 **13/13 PASS**（`_raw/*.log`）；最终候选 `release/onepass-0.5.1-mxn8f2di/` 已生成。
+- 包级复验：`release:verify` 3/3、`test-offline-recovery --pkg` 5/5、完整站点 `/v1/` 生产冒烟 11/11（`test-prod-smoke --base-path`）。
 - 历史候选 `onepass-0.5.1-mxn2y6ci` 保留为审计产物，不再作为最终候选。
 
 ### FCL-10 规范与验收对齐（P0，已更新）
@@ -124,11 +125,12 @@
 
 ## D. 最终发行候选
 
-- 源码：`<commit>`（提交后回填），工作区：`<clean|dirty>`。
-- 构建：`npm run build` → `buildId=<buildId>`（v0 0.5.1，v1 1.0.0；生产构建无 `VITE_E2E`）。
-- 门禁：`reports/Stage5_FinalClosure/gate-results.json`（13/13 PASS，buildId 与候选一致）。
-- 发行包：`release/onepass-0.5.1-<buildId>/`（`site/`、`offline-v1/`、`offline-v0/`、`prebuilt-v0/`、`version.json`、`SHA256SUMS.txt`、`RECOVERY.md`）。
-- 归档：`release/onepass-0.5.1-<buildId>.zip` / `.tar.gz`，SHA-256 见回填。
+- 源码：`859dd53`（FCL 代码与文档；本文件的回填提交在其后，代码内容不变），工作区：提交后 clean。
+- 构建：`npm run build` → `buildId=mxn8f2di`（v0 0.5.1，v1 1.0.0；生产构建无 `VITE_E2E`）。
+- 门禁：`reports/Stage5_FinalClosure/gate-results.json`（13/13 PASS，buildId `mxn8f2di` 与候选一致）。
+- 发行包：`release/onepass-0.5.1-mxn8f2di/`（`site/` 50 文件 954.0 KiB、`offline-v1/` 12 文件 572.0 KiB、`offline-v0/` 32 文件 345.7 KiB、`prebuilt-v0/`、`version.json`、`SHA256SUMS.txt` 128 条、`RECOVERY.md`）。
+- 归档：`release/onepass-0.5.1-mxn8f2di.zip` SHA-256 `52c3fde166c8920622e88085d0b28e6d658aa99923b51716cf42f0069ab37f19`；`.tar.gz` SHA-256 `d5cd42acf1cc97b4c425841d40192ebd118d053c413c3f4a0e33d9a03238d19d`。
+- 包级验证：`release:verify` 3/3 PASS（SHA256SUMS 128 条一致、完整站点可引导、offline-v1 仅自身路径可独立挂载）；`test-offline-recovery --pkg release/onepass-0.5.1-mxn8f2di` 5/5 PASS；完整站点 `/v1/` 子路径生产冒烟 11/11 PASS（`test-prod-smoke --dist release/onepass-0.5.1-mxn8f2di/site --base-path /v1/`）。
 - 实际验证对象：完整站点 + 离线包（生产冒烟、GV-001、非默认规则/Revision、Exception 独立恢复、Meta CSP、无诊断接口、离线生成、V0/V1 子路径共存、包完整性）。
 - 历史候选 `onepass-0.5.1-mxn2y6ci` 仅作审计对照。
 

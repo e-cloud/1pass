@@ -43,7 +43,7 @@ npm run build       # v1 → v0 → 根入口，产物在 dist/
 npm run serve       # http://127.0.0.1:48100
 npm run test:pwa    # v1 E2E 104 项（全部硬断言 PASS；需 VITE_E2E=1 构建；默认读 dist/，v1-only 用 --dist v1/dist）
 npm run test:root   # 根入口 E2E 68 项
-npm --prefix v1 run test:unit   # v1 单元：17 + 11 + 9 + 13 = 50（mocha + node:test）
+npm --prefix v1 run test:unit   # v1 单元：25 + 11 + 9 + 18 = 63（mocha + node:test）
 npm run verify:production   # 子路径生产/离线验收（19 项）
 npm run test:static:prod    # 无特殊响应头静态托管（子路径，15 项，含 CSP 负向）
 npm run test:pwa:update     # 两个生产构建间 SW 更新接管（13 项）
@@ -92,7 +92,7 @@ Stage 5 最终纠偏与发行准备（S5-01…S5-18：恢复新简报/事务与�
 PWA 回归/UI 与可访问性/剪贴板/生产向量/冻结候选/构建隔离/唯一发行候选）见
 [`docs/Stage5_最终纠偏与发行准备总结.md`](docs/Stage5_最终纠偏与发行准备总结.md)；
 安全边界见 [`docs/SECURITY_MODEL_V1.md`](docs/SECURITY_MODEL_V1.md)。
-唯一发行候选为 `release/onepass-0.5.1-mxn2y6ci`（zip/tar.gz + SHA256SUMS）；**协议未冻结、发布未授权、未推送**。
+唯一发行候选为 `release/onepass-0.5.1-mxn8f2di`（zip/tar.gz + SHA256SUMS）；**协议未冻结、发布未授权、未推送**。
 
 安全提示：本阶段未冻结任何候选参数，未向远端推送；v1 主密码不落盘、导出不包含主密码。
 

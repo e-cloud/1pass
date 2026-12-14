@@ -122,9 +122,9 @@ npm run test:root                                 # 68 项
 
 ## 6. 发布（本阶段未执行）
 
-Stage 5 已产出唯一发行候选 `release/onepass-0.5.1-mxn2y6ci/`（`site/` + `offline-v1/` +
+Stage 5 FCL 已产出唯一发行候选 `release/onepass-0.5.1-mxn8f2di/`（`site/` + `offline-v1/` +
 `offline-v0/` + `prebuilt-v0/` + `SHA256SUMS`，另附 `.zip`/`.tar.gz`；`release/` 不入库），
-归档哈希与 128 条校验见 `docs/Stage5_最终纠偏与发行准备总结.md` §18。候选不等于发布：仍需用户授权。
+归档哈希与 128 条校验见 `docs/Stage5_FinalClosure_总结.md` §D。候选不等于发布：仍需用户授权。
 
 1. `npm run build` 生成 `dist/`。
 2. 将 `dist/` 内容发布到 `gh-pages` 分支根目录（`index.html` 在根，`v0/`、`v1/` 为其子目录）。

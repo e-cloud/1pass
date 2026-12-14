@@ -38,7 +38,7 @@ npm run test:pwa
 npm run test:root
 
 # Stage 5 新增（本地；CI 尚未纳入）
-npm --prefix v1 run test:unit          # 50 项
+npm --prefix v1 run test:unit          # 63 项（25 + 11 + 9 + 18）
 npm run test:static:prod               # 15 项（含 meta CSP 负向）
 npm run test:prod-smoke                # 11 项
 npm run test:expiry                    # 10 项（真实 120s）

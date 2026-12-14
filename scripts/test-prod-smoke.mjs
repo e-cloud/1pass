@@ -23,6 +23,11 @@ function argValue(name, fallback) {
 const DIST = path.resolve(ROOT, argValue("--dist", "v1/dist-prod"));
 const OUT = path.resolve(ROOT, argValue("--json", "reports/Stage5_验证/_raw/prod_smoke.json"));
 const PORT = Number(argValue("--port", "48131"));
+/** 传入完整发行站点（根为版本入口）时用 --base-path /v1/ 指向 Modern 应用。 */
+const BASE_PATH = (() => {
+  const raw = argValue("--base-path", "/");
+  return `/${raw.replace(/^\/+|\/+$/g, "")}${raw.trim() === "/" ? "" : "/"}`.replace(/\/+$/, "/");
+})();
 const COMMON72 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-";
 const MASTER = "test-only-master-🔒";
 const GOLDEN_SALT = "AAECAwQFBgcICQoLDA0ODw";
@@ -104,6 +109,7 @@ async function generate(page, { site = "example.com", master = MASTER } = {}) {
 }
 
 const server = await startServer({ root: DIST, port: PORT, host: "127.0.0.1" });
+const pageBase = `${server.url}${BASE_PATH}`;
 const { browser, executablePath, version } = await launchBrowser(true);
 const page = await browser.newPage();
 const errors = [];
@@ -112,7 +118,7 @@ page.on("pageerror", (err) => errors.push(err.message));
 page.on("request", (req) => requests.push(req.url()));
 
 try {
-  await page.goto(`${server.url}/`, { waitUntil: "networkidle0" });
+  await page.goto(pageBase, { waitUntil: "networkidle0" });
   await page.waitForSelector('[data-testid="create-profile"]', { timeout: 15000 });
   check("生产包无诊断钩子", await page.evaluate(() => window.__onepassV1Debug === undefined));
 
@@ -185,7 +191,7 @@ try {
   check("无三方请求", requests.every((url) => url.startsWith(server.url)), requests.filter((url) => !url.startsWith(server.url)).join(","));
 
   const e2eParam = await browser.newPage();
-  await e2eParam.goto(`${server.url}/?e2e=1`, { waitUntil: "networkidle0" });
+  await e2eParam.goto(`${pageBase}?e2e=1`, { waitUntil: "networkidle0" });
   check("?e2e=1 在生产包仍无钩子", await e2eParam.evaluate(() => window.__onepassV1Debug === undefined));
   await e2eParam.close();
 } catch (error) {
