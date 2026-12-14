@@ -73,6 +73,10 @@
 
 ### 4.2 Profile / Exception JSON 示例（FCL-05）
 
+字节级约定：文件为 UTF-8（无 BOM），JSON 文本按 RFC 8259；导出使用 2 空格缩进（与下方示例一致），
+导入**不要求**与导出字节一致，按 JSON 语义校验；键序不参与语义；重复键取后值（与 `JSON.parse` 一致）；
+未知键拒绝；协议输入字符串（主密码/siteId/accountId）按 NFC 处理，解析后出现孤立代理项即拒绝。
+
 Profile（`onepass.v1.global`，字段完整；值为虚构测试数据）：
 
 ```json
