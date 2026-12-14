@@ -1,7 +1,7 @@
 {
   "stage": "5",
   "task": "T20",
-  "builtAt": "2026-12-14T12:19:50.381Z",
+  "builtAt": "2026-12-14T15:06:26.150Z",
   "dist": "E:\\github\\group-e-cloud\\1pass\\v1\\dist-prod",
   "shots": [
     {
@@ -44,7 +44,7 @@
     {
       "name": "生产构建指纹显示",
       "ok": true,
-      "detail": "当前配置：Golden · 指纹 11DA-DEFB-BDA1"
+      "detail": "当前配置：Golden · 指纹 F5C5-70C8-9E20"
     },
     {
       "name": "移动端生产构建复现 GV-001",

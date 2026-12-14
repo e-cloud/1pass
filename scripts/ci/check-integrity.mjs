@@ -62,6 +62,7 @@ function gmStat() {
 const REQUIRED_FILES = [
   "README.md",
   "docs/Stage2_实现总结.md",
+  "docs/PROTOCOL.md",
   "docs/DEPLOY_STRUCTURE.md",
   "docs/MIGRATION_v0_to_v1.md",
   "docs/Stage2_验证计划.md",
@@ -86,14 +87,21 @@ const REQUIRED_FILES = [
 const missing = REQUIRED_FILES.filter((p) => !existsSync(abs(p)));
 check("关键文档与证据存在", missing.length === 0, missing.length ? `缺少 ${missing.join(", ")}` : `${REQUIRED_FILES.length} 个文件`);
 
-const protocolText = existsSync(abs("validation/stage1/PROTOCOL_DRAFT.md"))
-  ? readFileSync(abs("validation/stage1/PROTOCOL_DRAFT.md"), "utf8")
+const protocolText = existsSync(abs("docs/PROTOCOL.md"))
+  ? readFileSync(abs("docs/PROTOCOL.md"), "utf8")
   : "";
 check(
-  "协议仍处于 DRAFT-NOT-FROZEN",
-  protocolText.includes("DRAFT-NOT-FROZEN"),
-  protocolText.includes("DRAFT-NOT-FROZEN") ? "" : "PROTOCOL_DRAFT.md 未标注 DRAFT-NOT-FROZEN",
+  "正式协议 PROTOCOL.md 存在且标记 FROZEN",
+  protocolText.includes("FROZEN") && protocolText.includes("onepass-modern-v1"),
+  protocolText.includes("FROZEN") ? "" : "docs/PROTOCOL.md 缺少 FROZEN 或正式协议标识",
 );
+const golden = JSON.parse(readFileSync(abs("validation/stage1/reference/vectors/golden_vectors.json"), "utf8"));
+check("黄金向量状态为 FROZEN 且协议为正式标识",
+  golden.status === "FROZEN" && golden.protocol === "onepass-modern-v1",
+  `status=${golden.status}, protocol=${golden.protocol}`);
+const pf001 = (golden.profileFingerprintVectors ?? []).find((row) => row.vectorId === "PF-001");
+check("正式指纹 PF-001 为 F5C5-70C8-9E20", pf001?.fingerprint === "F5C5-70C8-9E20",
+  String(pf001?.fingerprint));
 
 // ---------------------------------------------------------------------------
 // 2. 依赖与锁文件固定
@@ -133,7 +141,7 @@ check("无 latest/* 浮动依赖", floatingAll.length === 0, floatingAll.join(",
 const PINNED = {
   "v1/node_modules/argon2id/dist/simd.wasm": "50647e10fc8e0adba4f60726f3f0d77db0e3c73516b05a83ad10390b3a8b4b0e",
   "v1/node_modules/argon2id/dist/no-simd.wasm": "1f16d8de5a6d8a3a4fad5885c4784f57713d3626fd7d55f852fd79ecadbc4f8e",
-  "validation/stage1/reference/vectors/golden_vectors.json": "9f11d585655981d761868d22f9572651daa9ccaa3aeb691ddba752886f969819",
+  "validation/stage1/reference/vectors/golden_vectors.json": "28ae4d688254fed82a879dc9c81d65fb0dbe39d582049185dcc90b3c6b071bb9",
   "validation/stage1/reference/vectors/error_vectors.json": "b963f238e43588a69dca7feeef2b752bed5a6881518a379278c45042ec651db8",
   "validation/stage1/reference/vectors/kdf_cross.json": "d89b006e70a3d9b5171b30e20eede91cd814a2aae40876f89c92b067235895eb",
   "validation/stage1/reference/vectors/v05_domain.json": "d4463732d1cf8d150e05b51014dab54491d6478e87fffad48ed14ce1275bece3",

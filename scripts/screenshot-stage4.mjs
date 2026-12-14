@@ -35,7 +35,7 @@ const store = {
       charset: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
       requiredMask: 15,
     },
-    fingerprint: "11DA-DEFB-BDA1",
+    fingerprint: "F5C5-70C8-9E20",
   },
   legacy: [],
   migration: { pending: false, candidateId: null, notes: [] },

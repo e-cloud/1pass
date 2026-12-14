@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PRESETS, PROTOCOL_DRAFT_ID, profileFingerprint } from "../src/crypto/protocol.mjs";
+import { PRESETS, PROTOCOL_ID, profileFingerprint } from "../src/crypto/protocol.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..", "..");
@@ -26,24 +26,24 @@ const SALT_ZERO = new Uint8Array(16);
 
 /** 与 validation/stage1/reference/gen_vectors.py 的 PROFILE_CASES 一一对应。 */
 const CASES = [
-  ["PF-001", "默认 Profile", "11DA-DEFB-BDA1", {
-    protocol: PROTOCOL_DRAFT_ID, salt: SALT_SEQ, domainRule: "modern-domain-v1",
+  ["PF-001", "默认 Profile", "F5C5-70C8-9E20", {
+    protocol: PROTOCOL_ID, salt: SALT_SEQ, domainRule: "modern-domain-v1",
     length: 16, charset: PRESETS.common72, requiredMask: 15,
   }],
-  ["PF-002", "ascii94/128/mask15", "B5DE-0E8E-1CC3", {
-    protocol: PROTOCOL_DRAFT_ID, salt: SALT_SEQ, domainRule: "modern-domain-v1",
+  ["PF-002", "ascii94/128/mask15", "AED7-F2B6-5D7D", {
+    protocol: PROTOCOL_ID, salt: SALT_SEQ, domainRule: "modern-domain-v1",
     length: 128, charset: PRESETS.ascii94, requiredMask: 15,
   }],
-  ["PF-003", "mask 7 与 mask 15 必须不同", "275B-C48A-8909", {
-    protocol: PROTOCOL_DRAFT_ID, salt: SALT_SEQ, domainRule: "modern-domain-v1",
+  ["PF-003", "mask 7 与 mask 15 必须不同", "3B47-B04D-4BDA", {
+    protocol: PROTOCOL_ID, salt: SALT_SEQ, domainRule: "modern-domain-v1",
     length: 16, charset: PRESETS.common72, requiredMask: 7,
   }],
-  ["PF-004", "域名规则名变化必须改变指纹", "8DF1-710F-86E6", {
-    protocol: PROTOCOL_DRAFT_ID, salt: SALT_ZERO, domainRule: "modern-domain-v1-experimental",
+  ["PF-004", "域名规则名变化必须改变指纹", "8930-40B6-30F2", {
+    protocol: PROTOCOL_ID, salt: SALT_ZERO, domainRule: "modern-domain-v1-experimental",
     length: 16, charset: PRESETS.common72, requiredMask: 15,
   }],
-  ["PF-005", "协议 ID 变化必须改变指纹", "F5C5-70C8-9E20", {
-    protocol: "onepass-modern-v1", salt: SALT_SEQ, domainRule: "modern-domain-v1",
+  ["PF-005", "协议 ID 变化必须改变指纹", "1391-8D20-D167", {
+    protocol: "onepass-modern-v1-experimental", salt: SALT_SEQ, domainRule: "modern-domain-v1",
     length: 16, charset: PRESETS.common72, requiredMask: 15,
   }],
 ];
@@ -67,7 +67,7 @@ await writeFile(
     generatedAt: new Date().toISOString(),
     implementation: "v1/src/crypto/protocol.mjs profileFingerprint",
     reference: "validation/stage1/reference/onepass_ref.py profile_fingerprint",
-    protocolId: PROTOCOL_DRAFT_ID,
+    protocolId: PROTOCOL_ID,
     total: rows.length,
     passed: rows.filter((row) => row.passed).length,
     rows,

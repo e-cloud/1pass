@@ -72,7 +72,7 @@ const store = {
       charset: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
       requiredMask: 15,
     },
-    fingerprint: "11DA-DEFB-BDA1",
+    fingerprint: "F5C5-70C8-9E20",
     createdAt: "2026-12-13T00:00:00.000Z",
     updatedAt: "2026-12-13T00:00:00.000Z",
   },
@@ -161,10 +161,12 @@ try {
   check("T12 新版本接管且使用构建 B 缓存", after.caches.includes(`onepass-v1-${buildB}`), after.caches.join(","));
   check("T12 旧版本缓存未误删", after.caches.includes(`onepass-v1-${buildA}`), after.caches.join(","));
   check("T12 其它命名空间缓存保留", after.caches.includes("1pass-precache-v2-test"), after.caches.join(","));
-  check(
-    "T12 更新后配置指纹保留",
-    (await next.$eval('[data-testid="profile-short-fingerprint"]', (node) => node.textContent?.replace(/[^0-9A-F]/g, "") ?? "")) === "11DABDA1",
+  const updatedFp = await next.$eval(
+    '[data-testid="profile-short-fingerprint"]',
+    (node) => node.textContent?.replace(/[^0-9A-F]/g, "") ?? "",
   );
+  // 头部短指纹按“前4…后4”缩写展示；去掉分隔符后即 F5C5 + 9E20。
+  check("T12 更新后配置指纹保留", updatedFp === "F5C59E20", updatedFp);
   check("T12 更新后复现 GV-001", (await generate(next)) === GOLDEN_PASSWORD);
 
   // 断网重开

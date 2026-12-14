@@ -46,7 +46,7 @@ const store = {
       mask: 15,
       kdf: { m_kib: 65536, t: 3, p: 1 },
       kdfPreset: "recommended",
-      fingerprint: "8DF1-710F-86E6",
+      fingerprint: "8930-40B6-30F2",
       createdAt: "2026-12-13T00:00:00.000Z",
       updatedAt: "2026-12-13T00:00:00.000Z",
     },

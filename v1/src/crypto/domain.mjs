@@ -1,4 +1,4 @@
-// OnePass Modern · modern-domain-v1 候选规则（V05 验证用，状态：DRAFT-NOT-FROZEN）
+// OnePass Modern · modern-domain-v1 正式规则（2026-12-14 随协议冻结，PSL 快照 2026-05-24）
 //
 // 本模块只做“自动域名 → 建议 Site ID”的纯函数计算，不发送任何网络请求、不保存 URL。
 // 设计文档 §7.1 的候选规范在此实现为可执行定义，供 JS（浏览器/Node）、Python 独立参考实现对比。

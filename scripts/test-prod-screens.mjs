@@ -21,7 +21,7 @@ const GOLDEN_SALT_B64 = "AAECAwQFBgcICQoLDA0ODw";
 const GOLDEN_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-";
 const GOLDEN_MASTER = "test-only-master-🔒";
 const GOLDEN_PASSWORD = "YFyzkdYua9m$Z6_p";
-const GOLDEN_FINGERPRINT = "11DA-DEFB-BDA1";
+const GOLDEN_FINGERPRINT = "F5C5-70C8-9E20";
 
 const store = {
   schema: "onepass.v1.store",

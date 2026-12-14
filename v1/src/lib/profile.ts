@@ -15,7 +15,6 @@
  */
 import {
   PRESETS,
-  PROTOCOL_DRAFT_ID,
   b64urlDecodeStrict,
   b64urlEncode,
   profileFingerprint,
@@ -34,10 +33,10 @@ export const LEGACY_EXPORT_SCHEMA = "onepass.v1.export";
 export const MAX_IMPORT_BYTES = 16 * 1024;
 export const PROTOCOL_ID = "onepass-modern-v1";
 /**
- * 指纹使用的协议标识（§6.3）。协议尚未冻结，因此与 Stage 1.1 参考实现一致地使用
- * DRAFT 标识；正式冻结后再统一迁移，避免跨实现指纹对不上。
+ * 指纹使用的协议标识（§6.3）。正式 V1 冻结后与派生协议标识统一为
+ * `onepass-modern-v1`；指纹不参与密码派生。
  */
-export const FINGERPRINT_PROTOCOL = PROTOCOL_DRAFT_ID;
+export const FINGERPRINT_PROTOCOL = PROTOCOL_ID;
 export const DOMAIN_RULE_ID = "modern-domain-v1";
 export const APP_VERSION = "1.0.0";
 /** 旧存储备份键前缀：迁移前把整份原始文本留档。 */

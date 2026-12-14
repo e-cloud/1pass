@@ -1,8 +1,8 @@
 {
   "schema": "onepass-modern-stage1/golden-vectors/v1",
-  "status": "DRAFT-NOT-FROZEN",
+  "status": "FROZEN",
   "warning": "K 字段仅为测试向量记录；真实运行不得持久化或记录 K。",
-  "protocol": "onepass-modern-v1-draft",
+  "protocol": "onepass-modern-v1",
   "generator": {
     "reference": "onepass-modern-stage1/reference/onepass_ref.py",
     "kdf": "argon2-cffi 25.1.0 (Argon2 官方 C 实现, version=0x13)",
@@ -1056,54 +1056,6 @@
     {
       "vectorId": "PF-001",
       "description": "默认 Profile",
-      "protocol": "onepass-modern-v1-draft",
-      "saltHex": "000102030405060708090a0b0c0d0e0f",
-      "domainRule": "modern-domain-v1",
-      "length": 16,
-      "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
-      "requiredMask": 15,
-      "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d7631000000176f6e65706173732d6d6f6465726e2d76312d647261667400000010000102030405060708090a0b0c0d0e0f000000106d6f6465726e2d646f6d61696e2d763100000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
-      "fingerprint": "11DA-DEFB-BDA1"
-    },
-    {
-      "vectorId": "PF-002",
-      "description": "ascii94/128/mask15",
-      "protocol": "onepass-modern-v1-draft",
-      "saltHex": "000102030405060708090a0b0c0d0e0f",
-      "domainRule": "modern-domain-v1",
-      "length": 128,
-      "charset": "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~",
-      "requiredMask": 15,
-      "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d7631000000176f6e65706173732d6d6f6465726e2d76312d647261667400000010000102030405060708090a0b0c0d0e0f000000106d6f6465726e2d646f6d61696e2d7631000000800000005e2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e0f",
-      "fingerprint": "B5DE-0E8E-1CC3"
-    },
-    {
-      "vectorId": "PF-003",
-      "description": "mask 7 与 mask 15 必须不同",
-      "protocol": "onepass-modern-v1-draft",
-      "saltHex": "000102030405060708090a0b0c0d0e0f",
-      "domainRule": "modern-domain-v1",
-      "length": 16,
-      "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
-      "requiredMask": 7,
-      "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d7631000000176f6e65706173732d6d6f6465726e2d76312d647261667400000010000102030405060708090a0b0c0d0e0f000000106d6f6465726e2d646f6d61696e2d763100000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d07",
-      "fingerprint": "275B-C48A-8909"
-    },
-    {
-      "vectorId": "PF-004",
-      "description": "域名规则名变化必须改变指纹",
-      "protocol": "onepass-modern-v1-draft",
-      "saltHex": "00000000000000000000000000000000",
-      "domainRule": "modern-domain-v1-experimental",
-      "length": 16,
-      "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
-      "requiredMask": 15,
-      "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d7631000000176f6e65706173732d6d6f6465726e2d76312d647261667400000010000000000000000000000000000000000000001d6d6f6465726e2d646f6d61696e2d76312d6578706572696d656e74616c00000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
-      "fingerprint": "8DF1-710F-86E6"
-    },
-    {
-      "vectorId": "PF-005",
-      "description": "协议 ID 变化必须改变指纹",
       "protocol": "onepass-modern-v1",
       "saltHex": "000102030405060708090a0b0c0d0e0f",
       "domainRule": "modern-domain-v1",
@@ -1112,6 +1064,54 @@
       "requiredMask": 15,
       "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d7631000000116f6e65706173732d6d6f6465726e2d763100000010000102030405060708090a0b0c0d0e0f000000106d6f6465726e2d646f6d61696e2d763100000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
       "fingerprint": "F5C5-70C8-9E20"
+    },
+    {
+      "vectorId": "PF-002",
+      "description": "ascii94/128/mask15",
+      "protocol": "onepass-modern-v1",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "domainRule": "modern-domain-v1",
+      "length": 128,
+      "charset": "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~",
+      "requiredMask": 15,
+      "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d7631000000116f6e65706173732d6d6f6465726e2d763100000010000102030405060708090a0b0c0d0e0f000000106d6f6465726e2d646f6d61696e2d7631000000800000005e2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e0f",
+      "fingerprint": "AED7-F2B6-5D7D"
+    },
+    {
+      "vectorId": "PF-003",
+      "description": "mask 7 与 mask 15 必须不同",
+      "protocol": "onepass-modern-v1",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "domainRule": "modern-domain-v1",
+      "length": 16,
+      "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+      "requiredMask": 7,
+      "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d7631000000116f6e65706173732d6d6f6465726e2d763100000010000102030405060708090a0b0c0d0e0f000000106d6f6465726e2d646f6d61696e2d763100000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d07",
+      "fingerprint": "3B47-B04D-4BDA"
+    },
+    {
+      "vectorId": "PF-004",
+      "description": "域名规则名变化必须改变指纹",
+      "protocol": "onepass-modern-v1",
+      "saltHex": "00000000000000000000000000000000",
+      "domainRule": "modern-domain-v1-experimental",
+      "length": 16,
+      "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+      "requiredMask": 15,
+      "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d7631000000116f6e65706173732d6d6f6465726e2d763100000010000000000000000000000000000000000000001d6d6f6465726e2d646f6d61696e2d76312d6578706572696d656e74616c00000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "fingerprint": "8930-40B6-30F2"
+    },
+    {
+      "vectorId": "PF-005",
+      "description": "协议 ID 变化必须改变指纹",
+      "protocol": "onepass-modern-v1-experimental",
+      "saltHex": "000102030405060708090a0b0c0d0e0f",
+      "domainRule": "modern-domain-v1",
+      "length": 16,
+      "charset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
+      "requiredMask": 15,
+      "profileBytesHex": "0000001e6f6e65706173732d70726f66696c652d66696e6765727072696e742d76310000001e6f6e65706173732d6d6f6465726e2d76312d6578706572696d656e74616c00000010000102030405060708090a0b0c0d0e0f000000106d6f6465726e2d646f6d61696e2d763100000010000000484142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a3031323334353637383921402324255e262a5f2d0f",
+      "fingerprint": "1391-8D20-D167"
     }
   ]
 }

@@ -118,19 +118,19 @@ CASES = [
 ]
 
 PROFILE_CASES = [
-    ("PF-001", "默认 Profile", dict(protocol=ref.PROTOCOL_DRAFT_ID, salt=SALT_SEQ,
+    ("PF-001", "默认 Profile", dict(protocol=ref.PROTOCOL_ID, salt=SALT_SEQ,
                                 domain_rule="modern-domain-v1", length=16,
                                 charset=COMMON, required_mask=15)),
-    ("PF-002", "ascii94/128/mask15", dict(protocol=ref.PROTOCOL_DRAFT_ID, salt=SALT_SEQ,
+    ("PF-002", "ascii94/128/mask15", dict(protocol=ref.PROTOCOL_ID, salt=SALT_SEQ,
                                        domain_rule="modern-domain-v1", length=128,
                                        charset=ASCII94, required_mask=15)),
-    ("PF-003", "mask 7 与 mask 15 必须不同", dict(protocol=ref.PROTOCOL_DRAFT_ID, salt=SALT_SEQ,
+    ("PF-003", "mask 7 与 mask 15 必须不同", dict(protocol=ref.PROTOCOL_ID, salt=SALT_SEQ,
                                             domain_rule="modern-domain-v1", length=16,
                                             charset=COMMON, required_mask=7)),
-    ("PF-004", "域名规则名变化必须改变指纹", dict(protocol=ref.PROTOCOL_DRAFT_ID, salt=SALT_ZERO,
+    ("PF-004", "域名规则名变化必须改变指纹", dict(protocol=ref.PROTOCOL_ID, salt=SALT_ZERO,
                                           domain_rule="modern-domain-v1-experimental", length=16,
                                           charset=COMMON, required_mask=15)),
-    ("PF-005", "协议 ID 变化必须改变指纹", dict(protocol="onepass-modern-v1", salt=SALT_SEQ,
+    ("PF-005", "协议 ID 变化必须改变指纹", dict(protocol="onepass-modern-v1-experimental", salt=SALT_SEQ,
                                           domain_rule="modern-domain-v1", length=16,
                                           charset=COMMON, required_mask=15)),
 ]
@@ -197,9 +197,9 @@ def main() -> int:
 
     out = {
         "schema": "onepass-modern-stage1/golden-vectors/v1",
-        "status": "DRAFT-NOT-FROZEN",
+        "status": "FROZEN",
         "warning": "K 字段仅为测试向量记录；真实运行不得持久化或记录 K。",
-        "protocol": ref.PROTOCOL_DRAFT_ID,
+        "protocol": ref.PROTOCOL_ID,
         "generator": {
             "reference": "onepass-modern-stage1/reference/onepass_ref.py",
             "kdf": "argon2-cffi 25.1.0 (Argon2 官方 C 实现, version=0x13)",

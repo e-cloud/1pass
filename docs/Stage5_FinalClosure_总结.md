@@ -5,6 +5,10 @@
 > 状态：**主体研发停止；协议未冻结（NOT FROZEN）；未发布（NOT RELEASED）；未推送**
 > 证据目录：`reports/Stage5_FinalClosure/`（`gate-results.json` + `_raw/*.log`）
 
+> **2026-12-14 正式冻结更新（历史快照声明）**：本报告记录的是冻结前状态（协议 NOT FROZEN、PF-001 为 Draft 值）。
+> 当日已按用户授权正式冻结并发布：正式规范 `docs/PROTOCOL.md`，运行时指纹标识 `onepass-modern-v1`，
+> PF-001 `F5C5-70C8-9E20`，实际密码黄金向量零变化。本报告仅作审计证据保留。
+
 ## A. 已确认问题与处理
 
 ### FCL-01 跨标签页并发覆盖（P0，已修复）
@@ -143,3 +147,17 @@
 3. **已知但非阻塞的平台限制**：Android/iOS 真机性能 UNVERIFIED；meta CSP 无法表达 `frame-ancestors`/`report-uri`；Web Locks 不可用时破坏性配置修改被禁用。
 4. **正式冻结授权**：需要用户书面确认冻结 `PROTOCOL.md`（当前仅候选）。
 5. **正式发布授权**：需要用户确认推送 `gh-pages` 与发布窗口；本轮未推送、未打标签。
+
+---
+
+## F. 后记：正式冻结与发行候选（2026-12-14）
+
+> 用户随后书面授权正式冻结并发布；本文件 A–E 节保留为“冻结前候选”的历史记录，以下为最终状态。
+
+1. **正式冻结已执行**：`docs/PROTOCOL.md`（status=FROZEN，协议 `onepass-modern-v1`）为唯一权威规范；5 条指纹向量按正式标识重算并通过独立 Python 复算；25 条密码向量（GV-001 `YFyzkdYua9m$Z6_p`）全部不变。
+2. **Draft 指纹纠偏**：旧值（Draft 标识）为 `PF-001 11DA-DEFB-BDA1`、`PF-002 B5DE-0E8E-1CC3`、`PF-003 275B-C48A-8909`、`PF-004 8DF1-710F-86E6`、`PF-005 F5C5-70C8-9E20`；正式值见 §B/`docs/PROTOCOL.md`。旧 Draft 向量仅保留于历史文档，不参与正式校验。
+3. **最终候选重建**：工作区基线 `e86e213` + 本轮冻结修改；生产构建 `npm run build` → `buildId=mxnegk57`（无 `VITE_E2E`）。
+4. **门禁**：`scripts/release/final-gate.mjs` 13/13 PASS，结果绑定 `mxnegk57`（`reports/Stage5_FinalClosure/gate-results.json`）；负向自检确认测试构建（含 `__onepassV1Debug`、缺 build-meta）被拒绝。
+5. **发行包**：`release/onepass-0.5.1-mxnegk57/`（site 57 文件、offline-v1 19、offline-v0 32、142 条校验和）；归档 SHA-256：zip `453b9cfacf90fdcc585e76a4c8d4050d3985739580907abcb62648df7718f422`、tar.gz `b16b0f98f5bd9877ada77817b70a211a150fb90534122676fbf1efa7a721ab1e`；`release:verify` 3/3、包级离线恢复 5/5、包站点 `/v1/` 生产冒烟 11/11、包内 v1 静态场景 15/15。
+6. **历史候选** `onepass-0.5.1-mxn8f2di`（Draft 指纹构建）仅作审计对照，不得发布。
+7. **发布状态**：见仓库根 `OnePass_V1_正式冻结与发行总结.md`（发布与线上验收结果以该文件为准）。

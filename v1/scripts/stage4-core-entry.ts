@@ -43,7 +43,7 @@ const memory = new Map<string, string>();
 } as Storage;
 
 const GOLDEN_SALT = "AAECAwQFBgcICQoLDA0ODw";
-const GOLDEN_FINGERPRINT = "11DA-DEFB-BDA1";
+const GOLDEN_FINGERPRINT = "F5C5-70C8-9E20";
 const FIXED_KDF = { m_kib: 65536, t: 3, p: 1, hashLen: 32 };
 
 let passed = 0;

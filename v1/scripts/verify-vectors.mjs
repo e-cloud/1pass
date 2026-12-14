@@ -20,8 +20,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const V1 = path.resolve(HERE, "..");
 const ROOT = path.resolve(V1, "..");
 const VECTOR_FILE = path.join(ROOT, "validation/stage1/reference/vectors/golden_vectors.json");
-/** 冻结证据：向量文件的 SHA-256 必须与 PROTOCOL_DRAFT §12 登记一致（防止向量被静默替换）。 */
-const EXPECTED_VECTOR_SHA256 = "9f11d585655981d761868d22f9572651daa9ccaa3aeb691ddba752886f969819";
+/** 冻结证据：向量文件的 SHA-256 必须与 PROTOCOL.md §13.2 登记一致（防止向量被静默替换）。 */
+const EXPECTED_VECTOR_SHA256 = "28ae4d688254fed82a879dc9c81d65fb0dbe39d582049185dcc90b3c6b071bb9";
 
 function argValue(name, fallback) {
   const index = process.argv.indexOf(name);
@@ -121,7 +121,7 @@ const vectorSha256 = createHash("sha256").update(vectorBytes).digest("hex");
 if (vectorSha256 !== EXPECTED_VECTOR_SHA256) {
   throw new Error(
     `向量文件 SHA-256 不一致：期望 ${EXPECTED_VECTOR_SHA256}，实际 ${vectorSha256}。` +
-      "如确属有意更新向量，请同步更新 PROTOCOL_DRAFT §12 与本脚本常量后重跑全量回归。",
+      "如确属有意更新向量，请同步更新 PROTOCOL.md §13.2 与本脚本常量后重跑全量回归。",
   );
 }
 const raw = JSON.parse(vectorBytes.toString("utf8"));

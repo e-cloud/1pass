@@ -20,7 +20,7 @@ const OUT = path.join(ROOT, "reports", "Stage4.1_验证");
 const SHOTS = path.join(OUT, "screens");
 const GOLDEN_SALT_B64 = "AAECAwQFBgcICQoLDA0ODw";
 const GOLDEN_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-";
-const GOLDEN_FP = "11DA-DEFB-BDA1";
+const GOLDEN_FP = "F5C5-70C8-9E20";
 const GOLDEN_MASTER = "test-only-master-🔒";
 
 const store = {

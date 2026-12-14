@@ -41,7 +41,7 @@ const OTHER_SALT_B64 = "AQIDBAUGBwgJCgsMDQ4PEA";
 const GOLDEN_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-";
 const GOLDEN_MASTER = "test-only-master-🔒";
 const GOLDEN_PASSWORD = "YFyzkdYua9m$Z6_p";
-const GOLDEN_FINGERPRINT = "11DA-DEFB-BDA1";
+const GOLDEN_FINGERPRINT = "F5C5-70C8-9E20";
 const FIXED_KDF_TEXT = "64 MiB / t=3 / p=1 / 32 字节";
 // 由 validation/stage1/reference/onepass_ref.py 独立计算（scripts/gen-stage42-vectors.py）。
 const VECTOR_MAX_REVISION = "L*gOFIkBmtb1tgTi";

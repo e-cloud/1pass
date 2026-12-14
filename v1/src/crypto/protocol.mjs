@@ -1,5 +1,5 @@
 /**
- * OnePass Modern v0.2.1 Stage 1 —— 候选协议 JavaScript 参考实现（DRAFT，未冻结）。
+ * OnePass Modern V1 —— 正式协议 JavaScript 参考实现（FROZEN，2026-12-14）。
  *
  * 本文件的唯一目的：以浏览器/Node 可运行的 Web Crypto 原语实现设计文档 §5、§6.1、§6.3
  * 的候选规则，并与 Python 参考实现、黄金向量逐字节对比。它不是产品代码：
@@ -9,7 +9,7 @@
  * 输出密码只在内存中返回，不写日志。
  */
 
-export const PROTOCOL_DRAFT_ID = "onepass-modern-v1-draft";
+export const PROTOCOL_ID = "onepass-modern-v1";
 export const LABEL_TEXT = "onepass-modern-v1/password-stream";
 export const STREAM_L_BITS = 8388608; // 1 MiB
 export const STREAM_MAX_BYTES = 1048576;
@@ -333,7 +333,7 @@ export async function derive(input, kdf, options = {}) {
   }
 
   return {
-    protocolId: PROTOCOL_DRAFT_ID,
+    protocolId: PROTOCOL_ID,
     params: { m_kib, t, p, hashLen: 32 },
     normalized: {
       masterPasswordNfc: master.nfc,

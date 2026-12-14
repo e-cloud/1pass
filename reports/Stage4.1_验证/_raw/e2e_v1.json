@@ -11,7 +11,7 @@
     "buildId": "v1-only",
     "v1BuildId": "unknown"
   },
-  "startedAt": "2026-12-14T12:18:12.762Z",
+  "startedAt": "2026-12-14T15:04:44.698Z",
   "checks": [
     {
       "name": "U18 损坏存储 → 显示提示且不覆盖",
@@ -46,7 +46,7 @@
     {
       "name": "U01 只有一份全局配置",
       "ok": true,
-      "detail": "\"zYQUeH43aQvyfZUNgci1Ug\""
+      "detail": "\"6YbvoJvKoD88dh01KwNvLA\""
     },
     {
       "name": "U02 GV-001 密码一致",
@@ -416,7 +416,7 @@
     {
       "name": "T02 损坏后可粘贴备份恢复",
       "ok": true,
-      "detail": "11DABDA1"
+      "detail": "F5C59E20"
     },
     {
       "name": "T02 恢复后仍复现 GV-001",
@@ -511,7 +511,7 @@
     {
       "name": "S5-06 例外解析失败退出例外模式",
       "ok": true,
-      "detail": "当前配置：默认配置（自 E2E example.com） · 指纹 11DA-DEFB-BDA1 / 例外参数无效：例外元数据不是合法 JSON"
+      "detail": "当前配置：默认配置（自 E2E example.com） · 指纹 F5C5-70C8-9E20 / 例外参数无效：例外元数据不是合法 JSON"
     },
     {
       "name": "S5-06 例外解析失败在主表单显示错误",
@@ -542,5 +542,5 @@
     ]
   },
   "result": "PASS",
-  "finishedAt": "2026-12-14T12:18:49.794Z"
+  "finishedAt": "2026-12-14T15:05:21.708Z"
 }

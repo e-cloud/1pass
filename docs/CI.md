@@ -62,7 +62,8 @@ npm run test:offline-recovery          # 5 项（离线包 + 例外元数据）
 ## 4. 门禁边界（不做的事）
 
 1. 不跑真机（Android/iOS/Safari/Firefox），相关结论仍为 PARTIAL，不因 CI 变绿而被当作已验证。
-2. 不冻结参数：`DRAFT-NOT-FROZEN` 是 `check-integrity.mjs` 的断言之一；冻结需单独的决策提交。
+2. 协议已冻结：`check-integrity.mjs` 断言 `docs/PROTOCOL.md` 含 `FROZEN`、向量 `status=FROZEN`、
+   协议为 `onepass-modern-v1` 且 PF-001 为正式指纹；任何协议变更需新协议标识与授权提交。
 3. 不审计 v0 的开发依赖漏洞（2018 年工具链），只审计三处**生产依赖**（`--omit=dev`）；v0 的开发依赖风险登记在 `docs/MIGRATION_v0_to_v1.md`。
 4. 不部署：CI 只产出 `dist` artifact，不推送 `gh-pages`；发布仍需人工确认（见 `docs/DEPLOY_STRUCTURE.md`）。
 

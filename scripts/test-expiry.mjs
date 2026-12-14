@@ -54,7 +54,7 @@ function goldenStore() {
       saltB64: GOLDEN_SALT,
       domainRule: "modern-domain-v1",
       defaults: { length: 16, charset: COMMON72, requiredMask: 15 },
-      fingerprint: "11DA-DEFB-BDA1",
+      fingerprint: "F5C5-70C8-9E20",
       createdAt: "2026-12-13T00:00:00.000Z",
       updatedAt: "2026-12-13T00:00:00.000Z",
     },

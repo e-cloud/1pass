@@ -8,6 +8,10 @@
 > 最终 E2E 104/104（0 SOFTFAIL）、单元 63/63、发行门禁 13/13；唯一候选改为
 > `release/onepass-0.5.1-mxn8f2di`（历史包仅审计对照）；详见 `Stage5_FinalClosure_总结.md`。
 
+> **2026-12-14 正式冻结更新（历史快照声明）**：本文冻结前状态（含“指纹协议标识仍为 `onepass-modern-v1-draft`”、
+> 协议 NOT FROZEN）已被正式冻结取代。正式协议见 `docs/PROTOCOL.md`；运行时指纹标识已统一为 `onepass-modern-v1`，
+> PF-001 为 `F5C5-70C8-9E20`，25 条密码黄金向量保持不变。本文仅作审计证据保留。
+
 ## 0. 结论摘要
 
 | 项目 | 结果 |

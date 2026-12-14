@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T12:19:17.126Z",
+  "generatedAt": "2026-12-14T15:05:52.014Z",
   "dist": "v1/dist-prod",
   "browser": "Chrome/159.0.8154.58",
   "executablePath": "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
@@ -43,7 +43,7 @@
     {
       "name": "生成确实经由 Worker",
       "ok": true,
-      "detail": "http://127.0.0.1:48131/assets/worker-B9lCRSHa.js,http://127.0.0.1:48131/assets/worker-B9lCRSHa.js,http://127.0.0.1:48131/assets/worker-B9lCRSHa.js,http://127.0.0.1:48131/assets/worker-B9lCRSHa.js,http://127.0.0.1:48131/assets/worker-B9lCRSHa.js"
+      "detail": "http://127.0.0.1:48131/assets/worker-BUSDWEAF.js,http://127.0.0.1:48131/assets/worker-BUSDWEAF.js,http://127.0.0.1:48131/assets/worker-BUSDWEAF.js,http://127.0.0.1:48131/assets/worker-BUSDWEAF.js,http://127.0.0.1:48131/assets/worker-BUSDWEAF.js"
     },
     {
       "name": "无未捕获错误",

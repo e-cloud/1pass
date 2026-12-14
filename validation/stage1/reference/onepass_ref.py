@@ -32,8 +32,8 @@ from argon2 import low_level as _argon2_ll
 # ---------------------------------------------------------------------------
 # 协议常量（§5.3 / §5.4 / §6.3）
 # ---------------------------------------------------------------------------
-PROTOCOL_DRAFT_ID = "onepass-modern-v1-draft"
-PROTOCOL_FROZEN_ID = "onepass-modern-v1"  # 未冻结前禁止对外声明
+PROTOCOL_ID = "onepass-modern-v1"  # 正式 V1 协议标识（2026-12-14 冻结）
+PROTOCOL_DRAFT_ID = "onepass-modern-v1-draft"  # 历史研发标识，仅旧向量/历史证据使用
 LABEL_TEXT = "onepass-modern-v1/password-stream"
 LABEL = LABEL_TEXT.encode("utf-8")
 
@@ -417,7 +417,7 @@ def generate(master_password: object, profile_salt: bytes, site_id: object,
     stream_digest = hashlib.sha256(stream_prefix).hexdigest()
 
     return Derivation(
-        protocol_id=PROTOCOL_DRAFT_ID,
+        protocol_id=PROTOCOL_ID,
         params={"m_kib": m_kib, "t": t, "p": p, "hash_len": 32},
         normalized={
             "masterPasswordNfc": master_nfc,

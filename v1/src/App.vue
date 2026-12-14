@@ -2,7 +2,7 @@
 /**
  * 应用外壳（Stage 4.1，A + T1 + I2）。
  *
- * 顶部只有品牌、Beta 状态与一个设置入口（齿轮按钮）；不提供多 Profile、站点管理或算法选择。
+ * 顶部只有品牌、正式版本状态与一个设置入口（齿轮按钮）；不提供多 Profile、站点管理或算法选择。
  * 生成页是主页面，设置页通过轻量入口进入并可用“返回”退出。
  * 技术参数（协议、KDF、域名规则、构建号）不再出现在页脚，统一下沉到设置页“关于”。
  */
@@ -132,7 +132,7 @@ function dismissNotice(): void {
       </div>
 
       <div class="flex shrink-0 items-center gap-2">
-        <span v-if="state.view !== 'settings'" class="badge badge-accent" title="Beta 版本，协议尚未冻结">Beta</span>
+        <span v-if="state.view !== 'settings'" class="badge badge-accent" title="正式版本，协议已冻结">v1.0.0</span>
         <button
           v-if="state.view !== 'settings'"
           type="button"
@@ -187,7 +187,7 @@ function dismissNotice(): void {
     <SettingsView v-else />
 
     <footer class="mt-5 flex items-center justify-between gap-3 text-[12px] text-muted">
-      <span>OnePass V1 · Beta · 协议尚未冻结</span>
+      <span>OnePass V1 · v1.0.0 · 协议已冻结</span>
       <a class="link inline-flex items-center gap-1" href="../"><Icon name="arrow-left" :size="12" /> 返回入口</a>
     </footer>
   </div>

@@ -65,7 +65,7 @@ try {
           charset: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_-",
           requiredMask: 15,
         },
-        fingerprint: "11DA-DEFB-BDA1",
+        fingerprint: "F5C5-70C8-9E20",
         createdAt: "2026-12-13T00:00:00.000Z",
         updatedAt: "2026-12-13T00:00:00.000Z",
       },
@@ -116,7 +116,6 @@ try {
   await server.close();
   rmSync(siteRoot, { recursive: true, force: true });
 }
-
 
 
 

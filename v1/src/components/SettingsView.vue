@@ -295,7 +295,7 @@ onMounted(() => {
   <div class="stack" data-testid="settings-panel">
     <header class="mb-1">
       <h1 class="text-[20px] font-semibold tracking-[0.01em]">设置</h1>
-      <p class="mt-0.5 text-[12.5px] text-muted">OnePass {{ APP_VERSION }} · Beta · 协议尚未冻结</p>
+      <p class="mt-0.5 text-[12.5px] text-muted">OnePass {{ APP_VERSION }} · 协议已冻结（onepass-modern-v1）</p>
     </header>
 
     <!-- 冲突提示：其他页面已写入；旧草稿保存会被锁内 token 比较拒绝 -->
@@ -587,13 +587,13 @@ onMounted(() => {
         <summary class="fold-btn">
           <span class="fold-title">关于 OnePass</span>
           <span class="flex min-w-0 items-center gap-2">
-            <span class="fold-summary">v{{ APP_VERSION }} · Beta</span>
+            <span class="fold-summary">v{{ APP_VERSION }} · 正式版</span>
             <Icon name="chevron-down" :size="16" />
           </span>
         </summary>
         <div class="mt-3 pb-1">
           <dl class="kv">
-            <div class="kv-row"><dt class="kv-k">软件版本</dt><dd class="kv-v">v{{ APP_VERSION }}（Beta，协议未冻结）</dd></div>
+            <div class="kv-row"><dt class="kv-k">软件版本</dt><dd class="kv-v">v{{ APP_VERSION }}（正式版，协议已冻结）</dd></div>
             <div class="kv-row"><dt class="kv-k">协议</dt><dd class="kv-v mono">{{ PROTOCOL_ID }}</dd></div>
             <div class="kv-row"><dt class="kv-k">安全参数</dt><dd class="kv-v">{{ fixedKdfLabel() }}</dd></div>
             <div class="kv-row"><dt class="kv-k">域名规则</dt><dd class="kv-v mono">{{ DOMAIN_RULE_ID }}</dd></div>

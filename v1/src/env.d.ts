@@ -37,7 +37,7 @@ declare module "*.mjs" {
   export function validateCharset(charset: string): string;
   export function validatePolicy(charset: string, length: number, mask: number): void;
   export function suggestSiteId(rawInput: string, psl: { parse: (host: string, options: { allowPrivateDomains: boolean }) => unknown }): Record<string, unknown>;
-  export const PROTOCOL_DRAFT_ID: string;
+  export const PROTOCOL_ID: string;
   export const PRESETS: Record<string, string>;
   export const MASKS: number;
   export const LENGTH_MIN: number;

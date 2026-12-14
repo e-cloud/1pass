@@ -92,13 +92,22 @@ Stage 5 最终纠偏与发行准备（S5-01…S5-18：恢复新简报/事务与�
 PWA 回归/UI 与可访问性/剪贴板/生产向量/冻结候选/构建隔离/唯一发行候选）见
 [`docs/Stage5_最终纠偏与发行准备总结.md`](docs/Stage5_最终纠偏与发行准备总结.md)；
 安全边界见 [`docs/SECURITY_MODEL_V1.md`](docs/SECURITY_MODEL_V1.md)。
-唯一发行候选为 `release/onepass-0.5.1-mxn8f2di`（zip/tar.gz + SHA256SUMS）；**协议未冻结、发布未授权、未推送**。
+Stage 5 Final Closure（FCL-01…FCL-10、发行门禁与离线恢复包）见
+[`docs/Stage5_FinalClosure_总结.md`](docs/Stage5_FinalClosure_总结.md)。
+冻结前候选 `release/onepass-0.5.1-mxn8f2di` 仅作历史审计；正式冻结与发行动作见下节。
+**正式发行候选**：`release/onepass-0.5.1-mxnegk57/`（Build ID `mxnegk57`，142 条校验和），
+门禁 13/13；完整总结见 [`OnePass_V1_正式冻结与发行总结.md`](OnePass_V1_正式冻结与发行总结.md)。
 
-安全提示：本阶段未冻结任何候选参数，未向远端推送；v1 主密码不落盘、导出不包含主密码。
+安全提示：v1 主密码不落盘、导出不包含主密码。
 
-**发布状态**：v1 为 **Beta**。协议为 `onepass-modern-v1`（DRAFT 标识 `onepass-modern-v1-draft`，Argon2id
-m=64 MiB/t=3/p=1 仅为候选参数），`v1/src/crypto/protocol.mjs` 与 Stage 1 参考实现逐字节一致；
-在 V06 冻结（含 Android 真机证据）前不得称 1.0、不得用于真实账户的长期密码管理。
+**发布状态（2026-12-14）**：OnePass Modern V1 协议正式 **FROZEN**，规范见
+[`docs/PROTOCOL.md`](docs/PROTOCOL.md)；v1 软件版本 `1.0.0`。Argon2id 固定为
+m=65536 KiB / t=3 / p=1 / 32 B，密码流为 HMAC-SHA256 Counter Mode，域名规则 `modern-domain-v1`。
+指纹协议标识已统一为 `onepass-modern-v1`（PF-001 = `F5C5-70C8-9E20`），25 条密码黄金向量保持不变。
+Android/iOS 真机性能矩阵、真实读屏认证与跨应用剪贴板自动化仍为 UNVERIFIED/PARTIAL（不阻塞协议冻结）。
+发行候选：Build ID `mxnegk57`；ZIP SHA-256 `453b9cfacf90fdcc585e76a4c8d4050d3985739580907abcb62648df7718f422`。
+线上入口：`https://e-cloud.github.io/1pass/`（发布与验收结果见
+[`OnePass_V1_正式冻结与发行总结.md`](OnePass_V1_正式冻结与发行总结.md) §E.2）。
 
 Difference with 1pass4all
 ------------
