@@ -12,6 +12,7 @@ import {
   activeProfile,
   allLegacyDocument,
   canUseStoreLocks,
+  captureStoreToken,
   clearAllData,
   clearGenerated,
   deleteLegacyData,
@@ -19,6 +20,7 @@ import {
   exportLegacyEntry,
   exportProfile,
   importProfile,
+  reloadStore,
   removeGlobalProfile,
   saveDefaults,
   setNotice,
@@ -65,11 +67,19 @@ const confirmReset = ref(false);
 const confirmRemoveProfile = ref(false);
 const confirmDeleteLegacy = ref(false);
 const confirmCacheClear = ref(false);
+/** 进入设置页/开始编辑时捕获的存储 token；storage 事件不会更新它（FCL-01）。 */
+const editToken = ref("");
 
 watch(
   () => profile.value?.id,
   () => {
     const defaults = profile.value?.defaults;
+    // 其他标签页已写入：保留用户草稿（不能静默把旧草稿当成最新配置），
+    // 由冲突提示引导用户显式“重新加载”。
+    if (state.storeConflict) {
+      defaultsError.value = "";
+      return;
+    }
     if (defaults) {
       draft.length = defaults.length;
       draft.charset = defaults.charset;
@@ -115,7 +125,8 @@ function requestSaveDefaults(): void {
 
 async function applyDefaults(): Promise<void> {
   try {
-    await saveDefaults({ ...draft });
+    await saveDefaults({ ...draft }, editToken.value);
+    editToken.value = captureStoreToken();
     confirmDefaults.value = false;
     await refreshBackups();
     message.value =
@@ -139,7 +150,8 @@ async function createProfile(): Promise<void> {
       saltB64: newSaltB64(),
       defaults: { length: 16, charset: PRESETS.common72 as string, requiredMask: 15 },
     });
-    await setProfile(created);
+    await setProfile(created, captureStoreToken());
+    editToken.value = captureStoreToken();
     message.value = "已创建全局配置。请把它导出备份；它不包含主密码。";
   } catch (err) {
     message.value = (err as Error).message;
@@ -164,7 +176,8 @@ async function onImportGlobal(): Promise<void> {
   }
   importBusy.value = true;
   try {
-    const outcome = await importProfile(importText.value);
+    const outcome = await importProfile(importText.value, captureStoreToken());
+    editToken.value = captureStoreToken();
     importResult.value = outcome;
     importText.value = "";
     await refreshBackups();
@@ -220,7 +233,8 @@ async function clearOnepassCaches(): Promise<void> {
 
 async function doRemoveProfile(): Promise<void> {
   try {
-    await removeGlobalProfile();
+    await removeGlobalProfile(captureStoreToken());
+    editToken.value = captureStoreToken();
     clearGenerated();
     confirmRemoveProfile.value = false;
     message.value = "已移除全局配置；修改前的配置备份仍保留，可随时导入恢复。";
@@ -231,7 +245,8 @@ async function doRemoveProfile(): Promise<void> {
 
 async function doDeleteLegacy(): Promise<void> {
   try {
-    await deleteLegacyData();
+    await deleteLegacyData(captureStoreToken());
+    editToken.value = captureStoreToken();
     confirmDeleteLegacy.value = false;
     message.value = "已删除历史数据与迁移前备份；当前全局配置与自动备份未受影响。";
   } catch (err) {
@@ -252,7 +267,25 @@ async function doResetAll(): Promise<void> {
   }
 }
 
+/** 冲突后由用户显式重新加载；旧草稿不会自动重新绑定到新 token。 */
+async function onReloadStore(): Promise<void> {
+  await reloadStore();
+  editToken.value = captureStoreToken();
+  const defaults = profile.value?.defaults;
+  if (defaults) {
+    draft.length = defaults.length;
+    draft.charset = defaults.charset;
+    draft.requiredMask = defaults.requiredMask;
+  }
+  confirmDefaults.value = false;
+  defaultsError.value = "";
+  await refreshBackups();
+  await refreshCaches();
+  message.value = "已重新加载当前配置；请重新编辑并提交。";
+}
+
 onMounted(() => {
+  editToken.value = captureStoreToken();
   void refreshCaches();
   void refreshBackups();
 });
@@ -264,6 +297,16 @@ onMounted(() => {
       <h1 class="text-[20px] font-semibold tracking-[0.01em]">设置</h1>
       <p class="mt-0.5 text-[12.5px] text-muted">OnePass {{ APP_VERSION }} · Beta · 协议尚未冻结</p>
     </header>
+
+    <!-- 冲突提示：其他页面已写入；旧草稿保存会被锁内 token 比较拒绝 -->
+    <section v-if="state.storeConflict" class="notice-warn" data-testid="store-conflict">
+      <p class="font-medium">其他页面已修改全局配置；当前草稿基于旧配置，保存会被拒绝。</p>
+      <div class="row mt-2">
+        <button type="button" class="btn-ghost btn-sm" data-testid="reload-store" @click="onReloadStore">
+          重新加载当前配置
+        </button>
+      </div>
+    </section>
 
     <!-- 损坏状态：先保住原始数据，再做任何写入 -->
     <section v-if="state.corrupted" class="notice-danger" data-testid="corrupted">

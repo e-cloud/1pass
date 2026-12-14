@@ -67,10 +67,17 @@ const meta = HAS_ROOT_ENTRY
   : { buildId: "v1-only", v1BuildId: "unknown" };
 
 const checks = [];
+const softFailures = [];
 function check(name, ok, detail = "") {
   checks.push({ name, ok, detail });
   console.log(`[${ok ? "PASS" : "FAIL"}] ${name}${detail ? " · " + detail : ""}`);
   if (!ok) throw new Error(`断言失败：${name} ${detail}`);
+}
+/** 记录失败但继续执行后续检查（用于暴露产品缺陷时仍能跑完全量）。 */
+function softCheck(name, ok, detail = "") {
+  checks.push({ name, ok, detail });
+  console.log(`[${ok ? "PASS" : "SOFTFAIL"}] ${name}${detail ? " · " + detail : ""}`);
+  if (!ok) softFailures.push({ name, detail });
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -719,8 +726,8 @@ try {
   check("S5-03 并发写被拒绝并说明原因", conflictText.includes("其他页面"), conflictText);
   check("S5-03 并发写未覆盖他人修改", (await storeState(page)).profile.defaults.length === 30);
 
-  // 接近同时写入：两个真实页面各自保存不同的默认长度；Web Locks 应串行化，
-  // 后进入者必须重新读取并识别内容已变化（拒绝），最终存储必须始终是完整合法文档。
+  // 可控顺序的真实双页面竞争（FCL-01）：两页以相同基线建立编辑，A 先写成功；
+  // B 收到 storage 事件、内存刷新后继续旧草稿，仍必须被拒绝（不能被“刷新后的内存”骗过）。
   const page3 = await context.newPage();
   const page4 = await context.newPage();
   for (const [target, length] of [[page3, "24"], [page4, "26"]]) {
@@ -730,9 +737,20 @@ try {
     await switchTab(target, "settings");
     await setTestIdValue(target, "policy-length", length);
   }
-  await Promise.all([clickTestId(page3, "save-defaults"), clickTestId(page4, "save-defaults")]);
-  await Promise.all([clickTestId(page3, "defaults-confirm-yes"), clickTestId(page4, "defaults-confirm-yes")]);
-  await sleep(1200);
+  // 第一步：A 明确先写成功。
+  await clickTestId(page3, "save-defaults");
+  await clickTestId(page3, "defaults-confirm-yes");
+  await page3.waitForFunction(
+    () => (document.querySelector('[data-testid="settings-message"]')?.textContent ?? "").includes("已保存新的默认规则"),
+    { timeout: 10000 },
+  );
+  // 第二步：B 已收到 storage 事件（冲突提示出现），但继续用旧草稿提交。
+  await page4.waitForSelector('[data-testid="store-conflict"]', { timeout: 10000 });
+  await clickTestId(page4, "save-defaults");
+  if (await page4.$('[data-testid="defaults-confirm-yes"]')) {
+    await clickTestId(page4, "defaults-confirm-yes");
+  }
+  await sleep(800);
   const raced = await page.evaluate(() => {
     try {
       const raw = localStorage.getItem("onepass.v1.store");
@@ -743,7 +761,30 @@ try {
     }
   });
   check("S5-03 并发写入后存储仍是完整合法文档", raced.ok && raced.version === 3, JSON.stringify(raced));
-  check("S5-03 并发写入结果只落地其中一个候选值", raced.length === 24 || raced.length === 26, JSON.stringify(raced));
+  check("S5-03 并发写入结果只落地先成功者", raced.length === 24, JSON.stringify(raced));
+  const outcomes = await Promise.all(
+    [page3, page4].map(async (target) => ({
+      success: await readTestId(target, "settings-message").catch(() => ""),
+      conflict: await readTestId(target, "defaults-error").catch(() => ""),
+    })),
+  );
+  const successCount = outcomes.filter((item) => item.success.includes("已保存新的默认规则")).length;
+  const conflictCount = outcomes.filter((item) => item.conflict.includes("其他页面")).length;
+  check(
+    "S5-03 并发写恰好一次成功",
+    successCount === 1,
+    JSON.stringify(outcomes.map((item) => item.success.slice(0, 40))),
+  );
+  check(
+    "S5-03 并发写恰好一次被拒并提示其他页面变更",
+    conflictCount === 1,
+    JSON.stringify(outcomes.map((item) => item.conflict.slice(0, 40))),
+  );
+  check(
+    "S5-03 失败页面不得显示保存成功",
+    !outcomes[1].success.includes("已保存新的默认规则"),
+    outcomes[1].success.slice(0, 60),
+  );
   await page3.close();
   await page4.close();
 
@@ -942,7 +983,8 @@ try {
     await v0Page.close();
   }
 
-  report.result = "PASS";
+  report.result = softFailures.length === 0 ? "PASS" : "FAIL";
+  if (softFailures.length > 0) report.softFailures = softFailures;
 } catch (error) {
   report.result = "FAIL";
   report.error = error.stack ?? String(error);
@@ -954,4 +996,9 @@ try {
   await browser.close();
   await server.close();
 }
-console.log(`E2E 全部通过（${checks.length} 项）`);
+if (softFailures.length > 0) {
+  console.error(`E2E 存在 ${softFailures.length} 项未通过（共 ${checks.length} 项，已继续执行完全量）：${softFailures.map((item) => item.name).join("；")}`);
+  process.exitCode = 1;
+} else {
+  console.log(`E2E 全部通过（${checks.length} 项）`);
+}

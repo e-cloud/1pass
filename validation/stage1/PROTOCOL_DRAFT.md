@@ -122,7 +122,7 @@ L_bits  = U32(8388608)                                # 8 Mibit = 1 MiB
 
 1. 若 `attempts >= 4096` → `POLICY_EXHAUSTED`（`reason="attempt_limit"`）。
 2. 若 `S` 已产出 `>= 1048576` 字节 → `POLICY_EXHAUSTED`（`reason="byte_limit"`）。
-3. 取一个字节 `raw`；若 `raw >= floor(256/n)`（`n = |charset|`）则丢弃并回到 2（拒绝采样，保证字符等概率）。
+3. 取一个字节 `raw`；令 `limit = floor(256 / n) * n`（`n = |charset|`），若 `raw >= limit` 则丢弃并回到 2（拒绝采样，保证字符等概率）；否则继续。
 4. 否则取 `charset[raw % n]` 追加到 `candidate`。
 5. 当 `|candidate| == length` 且掩码约束全部满足时，返回 `candidate`；否则 `attempts += 1`，`candidate` 清空，回到 1。
 6. 每次尝试共享同一个字节流（不重置、不回卷）；预算耗尽即失败，不降级为偏置采样，不静默截断。

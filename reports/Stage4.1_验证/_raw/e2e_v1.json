@@ -1,7 +1,7 @@
 {
   "stage": "stage4",
   "browser": "Chrome/159.0.8154.58",
-  "dist": "v1/dist",
+  "dist": "v1/dist-e2e",
   "v1Base": "/",
   "capabilities": {
     "rootEntry": false,
@@ -11,7 +11,7 @@
     "buildId": "v1-only",
     "v1BuildId": "unknown"
   },
-  "startedAt": "2026-12-14T09:34:14.925Z",
+  "startedAt": "2026-12-14T12:18:12.762Z",
   "checks": [
     {
       "name": "U18 损坏存储 → 显示提示且不覆盖",
@@ -46,7 +46,7 @@
     {
       "name": "U01 只有一份全局配置",
       "ok": true,
-      "detail": "\"sTiwOwBJM4D-mn9wjSlBOA\""
+      "detail": "\"zYQUeH43aQvyfZUNgci1Ug\""
     },
     {
       "name": "U02 GV-001 密码一致",
@@ -376,12 +376,27 @@
     {
       "name": "S5-03 并发写入后存储仍是完整合法文档",
       "ok": true,
-      "detail": "{\"ok\":true,\"version\":3,\"length\":26,\"rawLength\":517}"
+      "detail": "{\"ok\":true,\"version\":3,\"length\":24,\"rawLength\":517}"
     },
     {
-      "name": "S5-03 并发写入结果只落地其中一个候选值",
+      "name": "S5-03 并发写入结果只落地先成功者",
       "ok": true,
-      "detail": "{\"ok\":true,\"version\":3,\"length\":26,\"rawLength\":517}"
+      "detail": "{\"ok\":true,\"version\":3,\"length\":24,\"rawLength\":517}"
+    },
+    {
+      "name": "S5-03 并发写恰好一次成功",
+      "ok": true,
+      "detail": "[\"已保存新的默认规则：此后按新规则生成；之前用旧默认规则得到的网站密码，需要导入上\",\"\"]"
+    },
+    {
+      "name": "S5-03 并发写恰好一次被拒并提示其他页面变更",
+      "ok": true,
+      "detail": "[\"\",\"全局配置已在其他页面变更；为防止覆盖，本页没有写入。请刷新页面后重试。\"]"
+    },
+    {
+      "name": "S5-03 失败页面不得显示保存成功",
+      "ok": true,
+      "detail": ""
     },
     {
       "name": "T11 V1 缓存被清理",
@@ -527,5 +542,5 @@
     ]
   },
   "result": "PASS",
-  "finishedAt": "2026-12-14T09:34:54.506Z"
+  "finishedAt": "2026-12-14T12:18:49.794Z"
 }

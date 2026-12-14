@@ -12,6 +12,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import {
   activeProfile,
+  captureStoreToken,
   clearGenerated,
   downloadText,
   importProfile,
@@ -590,7 +591,7 @@ async function restoreFromText(): Promise<void> {
   }
   restoreBusy.value = true;
   try {
-    const outcome = await importProfile(restoreText.value);
+    const outcome = await importProfile(restoreText.value, captureStoreToken());
     restoreText.value = "";
     restoreOpen.value = false;
     setNotice(
@@ -616,7 +617,7 @@ function downloadRawStoreText(): void {
 
 async function chooseMigration(useCandidate: boolean): Promise<void> {
   try {
-    await resolveMigration(useCandidate);
+    await resolveMigration(useCandidate, captureStoreToken());
     setNotice(useCandidate ? "已用候选旧配置建立全局配置。" : "已从空配置开始；旧数据保留在设置页。");
   } catch (err) {
     error.value = (err as Error).message;
@@ -629,7 +630,7 @@ async function createFirstProfile(): Promise<void> {
       name: "全局配置",
       defaults: { length: 16, charset: PRESETS.common72 as string, requiredMask: 15 },
     });
-    await setProfile(created);
+    await setProfile(created, captureStoreToken());
     setNotice("已创建全局配置（Salt 为本地随机生成并保存）；下一步输入主密码即可生成。");
   } catch (err) {
     error.value = (err as Error).message;

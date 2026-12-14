@@ -41,7 +41,7 @@ release/                  # 本地发行包（site / offline-v1 / offline-v0 / p
 npm ci; npm ci --prefix v1; npm ci --prefix v0
 npm run build       # v1 → v0 → 根入口，产物在 dist/
 npm run serve       # http://127.0.0.1:48100
-npm run test:pwa    # v1 E2E 101 项（需 VITE_E2E=1 构建；默认读 dist/，v1-only 用 --dist v1/dist）
+npm run test:pwa    # v1 E2E 104 项（全部硬断言 PASS；需 VITE_E2E=1 构建；默认读 dist/，v1-only 用 --dist v1/dist）
 npm run test:root   # 根入口 E2E 68 项
 npm --prefix v1 run test:unit   # v1 单元：17 + 11 + 9 + 13 = 50（mocha + node:test）
 npm run verify:production   # 子路径生产/离线验收（19 项）
@@ -64,7 +64,7 @@ CI 门禁（GitHub Actions，见 `.github/workflows/ci.yml`）：
 | `static` | v1 类型检查；`npm run ci:integrity`（文档/依赖锁定/WASM/向量哈希/敏感串）；三处 `npm audit --omit=dev` |
 | `vectors` | Stage 1 双实现黄金向量 660 项、域名规则 55 例、Python KAT 与边界向量 |
 | `build` | v1 + v0 + 根入口全量构建；`npm run ci:dist` 校验产物结构与 `build-meta` 尺寸 |
-| `e2e` | 用 `VITE_E2E=1` 构建测试产物，真实 Chrome 内核运行 `test:pwa`（101 项）与 `test:root`（68 项） |
+| `e2e` | 用 `VITE_E2E=1` 构建测试产物，真实 Chrome 内核运行 `test:pwa`（104 项，全部硬断言 PASS）与 `test:root`（68 项） |
 
 本地等价命令与固定哈希清单见 [`docs/CI.md`](docs/CI.md)。
 

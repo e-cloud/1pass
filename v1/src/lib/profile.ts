@@ -133,6 +133,32 @@ export function emptyStore(): StoreV3 {
   };
 }
 
+/**
+ * 存储内容 token（FCL-01）：乐观并发检测的唯一比较依据。
+ *
+ * 只包含会互相覆盖的持久化字段，按稳定顺序序列化；导出时间、显示名称之外
+ * 的无关字段不参与，避免“改了展示信息”被误判成配置变更。
+ * token 必须在用户开始编辑时捕获，storage 事件刷新内存后也不得自动更新。
+ */
+export function storeToken(store: StoreV3): string {
+  return JSON.stringify({
+    profile: profileSignature(store.profile),
+    legacy: store.legacy.map((entry) => ({
+      id: entry.id,
+      sourceVersion: entry.sourceVersion,
+      label: entry.label,
+      usable: entry.usable,
+      reason: entry.reason,
+      raw: entry.raw,
+    })),
+    migration: {
+      pending: store.migration.pending,
+      candidateId: store.migration.candidateId,
+      notes: store.migration.notes,
+    },
+  });
+}
+
 /** 固定 KDF 的单行说明，供界面/报告复用。 */
 export function fixedKdfLabel(): string {
   const mib = KDF_FIXED.m_kib / 1024;
@@ -517,12 +543,17 @@ export function backupProfileDocument(profile: GlobalProfile): string {
  */
 function derivationSignature(profile: GlobalProfile | null): string | null {
   if (!profile) return null;
+  // 只比较完整的派生环境字段；不依赖展示用指纹（截断值可能碰撞），
+  // 也不依赖 id/名称/导出时间，避免“仅改名称”被误判为不同环境。
   return JSON.stringify({
     protocol: profile.protocol,
     saltB64: profile.saltB64,
     domainRule: profile.domainRule,
-    defaults: profile.defaults,
-    fingerprint: profile.fingerprint,
+    defaults: {
+      length: profile.defaults.length,
+      charset: profile.defaults.charset,
+      requiredMask: profile.defaults.requiredMask,
+    },
   });
 }
 

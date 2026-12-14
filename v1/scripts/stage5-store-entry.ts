@@ -17,9 +17,20 @@ import {
   BACKUP_KEY_PREFIX,
   STORE_KEY,
   exportGlobalDocument,
+  importGlobalDocument,
+  type GlobalProfile,
   type StoreV3,
 } from "../src/lib/profile";
-import { initStore, state, setProfile, saveDefaults, clearAllData, canUseStoreLocks, importProfile } from "../src/lib/state";
+import {
+  captureStoreToken,
+  clearAllData,
+  canUseStoreLocks,
+  importProfile,
+  initStore,
+  saveDefaults,
+  setProfile,
+  state,
+} from "../src/lib/state";
 import { PRESETS } from "../src/crypto/protocol.mjs";
 
 class MemoryStorage {
@@ -29,6 +40,8 @@ class MemoryStorage {
   dropSet = false;
   /** 只让指定 key 的写入失败（用于“备份成功、新配置写入失败”）。 */
   failKeys = new Set<string>();
+  /** 让指定前缀的写入失败（备份键含随机后缀，无法预先枚举）。 */
+  failPrefixes = new Set<string>();
   failRemove = false;
   get length(): number {
     return this.map.size;
@@ -42,6 +55,9 @@ class MemoryStorage {
   setItem(key: string, value: string): void {
     if (this.failSet) throw new Error("SimulatedQuotaExceeded");
     if (this.failKeys.has(key)) throw new Error("SimulatedQuotaExceeded");
+    for (const prefix of this.failPrefixes) {
+      if (key.startsWith(prefix)) throw new Error("SimulatedQuotaExceeded");
+    }
     if (this.dropSet) return;
     this.map.set(key, String(value));
   }
@@ -63,6 +79,30 @@ Object.defineProperty(globalThis, "localStorage", { value: storage, configurable
 Object.defineProperty(globalThis, "navigator", { value: {}, configurable: true });
 
 const defaults = { length: 16, charset: PRESETS.common72 as string, requiredMask: 15 };
+
+/** 在需要的用例中临时提供最小 Web Locks；不模拟跨进程，只验证锁内比较逻辑。 */
+function withFakeLocks(): () => void {
+  const original = (navigator as { locks?: unknown }).locks;
+  // 真实 Web Locks 会串行执行同名回调；这里用 promise 链模拟“锁内读取发生在上一写入之后”。
+  let chain: Promise<unknown> = Promise.resolve();
+  Object.defineProperty(navigator, "locks", {
+    configurable: true,
+    value: {
+      request: (_name: string, _options: unknown, callback: () => unknown) => {
+        const run = chain.then(() => callback());
+        chain = run.catch(() => undefined);
+        return run;
+      },
+    },
+  });
+  return () => {
+    if (original === undefined) {
+      delete (navigator as { locks?: unknown }).locks;
+    } else {
+      Object.defineProperty(navigator, "locks", { configurable: true, value: original });
+    }
+  };
+}
 
 async function makeProfile(name: string, len = 16) {
   return buildGlobalProfile({ name, defaults: { ...defaults, length: len } });
@@ -199,6 +239,42 @@ test("importProfile：新配置写入失败时回滚内存与持久化，并保�
   assert.ok(backups.some((text) => text.includes(first.fingerprint)), "旧配置必须已有可恢复备份");
 });
 
+test("importProfile：旧配置备份失败时中止导入且不改写存储", async () => {
+  storage.clear();
+  await initStore();
+  const first = await makeProfile("first");
+  await setProfile(first);
+  const other = await makeProfile("other", 20);
+  const before = storage.getItem(STORE_KEY);
+  try {
+    storage.failPrefixes.add(`${BACKUP_KEY_PREFIX}profile-`);
+    await assert.rejects(importProfile(exportGlobalDocument(other)), /BACKUP_FAILED|备份/);
+  } finally {
+    storage.failPrefixes.delete(`${BACKUP_KEY_PREFIX}profile-`);
+  }
+  assert.equal(storage.getItem(STORE_KEY), before, "备份失败必须在中止点之前，不得覆盖旧配置");
+  assert.equal(state.store.profile?.id, first.id, "内存必须保持旧配置");
+});
+
+test("importProfile：写入失败后仍可用自动备份恢复旧配置", async () => {
+  storage.clear();
+  await initStore();
+  const first = await makeProfile("first");
+  await setProfile(first);
+  const before = storage.getItem(STORE_KEY);
+  try {
+    storage.failKeys.add(STORE_KEY);
+    await assert.rejects(importProfile(exportGlobalDocument(await makeProfile("other", 20))), /STORAGE_FAILED|写入/);
+  } finally {
+    storage.failKeys.delete(STORE_KEY);
+  }
+  assert.equal(storage.getItem(STORE_KEY), before);
+  const backup = listProfileBackups().map((item) => item.text).find((text) => text.includes(first.fingerprint));
+  assert.ok(backup, "失败前必须先留下旧配置备份");
+  const recovered = await importGlobalDocument(backup as string);
+  assert.equal(recovered.profile.fingerprint, first.fingerprint, "备份必须能重新导入并复现旧配置");
+});
+
 test("backupLegacyText：静默丢弃写入时返回 null", () => {
   storage.clear();
   storage.dropSet = true;
@@ -207,14 +283,20 @@ test("backupLegacyText：静默丢弃写入时返回 null", () => {
 });
 
 test("clearAllData：删除失败时抛错且不清空内存", async () => {
-  storage.clear();
-  await initStore();
-  const profile = await makeProfile("keep");
-  await setProfile(profile);
-  storage.failRemove = true;
-  await assert.rejects(clearAllData(), /清除失败/);
-  storage.failRemove = false;
-  assert.equal(state.store.profile?.id, profile.id, "失败后内存不得假装已清除");
+  const restore = withFakeLocks();
+  let profile: GlobalProfile | null = null;
+  try {
+    storage.clear();
+    await initStore();
+    profile = await makeProfile("keep");
+    await setProfile(profile);
+    storage.failRemove = true;
+    await assert.rejects(clearAllData(), /清除失败/);
+  } finally {
+    storage.failRemove = false;
+    restore();
+  }
+  assert.equal(state.store.profile?.id, profile?.id, "失败后内存不得假装已清除");
   assert.notEqual(storage.getItem(STORE_KEY), null, "失败后存储仍在");
 });
 
@@ -230,19 +312,92 @@ test("removeLegacyBackups：保留 raw- 损坏原文备份", () => {
 });
 
 test("clearAllData：删除配置、历史与全部备份，并同步清空内存", async () => {
-  storage.clear();
-  const profile = await makeProfile("A");
-  await initStore();
-  await setProfile(profile);
-  backupProfileDocument(profile);
-  const legacyKey = "onepass.v1.store.backup.raw-test";
-  storage.setItem(legacyKey, "raw");
+  const restore = withFakeLocks();
+  try {
+    storage.clear();
+    const profile = await makeProfile("A");
+    await initStore();
+    await setProfile(profile);
+    backupProfileDocument(profile);
+    const legacyKey = "onepass.v1.store.backup.raw-test";
+    storage.setItem(legacyKey, "raw");
 
-  await clearAllData();
-  assert.equal(storage.getItem(STORE_KEY), null);
-  assert.equal(storage.getItem(legacyKey), null);
-  assert.equal(listProfileBackups().length, 0);
-  assert.equal(state.store.profile, null);
+    await clearAllData();
+    assert.equal(storage.getItem(STORE_KEY), null);
+    assert.equal(storage.getItem(legacyKey), null);
+    assert.equal(listProfileBackups().length, 0);
+    assert.equal(state.store.profile, null);
+  } finally {
+    restore();
+  }
+});
+
+test("FCL-01：storage 刷新后旧草稿 token 不变，保存仍被拒绝", async () => {
+  storage.clear();
+  await initStore();
+  const mine = await makeProfile("mine");
+  await setProfile(mine);
+  const editToken = captureStoreToken();
+
+  // 另一个标签页写入（模拟 storage 事件后本页 initStore 刷新内存）。
+  const theirs = await makeProfile("theirs", 20);
+  const external = emptyStore() as StoreV3;
+  external.profile = theirs;
+  storage.setItem(STORE_KEY, JSON.stringify(external));
+  await initStore();
+  assert.notEqual(captureStoreToken(), editToken, "刷新后当前 token 应变化（仅用于展示/新事务）");
+
+  await assert.rejects(
+    saveDefaults({ ...defaults, length: 22 }, editToken),
+    /其他页面变更|刷新页面/,
+    "旧草稿必须用编辑时 token 被拒绝",
+  );
+  // initStore 后内存已刷新为他人的配置；关键是拒绝写入后不得把他人配置改回 mine。
+  assert.equal(state.store.profile?.id, theirs.id, "拒绝写入后内存保持持久化事实");
+  assert.ok(storage.getItem(STORE_KEY)?.includes(theirs.id), "他人写入必须保持");
+});
+
+test("FCL-01：相同基线并发保存只允许一个成功", async () => {
+  const restore = withFakeLocks();
+  try {
+    storage.clear();
+    await initStore();
+    const profile = await makeProfile("race");
+    await setProfile(profile);
+    const tokenA = captureStoreToken();
+    const tokenB = captureStoreToken();
+    const results = await Promise.allSettled([
+      saveDefaults({ ...defaults, length: 24 }, tokenA),
+      saveDefaults({ ...defaults, length: 26 }, tokenB),
+    ]);
+    assert.equal(results.filter((item) => item.status === "fulfilled").length, 1, "只允许一个旧基线写入成功");
+    assert.equal(results.filter((item) => item.status === "rejected").length, 1, "另一个必须被拒绝");
+    const persisted = JSON.parse(storage.getItem(STORE_KEY) ?? "{}") as { profile?: { defaults?: { length?: number } } };
+    assert.ok([24, 26].includes(persisted.profile?.defaults?.length ?? 0), "最终存储必须是其中一个完整候选");
+  } finally {
+    restore();
+  }
+});
+
+test("FCL-02：A→B→C 后 A/B 仍可恢复，恢复 A 不丢失 C", async () => {
+  storage.clear();
+  await initStore();
+  const a = await makeProfile("A", 16);
+  const b = await makeProfile("B", 20);
+  const c = await makeProfile("C", 24);
+  await setProfile(a);
+  await importProfile(exportGlobalDocument(b), captureStoreToken());
+  await importProfile(exportGlobalDocument(c), captureStoreToken());
+  const backupsBefore = listProfileBackups().map((item) => item.text);
+  assert.ok(backupsBefore.some((text) => text.includes(a.fingerprint)), "A 必须可恢复");
+  assert.ok(backupsBefore.some((text) => text.includes(b.fingerprint)), "B 必须可恢复");
+
+  // 恢复 A：恢复前必须先备份当前 C，且 A 的备份不能被删除。
+  await importProfile(exportGlobalDocument(a), captureStoreToken());
+  assert.equal(state.store.profile?.fingerprint, a.fingerprint);
+  const backupsAfter = listProfileBackups().map((item) => item.text);
+  assert.ok(backupsAfter.some((text) => text.includes(c.fingerprint)), "恢复 A 时当前 C 必须已有备份");
+  assert.ok(backupsAfter.some((text) => text.includes(a.fingerprint)), "A 的原恢复目标不得丢失");
 });
 
 test("能力标识：无 Web Locks 时 canUseStoreLocks() 必须如实为 false", () => {

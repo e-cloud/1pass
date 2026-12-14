@@ -17,12 +17,11 @@ import {
   globalProfileFromLegacy,
   importGlobalDocument,
   loadStore,
-  persistedProfileSignature,
-  profileSignature,
   rawStoreText,
   removeLegacyBackups,
   resetStoreStorage,
   saveStore,
+  storeToken,
   updateGlobalDefaults,
   type GlobalProfile,
   type PolicyDefaults,
@@ -60,6 +59,8 @@ export const state = reactive({
   updateReady: false,
   /** 跨标签页检测到配置变化时递增，用 key 强制重建生成页（清空主密码与结果）。 */
   reloadToken: 0,
+  /** 其他页面已修改配置：当前草稿基于旧 token，保存必须被拒绝（FCL-01）。 */
+  storeConflict: false,
   generated: null as GeneratedRecord | null,
   /** 迁移提示（本次会话内展示一次），内容来自 loadStore().migration.notes。 */
   migrationNotes: [] as string[],
@@ -145,11 +146,27 @@ function conflictError(): Error {
   return new Error("全局配置已在其他页面变更；为防止覆盖，本页没有写入。请刷新页面后重试。");
 }
 
-/** 内容级新鲜度检查：不仅比较 id，也比较 Salt/默认规则/指纹等派生字段。 */
-function assertStoreFresh(): void {
-  const persisted = persistedProfileSignature();
-  const local = profileSignature(state.store.profile);
-  if (persisted !== local) throw conflictError();
+/**
+ * 捕获“用户开始编辑时”的存储内容 token（FCL-01）。
+ * 必须在用户进入编辑事务/点击操作的同步阶段调用；之后 storage 事件刷新内存
+ * 也不会改变这个值，旧草稿因此不会被视为基于最新配置。
+ */
+export function captureStoreToken(): string {
+  return storeToken(state.store);
+}
+
+/** 放弃旧草稿、重新加载持久化配置（由冲突提示中的“重新加载”按钮调用）。 */
+export async function reloadStore(): Promise<void> {
+  await initStore();
+  state.storeConflict = false;
+}
+
+/**
+ * 锁内冲突检查：用“编辑时捕获的 token”与锁内重新读取的持久化 store 比较。
+ * 绝不能用 state.store（它可能刚被 storage 事件刷新），否则旧草稿会误通过。
+ */
+function assertExpected(expected: string, fresh: StoreV3): void {
+  if (storeToken(fresh) !== expected) throw conflictError();
 }
 
 /** 锁内重新读取持久化事实；损坏/不可读时拒绝任何写入。 */
@@ -177,7 +194,16 @@ export function resetAll(): void {
  * 出现“备份写回已删除存储”或“清除后又被写入”的半完成状态。
  */
 export async function clearAllData(): Promise<void> {
+  // 损坏存储也必须允许“重置”恢复；此处以原始文本作为比较基线，
+  // 不要求当前存储可解析（解析失败正是需要重置的常见场景）。
+  const expectedRaw = rawStoreText();
+  if (!canUseStoreLocks()) {
+    throw new Error(
+      "当前浏览器不支持跨标签页互斥，已禁用“彻底清除”；请先导出配置，或在支持 Web Locks 的浏览器中重试。",
+    );
+  }
   await withStoreLock(async () => {
+    if (rawStoreText() !== expectedRaw) throw conflictError();
     resetStoreStorage();
     if (localStorage.getItem(STORE_KEY) !== null) {
       throw new Error("本地数据清除失败：存储仍可读到配置。请刷新后重试，界面不会显示成功。");
@@ -190,11 +216,12 @@ export async function clearAllData(): Promise<void> {
  * 保存全局 Profile（仅用于“首次创建”或迁移确认）。
  * 替换已有配置必须走 importProfile：它会先备份旧配置。
  */
-export async function setProfile(profile: GlobalProfile): Promise<void> {
+export async function setProfile(profile: GlobalProfile, expectedToken?: string): Promise<void> {
+  const expected = expectedToken ?? captureStoreToken();
   await withStoreLock(async () => {
     const fresh = await readFreshStore();
     if (fresh.profile) throw new Error("已有全局配置；替换配置必须走“恢复/导入”，以便先备份旧配置。");
-    assertStoreFresh();
+    assertExpected(expected, fresh);
     const next: StoreV3 = {
       ...fresh,
       profile,
@@ -207,14 +234,16 @@ export async function setProfile(profile: GlobalProfile): Promise<void> {
       throw error;
     }
     state.store = next;
+    state.storeConflict = false;
   });
 }
 
 /** 修改全局默认规则（Salt 不变）。只在用户显式确认后调用。 */
-export async function saveDefaults(defaults: PolicyDefaults): Promise<GlobalProfile> {
+export async function saveDefaults(defaults: PolicyDefaults, expectedToken?: string): Promise<GlobalProfile> {
+  const expected = expectedToken ?? captureStoreToken();
   return withStoreLock(async () => {
     const fresh = await readFreshStore();
-    assertStoreFresh();
+    assertExpected(expected, fresh);
     const current = fresh.profile;
     if (!current) throw new Error("当前没有全局配置");
     // 先持久备份旧配置并确认可回读；失败必须中止，避免“改了默认规则、旧环境却没有可恢复副本”。
@@ -229,16 +258,18 @@ export async function saveDefaults(defaults: PolicyDefaults): Promise<GlobalProf
       throw error;
     }
     state.store = nextStore;
+    state.storeConflict = false;
     state.noticeMessage = `已保存新的默认规则；修改前的配置已自动备份（${backupKey}），可在“备份与恢复”下载。`;
     return next;
   });
 }
 
 /** 迁移待确认：useCandidate=true 用候选旧配置的 Salt/规则建全局配置；false 从空开始。 */
-export async function resolveMigration(useCandidate: boolean): Promise<void> {
+export async function resolveMigration(useCandidate: boolean, expectedToken?: string): Promise<void> {
+  const expected = expectedToken ?? captureStoreToken();
   await withStoreLock(async () => {
     const fresh = await readFreshStore();
-    assertStoreFresh();
+    assertExpected(expected, fresh);
     const migration = fresh.migration;
     const candidate = useCandidate
       ? fresh.legacy.find((entry) => entry.id === migration.candidateId && entry.usable)
@@ -266,10 +297,16 @@ export async function resolveMigration(useCandidate: boolean): Promise<void> {
       throw error;
     }
     state.store = nextStore;
+    state.storeConflict = false;
   });
 }
 
-export async function importProfile(text: string): Promise<{ notes: string[]; droppedSiteFields: string[] }> {
+export async function importProfile(
+  text: string,
+  expectedToken?: string,
+): Promise<{ notes: string[]; droppedSiteFields: string[] }> {
+  const expected = expectedToken ?? captureStoreToken();
+  const rawAtStart = rawStoreText();
   // 先完成纯解析校验；解析失败不触碰任何存储。
   const outcome = await importGlobalDocument(text);
   return withStoreLock(async () => {
@@ -277,13 +314,14 @@ export async function importProfile(text: string): Promise<{ notes: string[]; dr
     let fresh: StoreV3;
     if (state.corrupted) {
       // 用户显式用备份修复损坏数据：覆盖前先备份损坏原文，失败则中止。
+      if (rawStoreText() !== rawAtStart) throw conflictError();
       if (raw && !backupRawText(raw)) {
         throw new Error("损坏数据的备份写入失败，已中止导入；原数据未被覆盖。");
       }
       fresh = emptyStore();
     } else {
       fresh = await readFreshStore();
-      assertStoreFresh();
+      assertExpected(expected, fresh);
       if (fresh.profile) backupProfileDocument(fresh.profile);
     }
     const nextStore: StoreV3 = {
@@ -300,15 +338,22 @@ export async function importProfile(text: string): Promise<{ notes: string[]; dr
     state.corrupted = false;
     state.errorMessage = null;
     state.store = nextStore;
+    state.storeConflict = false;
     return { notes: outcome.notes, droppedSiteFields: outcome.droppedSiteFields };
   });
 }
 
 /** 移除当前全局配置（保留历史数据与自动备份，可随时再导入恢复）。 */
-export async function removeGlobalProfile(): Promise<void> {
+export async function removeGlobalProfile(expectedToken?: string): Promise<void> {
+  const expected = expectedToken ?? captureStoreToken();
+  if (!canUseStoreLocks()) {
+    throw new Error(
+      "当前浏览器不支持跨标签页互斥，已禁用“移除全局配置”；请先导出配置，或在支持 Web Locks 的浏览器中重试。",
+    );
+  }
   await withStoreLock(async () => {
     const fresh = await readFreshStore();
-    assertStoreFresh();
+    assertExpected(expected, fresh);
     const current = fresh.profile;
     if (!current) throw new Error("当前没有全局配置");
     backupProfileDocument(current);
@@ -328,15 +373,22 @@ export async function removeGlobalProfile(): Promise<void> {
       throw error;
     }
     state.store = nextStore;
+    state.storeConflict = false;
     state.generated = null;
   });
 }
 
 /** 删除历史记录与迁移前备份（不动当前全局配置与 Profile 自动备份）。 */
-export async function deleteLegacyData(): Promise<void> {
+export async function deleteLegacyData(expectedToken?: string): Promise<void> {
+  const expected = expectedToken ?? captureStoreToken();
+  if (!canUseStoreLocks()) {
+    throw new Error(
+      "当前浏览器不支持跨标签页互斥，已禁用“删除历史数据”；请先导出配置，或在支持 Web Locks 的浏览器中重试。",
+    );
+  }
   await withStoreLock(async () => {
     const fresh = await readFreshStore();
-    assertStoreFresh();
+    assertExpected(expected, fresh);
     const nextStore: StoreV3 = {
       ...fresh,
       legacy: [],
@@ -349,6 +401,7 @@ export async function deleteLegacyData(): Promise<void> {
       throw error;
     }
     state.store = nextStore;
+    state.storeConflict = false;
     state.legacyRawText = null;
     state.backupKey = null;
     state.migratedFromLegacy = false;

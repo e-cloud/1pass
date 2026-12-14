@@ -7,7 +7,7 @@
  * 技术参数（协议、KDF、域名规则、构建号）不再出现在页脚，统一下沉到设置页“关于”。
  */
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import { state, initStore, setNotice, STORE_KEY } from "./lib/state";
+import { state, initStore, setNotice, captureStoreToken, STORE_KEY } from "./lib/state";
 import { registerServiceWorker, activateWaitingWorker, reloadWhenControlled } from "./lib/sw";
 import { derivationDiagnostics } from "./lib/argon2";
 import GenerateView from "./components/GenerateView.vue";
@@ -58,9 +58,14 @@ onMounted(async () => {
  */
 async function onStorageChanged(event: StorageEvent): Promise<void> {
   if (event.key !== null && event.key !== STORE_KEY) return;
+  const tokenBefore = captureStoreToken();
   const before = state.store.profile ? `${state.store.profile.id}:${state.store.profile.fingerprint}` : "";
   await initStore();
   const after = state.store.profile ? `${state.store.profile.id}:${state.store.profile.fingerprint}` : "";
+  if (captureStoreToken() !== tokenBefore) {
+    // 只提示与刷新展示；不改变任何已捕获的编辑 token，旧草稿保存时会被锁内比较拒绝。
+    state.storeConflict = true;
+  }
   if (before !== after) {
     state.reloadToken += 1;
     state.generated = null;

@@ -26,7 +26,7 @@ import {
   validateDefaults,
 } from "../src/lib/profile.ts";
 import { parseExceptionMetadata } from "../src/lib/exception.mjs";
-import { PRESETS } from "../src/crypto/protocol.mjs";
+import { PRESETS, profileFingerprint } from "../src/crypto/protocol.mjs";
 import { applyPreset, matchPreset, setCategory, validateEditor } from "../src/lib/policy.mjs";
 
 /** 最小 localStorage 替身；每个用例前清空。 */
@@ -299,6 +299,79 @@ await ok("newSaltB64 每次不同且解码为 16 字节", async () => {
   assert.notEqual(a, b);
   const bytes = Buffer.from(a.replace(/-/g, "+").replace(/_/g, "/"), "base64");
   assert.equal(bytes.length, 16);
+});
+
+await ok("常用72 为 72 个唯一字符，且四类必含校验通过", async () => {
+  const chars = [...PRESETS.common72];
+  assert.equal(chars.length, 72);
+  assert.equal(new Set(chars).size, 72, "预设字符不得重复");
+  assert.deepEqual(validateEditor({ length: 16, charset: PRESETS.common72, mask: 15 }), []);
+  assert.equal(matchPreset(PRESETS.common72, 15), "common72");
+});
+
+await ok("重复字符必须报错拒绝，而不是静默去重", async () => {
+  const errors = validateEditor({ length: 16, charset: "abcabc", mask: 0 });
+  assert.ok(errors.some((item) => item.includes("重复")), errors.join(" / "));
+  assert.equal(validateEditor({ length: 16, charset: "abc", mask: 0 }).length, 0);
+});
+
+await ok("指纹把协议标识计入身份（D1 改标识会改变指纹）", async () => {
+  const base = {
+    salt: new Uint8Array(16),
+    domainRule: "modern-domain-v1",
+    length: 16,
+    charset: PRESETS.common72 as string,
+    requiredMask: 15,
+  };
+  const official = await profileFingerprint({ protocol: "onepass-modern-v1", ...base });
+  const draft = await profileFingerprint({ protocol: "onepass-modern-v1-draft", ...base });
+  assert.notEqual(official, draft);
+  assert.equal(official, await profileFingerprint({ protocol: "onepass-modern-v1", ...base }));
+});
+
+await ok("导入只接受正式协议 ID，draft 标识会被拒绝", async () => {
+  const profile = await buildGlobalProfile({
+    saltB64: GOLDEN_SALT,
+    defaults: { length: 16, charset: PRESETS.common72 as string, requiredMask: 15 },
+  });
+  const doc = JSON.parse(exportGlobalDocument(profile)) as { app: { protocol: string } };
+  doc.app.protocol = "onepass-modern-v1-draft";
+  await assert.rejects(importGlobalDocument(JSON.stringify(doc)), /不支持|协议/);
+});
+
+// ---------- FCL-07：字符集编辑无损性 ----------
+await ok("FCL-07 仅改必含位不改变字符集顺序", () => {
+  const base = PRESETS.common72 as string;
+  const next = setCategory(base, 0, "digits", "required");
+  assert.equal(next.charset, base);
+  assert.equal(next.mask, 4);
+});
+
+await ok("FCL-07 禁止类别后其余字符相对顺序不变", () => {
+  const base = PRESETS.common72 as string;
+  const next = setCategory(base, 15, "upper", "forbidden");
+  const expected = [...base].filter((char) => !/[A-Z]/.test(char)).join("");
+  assert.equal(next.charset, expected);
+  assert.equal(next.mask, 15 & ~2);
+});
+
+await ok("FCL-07 重新允许只追加，不重排既有字符", () => {
+  const base = PRESETS.common72 as string;
+  const forbidden = setCategory(base, 15, "upper", "forbidden");
+  const reAllowed = setCategory(forbidden.charset, forbidden.mask, "upper", "allowed");
+  assert.equal(reAllowed.charset.slice(0, forbidden.charset.length), forbidden.charset);
+  assert.equal(reAllowed.charset.length, base.length);
+});
+
+await ok("FCL-07 交错自定义字符集通过校验且导入导出原样保留", async () => {
+  const custom = "aZ9!bY8@cX7#dW6$";
+  assert.deepEqual(validateEditor({ length: 16, charset: custom, mask: 15 }), []);
+  const profile = await buildGlobalProfile({
+    saltB64: GOLDEN_SALT,
+    defaults: { length: 16, charset: custom, requiredMask: 15 },
+  });
+  const exported = JSON.parse(exportGlobalDocument(profile)) as { profile: { defaults: { charset: string } } };
+  assert.equal(exported.profile.defaults.charset, custom);
 });
 
 if (process.exitCode === 1) {
