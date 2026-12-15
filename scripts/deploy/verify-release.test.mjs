@@ -6,6 +6,7 @@ import path from "node:path";
 import {
   REQUIRED_CI_JOBS,
   assertReleaseTag,
+  assertReleaseTagExists,
   assertRunId,
   assertAutoTriggerNotAmbiguous,
   classifyTrigger,
@@ -359,6 +360,18 @@ test("标签解析结果与 CI 提交联合校验", () => {
   );
 });
 
+test("正式标签存在性与 Legacy v 前缀诊断", () => {
+  assert.equal(assertReleaseTagExists(COMMIT, { tag: TAG, runHeadBranch: TAG }), COMMIT);
+  assert.throws(
+    () => assertReleaseTagExists(null, { tag: "0.5.2", runHeadBranch: "v0.5.2" }),
+    /正式标签 0\.5\.2 不存在.*v0\.5\.2.*Legacy/,
+  );
+  assert.throws(
+    () => assertReleaseTagExists(null, { tag: "0.5.2", runHeadBranch: "master" }),
+    /正式标签 0\.5\.2 不存在/,
+  );
+});
+
 test("CI run 元数据校验：仓库 / workflow / event / 结果 / 提交 / attempt", () => {
   const repo = makeRepo();
   const expected = { tag: TAG, runId: RUN_ID, attempt: ATTEMPT, commit: COMMIT };
@@ -395,6 +408,15 @@ test("CI run 元数据校验：仓库 / workflow / event / 结果 / 提交 / att
   ]) {
     assert.throws(() => validateRunForRelease({ run: makeRun(overrides), repo, expected }), pattern);
   }
+  assert.throws(
+    () =>
+      validateRunForRelease({
+        run: makeRun({ head_branch: "v0.5.2" }),
+        repo,
+        expected: { tag: "0.5.2", runId: RUN_ID, attempt: null, commit: null },
+      }),
+    /v0\.5\.2.*Legacy/,
+  );
   assert.equal(normalizeWorkflowPath(".github/workflows/ci.yml", REPO), ".github/workflows/ci.yml");
   assert.equal(
     normalizeWorkflowPath(`${REPO}/.github/workflows/ci.yml@refs/heads/master`, REPO),

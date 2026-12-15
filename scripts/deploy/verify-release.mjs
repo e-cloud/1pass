@@ -17,6 +17,7 @@ import {
   assertCommitSha,
   assertMasterRef,
   assertReleaseTag,
+  assertReleaseTagExists,
   assertRepositoryFullName,
   assertRunId,
   assertAutoTriggerNotAmbiguous,
@@ -112,12 +113,13 @@ async function prepare() {
   const client = createClient(repository);
   const repo = validateRepo(await client.getRepository(), repository);
   const run = await client.getRun(trigger.runId);
+  const tagCommit = await resolveTagCommit(client, trigger.tag);
+  assertReleaseTagExists(tagCommit, { tag: trigger.tag, runHeadBranch: run?.head_branch });
   const bound = validateRunForRelease({
     run,
     repo,
     expected: { tag: trigger.tag, runId: trigger.runId, attempt: trigger.attempt, commit: trigger.commit },
   });
-  const tagCommit = await resolveTagCommit(client, trigger.tag);
   const tagOutcome = evaluateTagCommit({
     mode: trigger.mode,
     tag: trigger.tag,

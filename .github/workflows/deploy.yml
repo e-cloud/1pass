@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Formal release tag, e.g. 1.0.0"
+        description: "Formal release tag without v, e.g. 1.0.0 (Legacy v0.5.2 is not valid)"
         required: true
         type: string
       run_id:

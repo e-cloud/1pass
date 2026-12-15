@@ -266,4 +266,5 @@ OnePass 是确定性密码生成器，不保存密码历史、没有“记录”
 - Deploy 的 `prepare` 在 `should-deploy=false` 时跳过下载/部署，记录跳过原因；`deploy` 的 final-check 在自动模式下可能因目标不是当前最高正式标签而跳过。检查日志中的 tag、CI run、attempt、artifact ID 与最终检查结果；不再查询线上 build-meta 或 GitHub Pages 状态作为部署前提。
 - 任何 GitHub API 失败、分页读取失败、响应字段缺失/类型异常、tag 解引用失败、artifact digest 不匹配、artifact 过期或名称不唯一，均会阻断部署；禁止通过修改脚本默认值、添加 `force` 参数或忽略错误来绕过。
 - 发布资格核验使用 GitHub API 的 run/job/artifact 元数据与部署验证脚本；workflow 路径按官方契约归一化（可带 `owner/repo/` 前缀与 `@ref` 后缀）。GitHub API 不提供 CI run 的完整原始 ref 字段，因此 `refs/tags/<tag>` 与 `refs/heads/<tag>` 的区分由 CI 写入 artifact 的 `source.ref` 结合实际 Git tag/API 提交联合验证，并由标签保护与 `master` 工作流保护作为信任边界。若同名分支与正式标签指向同一提交，自动模式保守拒绝，手动部署也必须通过 `source.ref` 校验。
+- 手动部署输入 `tag=0.5.2` 而选择的 CI run 由 `v0.5.2` 标签触发时会失败（`CI run.head_branch="v0.5.2" 与标签 0.5.2 不一致`）：`v0.5.2` 是 Legacy 版本标签，Deploy 不自动去除 `v` 前缀，也不接受不存在的正式标签。正式站点必须使用实际存在、不带 `v` 的 `MAJOR.MINOR.PATCH` 标签（如 `1.0.0`）及其对应的成功 CI run；手动触发前先确认该标签存在且 CI run 的 `head_branch` 与之完全一致。
 - `actions/download-artifact` 的 `digest-mismatch: error` 失败属于完整性阻断；Actions artifact ZIP 的 SHA-256、站点内部文件哈希、GitHub Release ZIP 的 SHA-256 以及 Pages 重新封装后的 artifact digest 是不同封装层的哈希，不要混用。

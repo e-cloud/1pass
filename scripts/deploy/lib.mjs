@@ -80,6 +80,18 @@ export function assertReleaseTag(tag) {
   return tag;
 }
 
+/** 正式标签必须真实存在；CI run 由带 v 前缀的 Legacy 标签触发时给出明确诊断。 */
+export function assertReleaseTagExists(tagCommit, { tag, runHeadBranch = null }) {
+  if (tagCommit !== null) return tagCommit;
+  const legacy =
+    runHeadBranch === `v${tag}`
+      ? `；CI run 的 head_branch=${JSON.stringify(runHeadBranch)} 表明它由带 v 前缀的 Legacy 标签触发，不能替代正式标签`
+      : "";
+  fail(
+    `正式标签 ${tag} 不存在${legacy}；Deploy 只接受实际存在且不带 v 的 MAJOR.MINOR.PATCH 标签`,
+  );
+}
+
 export function isReleaseTag(value) {
   try {
     assertReleaseTag(value);
@@ -197,7 +209,11 @@ export function validateRunForRelease({ run, repo, expected }) {
   if (run.conclusion !== "success") fail(`CI run 结论不是 success：${JSON.stringify(run.conclusion)}`);
   if (run.repository?.id !== repo.id) fail("CI run.repository 与当前仓库不一致");
   if (run.head_repository?.id !== repo.id) fail("CI run.head_repository 与当前仓库不一致");
-  if (run.head_branch !== tag) fail(`CI run.head_branch=${JSON.stringify(run.head_branch)} 与标签 ${tag} 不一致`);
+  if (run.head_branch !== tag) {
+    const legacy =
+      run.head_branch === `v${tag}` ? "（由带 v 前缀的 Legacy 标签触发，不能作为正式标签部署）" : "";
+    fail(`CI run.head_branch=${JSON.stringify(run.head_branch)} 与标签 ${tag} 不一致${legacy}`);
+  }
   const commit = assertCommitSha(run.head_sha, "run.head_sha");
   if (expected.commit != null && commit !== expected.commit) {
     fail(`CI run.head_sha=${commit} 与期望提交 ${expected.commit} 不一致`);
