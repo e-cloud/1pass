@@ -10,7 +10,8 @@ import path from "node:path";
 export const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
 export const CI_WORKFLOW_FILE = "ci.yml";
 export const CI_WORKFLOW_NAME = "CI";
-export const RELEASE_TAG_PATTERN = "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$";
+// 兼容仓库既有的 vX.Y.Z 发布标签；v 只作为标签前缀，不参与版本比较。
+export const RELEASE_TAG_PATTERN = "^(?:v)?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$";
 export const RELEASE_TAG_RE = new RegExp(RELEASE_TAG_PATTERN, "u");
 export const RELEASE_METADATA_MAX_BYTES = 1024 * 1024;
 export const MAX_ARTIFACT_FILES = 5000;
@@ -68,27 +69,36 @@ export function normalizeWorkflowPath(rawPath, repository) {
   return normalized;
 }
 
-/** 严格校验正式版本标签：MAJOR.MINOR.PATCH，纯 ASCII 数字，无 v 前缀、无空白/换行。 */
+/** 严格校验发布标签：可选的 v 前缀 + MAJOR.MINOR.PATCH，纯 ASCII 数字，无空白/换行。 */
 export function assertReleaseTag(tag) {
   if (typeof tag !== "string" || tag.length === 0 || tag.length > 128) {
-    fail(`非法正式版本标签：${JSON.stringify(tag)}（要求 MAJOR.MINOR.PATCH）`);
+    fail(`非法正式版本标签：${JSON.stringify(tag)}（要求 [v]MAJOR.MINOR.PATCH）`);
   }
   const match = RELEASE_TAG_RE.exec(tag);
   if (!match || match[0] !== tag) {
-    fail(`非法正式版本标签：${JSON.stringify(tag)}（要求 MAJOR.MINOR.PATCH，不带 v 前缀）`);
+    fail(`非法正式版本标签：${JSON.stringify(tag)}（要求 [v]MAJOR.MINOR.PATCH）`);
   }
   return tag;
 }
 
-/** 正式标签必须真实存在；CI run 由带 v 前缀的 Legacy 标签触发时给出明确诊断。 */
+/** 实际版本号（不带 v 前缀），用于 build-meta.version 与数值比较。 */
+export function releaseVersionFromTag(tag) {
+  const releaseTag = assertReleaseTag(tag);
+  return releaseTag.startsWith("v") ? releaseTag.slice(1) : releaseTag;
+}
+
+/** 实际标签必须真实存在；若 CI 由同版本的另一标签名触发，给出明确诊断。 */
 export function assertReleaseTagExists(tagCommit, { tag, runHeadBranch = null }) {
   if (tagCommit !== null) return tagCommit;
-  const legacy =
-    runHeadBranch === `v${tag}`
-      ? `；CI run 的 head_branch=${JSON.stringify(runHeadBranch)} 表明它由带 v 前缀的 Legacy 标签触发，不能替代正式标签`
-      : "";
+  const sameVersion =
+    typeof runHeadBranch === "string" &&
+    isReleaseTag(runHeadBranch) &&
+    compareReleaseVersions(runHeadBranch, tag) === 0;
+  const hint = sameVersion
+    ? `；CI run 由实际标签 ${JSON.stringify(runHeadBranch)} 触发，请使用该标签名`
+    : "";
   fail(
-    `正式标签 ${tag} 不存在${legacy}；Deploy 只接受实际存在且不带 v 的 MAJOR.MINOR.PATCH 标签`,
+    `正式标签 ${tag} 不存在${hint}；请核对仓库中的实际标签名，Deploy 要求输入标签与 Git tag、CI run.head_branch 完全一致`,
   );
 }
 
@@ -102,12 +112,12 @@ export function isReleaseTag(value) {
 }
 
 export function parseReleaseVersion(tag) {
-  assertReleaseTag(tag);
-  const [major, minor, patch] = tag.split(".").map((part) => BigInt(part));
+  const version = releaseVersionFromTag(tag);
+  const [major, minor, patch] = version.split(".").map((part) => BigInt(part));
   return { major, minor, patch };
 }
 
-/** 按数值语义比较 MAJOR/MINOR/PATCH，返回 -1 / 0 / 1。 */
+/** 按数值语义比较 MAJOR/MINOR/PATCH（忽略可选的 v 前缀），返回 -1 / 0 / 1。 */
 export function compareReleaseVersions(left, right) {
   const a = parseReleaseVersion(left);
   const b = parseReleaseVersion(right);
@@ -210,9 +220,14 @@ export function validateRunForRelease({ run, repo, expected }) {
   if (run.repository?.id !== repo.id) fail("CI run.repository 与当前仓库不一致");
   if (run.head_repository?.id !== repo.id) fail("CI run.head_repository 与当前仓库不一致");
   if (run.head_branch !== tag) {
-    const legacy =
-      run.head_branch === `v${tag}` ? "（由带 v 前缀的 Legacy 标签触发，不能作为正式标签部署）" : "";
-    fail(`CI run.head_branch=${JSON.stringify(run.head_branch)} 与标签 ${tag} 不一致${legacy}`);
+    const sameVersion =
+      typeof run.head_branch === "string" &&
+      isReleaseTag(run.head_branch) &&
+      compareReleaseVersions(run.head_branch, tag) === 0;
+    const hint = sameVersion
+      ? `（同名版本的实际标签是 ${run.head_branch}，发布标签必须与 CI run.head_branch 及 Git tag 完全一致）`
+      : "";
+    fail(`CI run.head_branch=${JSON.stringify(run.head_branch)} 与标签 ${tag} 不一致${hint}`);
   }
   const commit = assertCommitSha(run.head_sha, "run.head_sha");
   if (expected.commit != null && commit !== expected.commit) {
@@ -288,7 +303,10 @@ export function selectDistArtifact({ artifacts, expected }) {
 export function validateBuildMetaForRelease(meta, expected) {
   if (!meta || typeof meta !== "object" || Array.isArray(meta)) fail("build-meta.json 不是对象");
   const tag = assertReleaseTag(expected.tag);
-  if (meta.version !== tag) fail(`构建版本 ${JSON.stringify(meta.version)} 与发布标签 ${tag} 不一致`);
+  const version = releaseVersionFromTag(tag);
+  if (meta.version !== version) {
+    fail(`构建版本 ${JSON.stringify(meta.version)} 与发布标签版本 ${version}（${tag}）不一致`);
+  }
   if (!Number.isInteger(meta.schemaVersion) || meta.schemaVersion < 2) {
     fail(`build-meta schemaVersion 非法：${JSON.stringify(meta.schemaVersion)}`);
   }
@@ -358,11 +376,35 @@ export function assertAutoTriggerNotAmbiguous({ mode, tag, branchRef, commit }) 
 export function highestReleaseTag(tagNames) {
   if (!Array.isArray(tagNames)) fail("标签列表不是数组");
   let highest = null;
+  const byVersion = new Map();
   for (const name of tagNames) {
     if (typeof name !== "string" || !isReleaseTag(name)) continue;
+    const version = releaseVersionFromTag(name);
+    const existing = byVersion.get(version);
+    if (existing !== undefined && existing !== name) {
+      fail(`发布版本 ${version} 存在多个标签：${existing} 与 ${name}；请先解决标签歧义`);
+    }
+    byVersion.set(version, name);
     if (highest === null || compareReleaseVersions(name, highest) > 0) highest = name;
   }
   return highest;
+}
+
+/** 目标版本只能对应一个实际标签，避免 v 前缀与无前缀标签并存造成歧义。 */
+export function assertUniqueReleaseTagForVersion(tagNames, tag) {
+  if (!Array.isArray(tagNames)) fail("标签列表不是数组");
+  const target = assertReleaseTag(tag);
+  const version = releaseVersionFromTag(target);
+  const matches = tagNames.filter(
+    (name) => typeof name === "string" && isReleaseTag(name) && releaseVersionFromTag(name) === version,
+  );
+  if (matches.length > 1) {
+    fail(`发布版本 ${version} 存在多个标签：${matches.join("、")}；请先解决标签歧义`);
+  }
+  if (matches.length === 1 && matches[0] !== target) {
+    fail(`发布版本 ${version} 的实际标签是 ${matches[0]}，与目标标签 ${target} 不一致`);
+  }
+  return target;
 }
 
 /**
@@ -565,7 +607,7 @@ export async function probePublishedSite({
       failures.push(`请求异常：${error?.message ?? String(error)}`);
     }
     if (failures.length === 0) {
-      return { attempts: attempt, url: base.href, version: tag };
+  return { attempts: attempt, url: base.href, version: releaseVersionFromTag(tag) };
     }
     lastDetail = failures.join("; ");
     if (now() >= deadline) {

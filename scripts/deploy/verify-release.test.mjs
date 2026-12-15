@@ -7,6 +7,7 @@ import {
   REQUIRED_CI_JOBS,
   assertReleaseTag,
   assertReleaseTagExists,
+  assertUniqueReleaseTagForVersion,
   assertRunId,
   assertAutoTriggerNotAmbiguous,
   classifyTrigger,
@@ -17,6 +18,7 @@ import {
   normalizeWorkflowPath,
   parseReleaseVersion,
   probePublishedSite,
+  releaseVersionFromTag,
   selectDistArtifact,
   validateArtifactDirectory,
   validateBuildMetaForRelease,
@@ -192,12 +194,15 @@ function writeArtifactFixture(root) {
 }
 
 test("正式标签格式：合法与非法输入", () => {
-  for (const tag of ["1.0.0", "1.0.1", "1.12.3", "2.0.0", "10.0.0", "0.0.0"]) {
+  for (const tag of ["1.0.0", "1.0.1", "1.12.3", "2.0.0", "10.0.0", "0.0.0", "v1.0.0", "v0.5.2", "v10.0.0"]) {
     assert.equal(assertReleaseTag(tag), tag);
   }
   for (const tag of [
-    "v1.0.0",
     "V1.0.0",
+    "vv1.0.0",
+    "v1.0",
+    "v1.0.0-beta",
+    "v01.0.0",
     "1.0",
     "1.0.0-beta",
     "1.0.0-rc.1",
@@ -231,8 +236,14 @@ test("版本按数值语义比较", () => {
   assert.equal(compareReleaseVersions("1.0.1", "1.0.1"), 0);
   assert.equal(compareReleaseVersions("2.0.0", "1.99.99"), 1);
   assert.equal(compareReleaseVersions("1.0.0", "1.0.0"), 0);
+  assert.equal(compareReleaseVersions("v1.9.0", "1.10.0"), -1);
+  assert.equal(compareReleaseVersions("9.0.0", "v10.0.0"), -1);
+  assert.equal(compareReleaseVersions("v1.0.1", "1.0.1"), 0);
+  assert.equal(releaseVersionFromTag("v1.0.1"), "1.0.1");
+  assert.equal(releaseVersionFromTag("1.0.1"), "1.0.1");
   const parsed = parseReleaseVersion("10.2.3");
   assert.deepEqual(parsed, { major: 10n, minor: 2n, patch: 3n });
+  assert.deepEqual(parseReleaseVersion("v10.2.3"), { major: 10n, minor: 2n, patch: 3n });
 });
 
 test("run ID 严格解析", () => {
@@ -262,6 +273,7 @@ test("自动触发资格：只接受本仓库 push 成功的正式标签 CI", ()
   fork.workflow_run.head_repository = { id: 2, full_name: "someone/1pass" };
   assert.match(trigger(fork).skip, /fork\/跨仓库/);
   assert.equal(trigger(makeTriggerEvent({ head_branch: "1.0.0" })).tag, "1.0.0");
+  assert.equal(trigger(makeTriggerEvent({ head_branch: "v1.0.0" })).tag, "v1.0.0");
   assert.throws(() => trigger(makeTriggerEvent({ path: ".github/workflows/other.yml" })), /不是 \.github\/workflows\/ci\.yml/);
   assert.throws(() => trigger(makeTriggerEvent({ path: null })), /workflow 路径/);
   assert.throws(() => trigger(makeTriggerEvent({ run_attempt: undefined })), /run_attempt/);
@@ -332,7 +344,8 @@ test("手动触发：输入校验与安全拒绝", () => {
     attempt: null,
     commit: null,
   });
-  assert.throws(() => classifyTrigger({ ...base, inputs: { tag: "v1.0.0", run_id: "123" } }), /正式版本标签/);
+  const withV = classifyTrigger({ ...base, inputs: { tag: "v1.0.0", run_id: "123" } });
+  assert.equal(withV.tag, "v1.0.0");
   assert.throws(() => classifyTrigger({ ...base, inputs: { tag: "1.0.0", run_id: "abc" } }), /CI run ID/);
   assert.throws(
     () => classifyTrigger({ ...base, ref: "refs/heads/feature", inputs: { tag: "1.0.0", run_id: "123" } }),
@@ -360,11 +373,11 @@ test("标签解析结果与 CI 提交联合校验", () => {
   );
 });
 
-test("正式标签存在性与 Legacy v 前缀诊断", () => {
+test("正式标签存在性与同版本标签名诊断", () => {
   assert.equal(assertReleaseTagExists(COMMIT, { tag: TAG, runHeadBranch: TAG }), COMMIT);
   assert.throws(
     () => assertReleaseTagExists(null, { tag: "0.5.2", runHeadBranch: "v0.5.2" }),
-    /正式标签 0\.5\.2 不存在.*v0\.5\.2.*Legacy/,
+    /正式标签 0\.5\.2 不存在.*v0\.5\.2/,
   );
   assert.throws(
     () => assertReleaseTagExists(null, { tag: "0.5.2", runHeadBranch: "master" }),
@@ -415,7 +428,7 @@ test("CI run 元数据校验：仓库 / workflow / event / 结果 / 提交 / att
         repo,
         expected: { tag: "0.5.2", runId: RUN_ID, attempt: null, commit: null },
       }),
-    /v0\.5\.2.*Legacy/,
+    /同名版本的实际标签是 v0\.5\.2/,
   );
   assert.equal(normalizeWorkflowPath(".github/workflows/ci.yml", REPO), ".github/workflows/ci.yml");
   assert.equal(
@@ -540,6 +553,8 @@ test("artifact 选择：唯一名称、attempt 绑定、未过期、digest 与�
 
 test("build-meta 校验：版本与 CI 来源", () => {
   assert.deepEqual(validateBuildMetaForRelease(baseMeta(), META_EXPECTED), baseMeta());
+  const vMeta = baseMeta({ version: "1.0.1", source: { ref: "refs/tags/v1.0.1" } });
+  assert.deepEqual(validateBuildMetaForRelease(vMeta, { ...META_EXPECTED, tag: "v1.0.1" }), vMeta);
   for (const [overrides, pattern] of [
     [{ version: "1.0.0" }, /构建版本/],
     [{ schemaVersion: 1 }, /schemaVersion/],
@@ -622,12 +637,18 @@ test("发布目录校验：必要文件、禁止文件与链接", (t) => {
 test("最高正式标签：数值比较、忽略非法标签、自动限制与手动放行", () => {
   assert.equal(highestReleaseTag([]), null);
   assert.equal(highestReleaseTag(["v1.0.0", "1.0.0-beta", "1.9.0", "1.10.0", "2.0.0-rc.1"]), "1.10.0");
+  assert.equal(highestReleaseTag(["v1.9.0", "v1.10.0"]), "v1.10.0");
   assert.equal(highestReleaseTag(["9.0.0", "10.0.0"]), "10.0.0");
   assert.equal(highestReleaseTag(["1.0.0", 3, null]), "1.0.0");
+  assert.throws(() => highestReleaseTag(["v1.0.0", "1.0.0"]), /存在多个标签/);
   assert.throws(() => highestReleaseTag("not-array"), /不是数组/);
 
   assert.deepEqual(
-    evaluateHighestTagPolicy({ mode: "auto", tag: "1.10.0", tagNames: ["1.9.0", "1.10.0", "v2.0.0"] }),
+    evaluateHighestTagPolicy({ mode: "auto", tag: "1.10.0", tagNames: ["1.9.0", "1.10.0", "2.0.0-rc.1"] }),
+    { action: "proceed", reason: "highest-release-tag" },
+  );
+  assert.deepEqual(
+    evaluateHighestTagPolicy({ mode: "auto", tag: "v1.10.0", tagNames: ["v1.9.0", "v1.10.0"] }),
     { action: "proceed", reason: "highest-release-tag" },
   );
   assert.deepEqual(
@@ -639,12 +660,21 @@ test("最高正式标签：数值比较、忽略非法标签、自动限制与�
     /标签列表异常|未包含更高的目标标签/,
   );
   assert.throws(
-    () => evaluateHighestTagPolicy({ mode: "auto", tag: "1.0.0", tagNames: ["v2.0.0"] }),
+    () => evaluateHighestTagPolicy({ mode: "auto", tag: "1.0.0", tagNames: ["v2.0.0-rc.1"] }),
     /未找到合法正式版本标签/,
   );
   assert.deepEqual(
     evaluateHighestTagPolicy({ mode: "manual", tag: "1.0.0", tagNames: ["2.0.0"] }),
     { action: "proceed", reason: "manual" },
+  );
+  assert.equal(assertUniqueReleaseTagForVersion(["v1.0.0", "v0.5.2"], "v1.0.0"), "v1.0.0");
+  assert.throws(
+    () => assertUniqueReleaseTagForVersion(["v1.0.0", "1.0.0"], "v1.0.0"),
+    /存在多个标签/,
+  );
+  assert.throws(
+    () => assertUniqueReleaseTagForVersion(["v1.0.0"], "1.0.0"),
+    /实际标签是 v1\.0\.0/,
   );
 });
 
@@ -674,6 +704,26 @@ test("上线探测：允许传播延迟并在重试后成功", async () => {
   });
   assert.equal(result.version, TAG);
   assert.ok(result.attempts >= 2);
+});
+
+test("上线探测：v 前缀标签按规范化版本返回并校验元数据", async () => {
+  const meta = baseMeta({ version: "1.0.1", source: { ref: "refs/tags/v1.0.1" } });
+  const fetchImpl = async (url) => {
+    if (String(url).includes("build-meta.json")) {
+      return new Response(JSON.stringify(meta), { status: 200 });
+    }
+    return new Response("<html></html>", { status: 200 });
+  };
+  const result = await probePublishedSite({
+    baseUrl: "https://e-cloud.github.io/1pass/",
+    expected: { ...META_EXPECTED, tag: "v1.0.1" },
+    fetchImpl,
+    timeoutMs: 1000,
+    intervalMs: 1,
+    requestTimeoutMs: 100,
+    sleepImpl: async () => {},
+  });
+  assert.equal(result.version, "1.0.1");
 });
 
 test("上线探测：超时后给出约定的失败提示且不静默成功", async () => {

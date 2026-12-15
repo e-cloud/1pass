@@ -151,12 +151,12 @@ npm run ci:integrity                              # 文档/依赖/向量/WASM �
 正式发布步骤（GitHub Actions 原生 Pages 部署；本轮**未执行**远端推送或生产部署）：
 
 1. CI 的 `build` job 生成唯一正式 `dist`，以 `dist-<run_id>-<run_attempt>` 上传并保留 90 天；`e2e`/`prod` 通过 artifact ID 下载并验证同一份产物。
-2. 独立 `Deploy` 工作流由正式标签 `MAJOR.MINOR.PATCH`（不带 `v`）的完整成功 CI 触发，或在 Actions 手动选择 `master` 并输入正式 tag 与成功 CI run ID 补发；自动模式要求该 CI 为首次 run attempt 且目标 tag 是仓库当前最高合法正式标签，手动模式不受最高标签限制但同样不放宽来源与完整性校验；它只下载、校验并封装 CI artifact，不重新构建、不重复执行 CI。
+2. 独立 `Deploy` 工作流由 `[v]MAJOR.MINOR.PATCH` 实际标签的完整成功 CI 触发（实际标签名必须与 CI `head_branch`、Git tag 完全一致；版本比较与 `build-meta.version` 使用去掉 `v` 的版本号），或在 Actions 手动选择 `master` 并输入实际 tag 与成功 CI run ID 补发；自动模式要求该 CI 为首次 run attempt 且目标 tag 是仓库当前最高合法正式标签，手动模式不受最高标签限制但同样不放宽来源与完整性校验；它只下载、校验并封装 CI artifact，不重新构建、不重复执行 CI。
 3. 维护者将 Repository → Settings → Pages → Build and deployment → Source 切换为 **GitHub Actions**；`deploy` job 使用 `github-pages` environment 调用官方 `actions/deploy-pages`。`gh-pages` 分支保留为历史记录，不再更新。
 4. 首次从历史 V0 站点迁移时不需要初始化参数：先将 Pages Source 切换为 **GitHub Actions** 并确认 `github-pages` environment 允许 `master`，再创建并推送指向包含本契约提交的正式标签；CI 成功后自动 Deploy 会检查目标标签是否为当前最高合法正式标签并部署。若自动部署失败，可在 Deploy 工作流手动输入该正式 tag 与成功 CI run ID 补发；全程不得移动或删除已有历史标签。
 5. 已废弃的 `v0/gh-pages-deploy.sh`（checkout gh-pages 并覆盖根目录）**不再是发布方式，禁止用于正式发布**；保留文件仅作历史记录。`v0/`、`v1/` 目录名与相对资源路径仍是路径契约，不可改名。
 
-历史标签 `v1.0.0`（发行快照 `5ef85f3`）与 `v0.5.1`（V0 源码冻结提交 `5122607`）本地与远端均已存在，本次 V0 修复发布另创建 `v0.5.2` 标签；它们带 `v` 前缀，**不符合新的正式标签规则**，不得移动、重建或删除，也不能作为新 Deploy 工作流的部署输入。新的正式标签需指向包含本 CI/Deploy 契约的提交，并由维护者按 `docs/RELEASE.md` 操作。
+历史标签 `v1.0.0`（发行快照 `5ef85f3`）与 `v0.5.1`（V0 源码冻结提交 `5122607`）本地与远端均已存在，本次 V0 修复发布另创建 `v0.5.2` 标签；`v` 前缀在 Deploy 新规则中是合法标签名，但实际标签名、CI `head_branch` 与 `build-meta.source.ref` 必须一致，且同一规范版本只能存在一个标签。`v1.0.0` 早于新 CI/Deploy 契约、其 CI run `49465061085` 失败且无 artifact，`v0.5.2` 是 V0 标签而非站点 `1.0.0` 版本，二者都不能部署当前站点；不得移动、重建或删除既有标签，新的发布标签需指向包含本 CI/Deploy 契约的提交并由维护者按 `docs/RELEASE.md` 操作。
 
 ## 7. 风险与待确认
 

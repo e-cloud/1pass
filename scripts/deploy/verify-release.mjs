@@ -21,6 +21,7 @@ import {
   assertRepositoryFullName,
   assertRunId,
   assertAutoTriggerNotAmbiguous,
+  assertUniqueReleaseTagForVersion,
   classifyTrigger,
   evaluateTagCommit,
   evaluateHighestTagPolicy,
@@ -188,16 +189,14 @@ async function finalCheck() {
   const tagCommit = await resolveTagCommit(client, tag);
   if (tagCommit === null) throw new Error(`正式标签 ${tag} 已不存在`);
   evaluateTagCommit({ mode: "manual", tag, tagCommit, runCommit: commit });
-  let decision = { action: "proceed", reason: "manual" };
-  if (mode === "auto") {
-    const tags = await client.listTags();
-    if (!Array.isArray(tags)) throw new Error("GitHub tags API 响应不是数组");
-    decision = evaluateHighestTagPolicy({
-      mode,
-      tag,
-      tagNames: tags.map((item) => item?.name),
-    });
-  }
+  const tags = await client.listTags();
+  if (!Array.isArray(tags)) throw new Error("GitHub tags API 响应不是数组");
+  const tagNames = tags.map((item) => item?.name);
+  assertUniqueReleaseTagForVersion(tagNames, tag);
+  const decision =
+    mode === "auto"
+      ? evaluateHighestTagPolicy({ mode, tag, tagNames })
+      : { action: "proceed", reason: "manual" };
   if (decision.action === "skip") {
     setOutput("proceed", "false");
     setOutput("skip-reason", decision.reason);

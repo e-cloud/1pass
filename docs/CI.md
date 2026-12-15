@@ -94,7 +94,7 @@ npm run release:verify
 1. 不跑真机（Android/iOS/Safari/Firefox），相关结论仍为 PARTIAL，不因 CI 变绿而被当作已验证。
 2. 协议已冻结：任何协议变更需新协议标识与授权提交，不能只改断言或向量哈希。
 3. 不审计 v0 的开发依赖漏洞（2018 年工具链），只审计三处**生产依赖**（`--omit=dev`）。
-4. CI 不部署：CI 只产出并验证 `dist` artifact，不推送 `gh-pages`。正式部署由独立的 `Deploy` 工作流完成：它只接受正式标签 `MAJOR.MINOR.PATCH`（不带 `v`）触发的完整成功 CI，按 artifact ID 下载同一份产物，完成来源/完整性校验后交给 GitHub Pages 原生部署；自动模式还要求 CI 为首次 run attempt 且目标标签为仓库当前最高合法正式标签，普通分支、PR、fork、失败/取消 CI 与 CI 重跑不会自动部署；手动部署可指定历史正式标签与成功 CI run ID 补发或回滚，但不会放宽来源与完整性校验。发布与回滚操作见 [`docs/RELEASE.md`](RELEASE.md) 的 GitHub Actions 部署章节。
+4. CI 不部署：CI 只产出并验证 `dist` artifact，不推送 `gh-pages`。正式部署由独立的 `Deploy` 工作流完成：它接受 `[v]MAJOR.MINOR.PATCH` 实际标签触发的完整成功 CI（标签名必须与 CI `head_branch`、Git tag 完全一致；版本比较与 `build-meta.version` 使用去掉 `v` 的版本号），按 artifact ID 下载同一份产物，完成来源/完整性校验后交给 GitHub Pages 原生部署；自动模式还要求 CI 为首次 run attempt 且目标标签为仓库当前最高合法正式标签，普通分支、PR、fork、失败/取消 CI 与 CI 重跑不会自动部署；手动部署可指定历史正式标签与成功 CI run ID 补发或回滚，但不会放宽来源与完整性校验。发布与回滚操作见 [`docs/RELEASE.md`](RELEASE.md) 的 GitHub Actions 部署章节。
 
 本轮未在远程触发 CI 或部署：工作流已定义并完成本地等价验证，正式推送与上线由维护者执行，见 [`docs/RELEASE.md`](RELEASE.md)。
 

@@ -13,9 +13,9 @@
 | 根入口 | 版本选择页（**无 Service Worker**，不加载 v0/v1 业务脚本） |
 | Build ID（历史发行包） | `mxnfby3e` |
 | 历史发行包身份 | `release/onepass-0.5.1-mxnfby3e/`（基于 V0 `0.5.1`；包目录名沿用打包时的 V0 版本，`0.5.1` 不是 V1 的版本号） |
-| Tag | 历史标签 `v1.0.0` 指向发行快照 `5ef85f3`，`v0.5.1` 指向 Legacy V0 0.5.1 源码冻结提交 `5122607`（其 `v0/` 树与 `5ef85f3` 完全一致），两者本地与远端均已存在；本次 V0 修复发布创建 `v0.5.2` 标签。它们带 `v` 前缀，不符合正式标签 `MAJOR.MINOR.PATCH` 规则，不得移动或删除。新的正式标签由维护者按 §9 创建，且必须指向包含新 CI/Deploy 契约的提交 |
+| Tag | 历史标签 `v1.0.0` 指向发行快照 `5ef85f3`，`v0.5.1` 指向 Legacy V0 0.5.1 源码冻结提交 `5122607`（其 `v0/` 树与 `5ef85f3` 完全一致），本次 V0 修复发布创建 `v0.5.2` 标签。`v1.0.0` 指向新 CI/Deploy 契约之前的提交，其 CI run `49465061085` 在 `static` 失败且无 artifact，不能用于新 Deploy；所有历史标签均不得移动或删除。新的发布标签由维护者按 §9 创建，必须指向包含新 CI/Deploy 契约的提交 |
 
-说明：V1 的版本号是 `1.0.0`；发行包目录名 `onepass-0.5.1-<buildId>` 中的 `0.5.1` 来自打包脚本使用的 `v0Version`，用于同时承载离线 v0 与 v1 两套产物，不代表 V1 版本。当前源码的 Legacy V0 版本为 `0.5.2`（修复 `initMobile` 忽略 localStorage 历史 `passOutLen`/`itCount` 的问题）；既有 `mxnfby3e` 发行包（V0 `0.5.1`）不含该修复，正式上线前需基于当前源码重新构建并重新打包。`v0.5.2` 是 Legacy 版本标签，不参与新的正式 Pages 部署规则。
+说明：V1 的版本号是 `1.0.0`；发行包目录名 `onepass-0.5.1-<buildId>` 中的 `0.5.1` 来自打包脚本使用的 `v0Version`，用于同时承载离线 v0 与 v1 两套产物，不代表 V1 版本。当前源码的 Legacy V0 版本为 `0.5.2`（修复 `initMobile` 忽略 localStorage 历史 `passOutLen`/`itCount` 的问题）；既有 `mxnfby3e` 发行包（V0 `0.5.1`）不含该修复，正式上线前需基于当前源码重新构建并重新打包。`v0.5.2` 是 V0 的发布标签，不是站点 `1.0.0` 的发布版本，不能用于部署当前站点。
 
 构建来源说明：`release/onepass-0.5.1-mxnfby3e/version.json` 记录 `gitCommit=f6ba2f69bae4b371ae776c04248d445970ec90c4`（冻结提交 `2f17564` 的改写前哈希）与 `gitDirty=true`。构建与打包发生在品牌 logo/favicon 改动已进入工作树但尚未提交时（这些改动随后提交为 `db4f61f`）；`version.json` 的 `gitCommit` 不是包含全部构建内容的提交，复现时以 `db4f61f`（或其后直至 `5ef85f3` 的源码）为准。`buildId` 默认由构建时间生成（`ONEPASS_BUILD_ID` 可显式覆盖），因此发行构建号本身不能仅从源码重复得到；在同一 Node 版本与相同源码下，资源内容哈希应可重复，`build-meta.json` 与 `version.json` 的构建时间戳会不同。
 
@@ -183,8 +183,8 @@ OnePass 是确定性密码生成器，不保存密码历史、没有“记录”
 ## 8. 版本与 Tag 口径
 
 - `v1` = Modern `1.0.0`；`v0` = Legacy `0.5.2`（仅维护）。
-- 历史标签 `v1.0.0` 指向**发行快照 `5ef85f3`**；`v0.5.1` 指向 V0 源码冻结提交 `5122607`（该提交的 `v0/` 树与 `5ef85f3` 一致）。两者本地与远端均已存在；本次 V0 修复发布使用 `v0.5.2` 标签。它们不参与新的正式部署。
-- 正式部署标签格式为 `MAJOR.MINOR.PATCH`（严格 ASCII 数字、无前导零、无 `v`、无预发布后缀），由 `Deploy` 工作流严格校验；版本比较按数值语义。
+- 历史标签 `v1.0.0` 指向**发行快照 `5ef85f3`**；`v0.5.1` 指向 V0 源码冻结提交 `5122607`（该提交的 `v0/` 树与 `5ef85f3` 一致）。两者本地与远端均已存在；本次 V0 修复发布使用 `v0.5.2` 标签。`v1.0.0` 的 CI run `49465061085` 在 `static` 阶段失败且没有 artifact，且该提交早于新 CI/Deploy 契约，因此现有 `v1.0.0` 不能用于新 Deploy；需要新的发布版本。
+- 正式部署标签接受 `vMAJOR.MINOR.PATCH` 或 `MAJOR.MINOR.PATCH`（严格 ASCII 数字、无前导零、无预发布后缀），由 `Deploy` 工作流严格校验；**实际标签名**必须与 Git tag、CI `run.head_branch`、`build-meta.source.ref` 完全一致，版本比较和 `build-meta.version` 使用去掉 `v` 的规范版本。同一规范版本不得同时存在 `v` 前缀与无前缀两个标签。
 - 标记之后仅可能追加文档校正提交（不改协议、不改发行包与构建号），`v1.0.0` 仍指向 `5ef85f3` 的发行快照。
 - 不再使用“冻结候选 / 不冻结”等状态措辞：协议已**正式冻结**，产物是**发行候选**，二者不矛盾。
 
@@ -205,19 +205,19 @@ OnePass 是确定性密码生成器，不保存密码历史、没有“记录”
 1. **Pages Source**：Repository → Settings → Pages → Build and deployment → Source 选择 **GitHub Actions**。切换是平台发布源变更，可能短暂影响现有站点，不能保证零中断；切换前确认 `gh-pages` 历史提交 `174382cc125d6df6f8dce316ee99f763dac5bb89` 及当前线上 V0 状态可恢复。
 2. **github-pages Environment**：保留或创建 `github-pages` environment；Deployment branches and tags 允许 `master`（用于限制部署工作流来源）。当前个人维护阶段不要求 required reviewers、不设置 wait timer、不添加 secrets。该分支限制保护的是 Deploy 工作流执行来源，**不能单独证明上游 artifact 来源可信**；artifact 与 CI 来源仍由 `prepare` 校验。
 3. **Actions 权限**：确保仓库允许 GitHub Actions 创建 artifact 并调用 GitHub Pages；工作流自身保持 `permissions: {}` + job 级只读/最小权限（`prepare`：`contents: read`、`actions: read`；`deploy`：`contents: read`、`pages: write`、`id-token: write`）。不要添加 PAT、长期部署凭据或扩大 `contents: write`。
-4. **Rulesets / 保护（推荐）**：建议保护 `master`（限制直接推送/删除与强制更新），并限制正式标签的创建、更新和删除；标签模式仅支持 glob/有限语法，不能表达完整 SemVer 正则，严格的 `MAJOR.MINOR.PATCH` 校验由 Deploy 验证逻辑负责。建议将 `.github/workflows/ci.yml`、`.github/workflows/deploy.yml`、`scripts/deploy/**` 纳入审核保护；当前维护阶段不要求多级人工审批或 Environment 人工批准。若仓库已有更严格保护，保持不变，不要削弱。
-5. **发布经验**：当前没有纯数字正式标签；本地与远端只有 `v1.0.0`、`v0.5.1` 等带 `v` 的历史标签，本次 V0 修复发布另使用 `v0.5.2`。不得通过移动或删除它们来“修复”标签格式。
+4. **Rulesets / 保护（推荐）**：建议保护 `master`（限制直接推送/删除与强制更新），并限制正式标签的创建、更新和删除；标签模式仅支持 glob/有限语法，不能表达完整 SemVer 正则，严格的 `[v]MAJOR.MINOR.PATCH` 校验由 Deploy 验证逻辑负责。建议将 `.github/workflows/ci.yml`、`.github/workflows/deploy.yml`、`scripts/deploy/**` 纳入审核保护；当前维护阶段不要求多级人工审批或 Environment 人工批准。若仓库已有更严格保护，保持不变，不要削弱。
+5. **发布经验**：仓库既有发布标签均为 `v` 前缀（`v1.0.0`、`v0.5.1`、`v0.5.2` 等），Deploy 同时接受 `vMAJOR.MINOR.PATCH` 与 `MAJOR.MINOR.PATCH` 形式，但输入、Git tag 与 CI `head_branch` 必须使用同一个实际标签名；同一规范版本不得创建两个不同前缀的标签。
 6. **不可变发行版（推荐）**：GitHub 文档说明可在 Repository → Settings → Releases 中选择 **Enable release immutability**（组织也可统一设置策略）；启用后仅对**之后发布的** Release 生效，正式 Release 的标签与资产发布后不可更改，并自动生成 release attestation。建议启用；本任务未登录仓库设置界面核实当前是否已提供/启用该选项，启用前以实际界面为准。
 
 ### 9.3 首次上线与历史 V0 站点迁移
 
 1. 将包含本 CI/Deploy 契约的改动合并进 `master`，确认普通 `CI` 在 `master` 上通过，并确认 `Deploy` 工作流文件已在默认分支。
 2. 完成 §9.2 的仓库配置：将 Pages Source 切换为 **GitHub Actions**，并确认 `github-pages` Environment 允许从 `master` 运行。切换发布源可能短暂影响当前历史 V0 站点，不能保证零中断；切换前确认 `gh-pages` 历史提交 `174382cc125d6df6f8dce316ee99f763dac5bb89` 可恢复。
-3. 确认计划使用的正式标签尚不存在，且其目标提交包含本契约并通过 CI。若标签已存在，**不得重建、移动或删除**；先核实该 tag 指向的提交及其是否存在符合本契约的成功 CI run/artifact。若不满足，报告冲突并由维护者决定改用新的版本号（同步 `v1/package.json` 等版本一致性）或另行处理。历史 `v1.0.0` 与纯数字 `1.0.0` 不是同一个标签，不得混用。
-4. 在包含该契约的发布提交上创建并推送新的正式标签（示例，由维护者执行；本任务未执行）：
+3. 确认计划使用的发布标签尚不存在，且其目标提交包含本契约并通过 CI。若标签已存在，**不得重建、移动或删除**；先核实该 tag 指向的提交及其是否存在符合本契约的成功 CI run/artifact。当前 `v1.0.0` 指向 `5ef85f3`，CI run `49465061085` 失败且无 artifact，不能作为首个部署版本；也不要在 `v1.0.0` 仍存在时再创建同版本的 `1.0.0`。若不满足，报告冲突并由维护者决定改用更高的新版本号（同步 `v1/package.json`、界面版本、根入口版本等一致性）。
+4. 在包含该契约的发布提交上创建并推送新的发布标签（示例，由维护者执行；当前 V1 版本仍为 `1.0.0`，实际发布前需先同步提升版本号到新值）：
    ```bash
-   git tag -a 1.0.0 -m "OnePass 1.0.0"
-   git push origin refs/tags/1.0.0
+   git tag -a v1.0.1 -m "OnePass 1.0.1"
+   git push origin refs/tags/v1.0.1
    ```
 5. 该 tag push 触发完整 CI。等待五个 job 全部成功；记录 CI run ID 与 artifact 名称 `dist-<run_id>-<run_attempt>`，确认 artifact 未过期。成功后 `workflow_run` 自动触发 Deploy；首次迁移不需要任何初始化参数。
 6. 若自动部署没有触发、失败或不满足自动条件，在 Actions → **Deploy** → Run workflow 选择 `master`，输入正式标签与该次成功 CI 的 run ID 执行手动部署；手动部署仍执行所有 CI/artifact/tag 校验，但不受最高标签限制。
@@ -226,10 +226,10 @@ OnePass 是确定性密码生成器，不保存密码历史、没有“记录”
 ### 9.4 创建新的正式版本
 
 1. 确认待发布提交已在 `master`，版本一致性检查通过（`v1/package.json`、`APP_VERSION`、`App.vue` 与根入口 pill 同步），且工作流与验证脚本未被绕过。
-2. 创建并推送新的正式标签（示例，维护者执行；不要重复创建已存在的 tag）：
+2. 创建并推送新的发布标签（示例，维护者执行；不要重复创建已存在的 tag；`v` 前缀与无前缀形式使用实际标签名，版本一致性以去掉 `v` 的版本号为准）：
    ```bash
-   git tag -a 1.0.1 -m "OnePass 1.0.1"
-   git push origin refs/tags/1.0.1
+   git tag -a v1.0.1 -m "OnePass 1.0.1"
+   git push origin refs/tags/v1.0.1
    ```
 3. CI 对 tag push 自动运行五个 job；成功后 Deploy 自动事件只有在目标 tag 是仓库当前最高合法正式标签、本次为 CI 首次 attempt，且来源/提交/artifact 校验全部通过时才会部署。若存在更高正式标签（即使其 CI 尚未成功），较低版本自动部署会跳过；可先处理更高标签，或由维护者手动部署该较低版本。同版本重复部署通过手动流程完成。
 4. 不要通过强制移动标签、跳过 job 或重跑部分 job 来重发；CI 重跑本身不会自动上线。若需要重新部署，必须完整重新运行 CI（使五个 job 在当前 attempt 都实际成功并产生对应 artifact），再由维护者手动指定该 run ID。
@@ -238,7 +238,7 @@ OnePass 是确定性密码生成器，不保存密码历史、没有“记录”
 
 在 Actions → Deploy → Run workflow 中选择 `master`，只需填写：
 
-- `tag`：已存在的正式标签（例如 `1.0.1`）；
+- `tag`：已存在的实际发布标签（例如 `v1.0.1`；若仓库使用无 `v` 标签则填写实际标签名，不能自动转换）；
 - `run_id`：该标签 push 对应的成功 CI run ID。
 
 工作流会从指定 CI run 的当前最新 attempt 校验五个必要 job 与 artifact；若该 attempt 是部分重跑、资料缺失或 artifact 已过期，会明确失败，不会静默回退到旧 attempt。手动部署不比较最高标签，也不要求首次 attempt，但不会放宽标签、CI、job、artifact 或提交校验。手动输入值只会通过环境变量传入验证脚本，不拼接进 shell。
@@ -266,5 +266,5 @@ OnePass 是确定性密码生成器，不保存密码历史、没有“记录”
 - Deploy 的 `prepare` 在 `should-deploy=false` 时跳过下载/部署，记录跳过原因；`deploy` 的 final-check 在自动模式下可能因目标不是当前最高正式标签而跳过。检查日志中的 tag、CI run、attempt、artifact ID 与最终检查结果；不再查询线上 build-meta 或 GitHub Pages 状态作为部署前提。
 - 任何 GitHub API 失败、分页读取失败、响应字段缺失/类型异常、tag 解引用失败、artifact digest 不匹配、artifact 过期或名称不唯一，均会阻断部署；禁止通过修改脚本默认值、添加 `force` 参数或忽略错误来绕过。
 - 发布资格核验使用 GitHub API 的 run/job/artifact 元数据与部署验证脚本；workflow 路径按官方契约归一化（可带 `owner/repo/` 前缀与 `@ref` 后缀）。GitHub API 不提供 CI run 的完整原始 ref 字段，因此 `refs/tags/<tag>` 与 `refs/heads/<tag>` 的区分由 CI 写入 artifact 的 `source.ref` 结合实际 Git tag/API 提交联合验证，并由标签保护与 `master` 工作流保护作为信任边界。若同名分支与正式标签指向同一提交，自动模式保守拒绝，手动部署也必须通过 `source.ref` 校验。
-- 手动部署输入 `tag=0.5.2` 而选择的 CI run 由 `v0.5.2` 标签触发时会失败（`CI run.head_branch="v0.5.2" 与标签 0.5.2 不一致`）：`v0.5.2` 是 Legacy 版本标签，Deploy 不自动去除 `v` 前缀，也不接受不存在的正式标签。正式站点必须使用实际存在、不带 `v` 的 `MAJOR.MINOR.PATCH` 标签（如 `1.0.0`）及其对应的成功 CI run；手动触发前先确认该标签存在且 CI run 的 `head_branch` 与之完全一致。
+- 手动部署输入的 `tag` 必须与 Git 中的实际标签名和 CI run 的 `head_branch` 完全一致，不能自动添加或去除 `v`。例如 `v1.0.0` 必须输入 `v1.0.0`；输入 `1.0.0` 会因不存在该标签或同名版本标签不一致而失败。当前 `v1.0.0` 的 CI run `49465061085` 已在 `static` 失败且无 artifact，`v0.5.2` 是 V0 版本（站点构建元数据 `version` 为 `1.0.0`），二者都不能部署当前站点；请按 §9.3 使用包含新契约且版本号同步的新发布标签。
 - `actions/download-artifact` 的 `digest-mismatch: error` 失败属于完整性阻断；Actions artifact ZIP 的 SHA-256、站点内部文件哈希、GitHub Release ZIP 的 SHA-256 以及 Pages 重新封装后的 artifact digest 是不同封装层的哈希，不要混用。

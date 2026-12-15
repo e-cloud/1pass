@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Formal release tag without v, e.g. 1.0.0 (Legacy v0.5.2 is not valid)"
+        description: "Release tag, e.g. 1.0.0 or v1.0.0 (must exactly match Git tag and CI run.head_branch)"
         required: true
         type: string
       run_id:
