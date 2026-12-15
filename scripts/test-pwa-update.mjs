@@ -4,7 +4,7 @@
  * 场景：构建 A 在 /onepass/ 下安装 SW 并建立缓存 → 同源替换为构建 B → 触发更新 →
  * 关闭旧页面后新版本接管；验证配置/指纹保留、旧缓存不误删、断网仍可重开并复现 GV-001。
  *
- * 用法：node scripts/test-pwa-update.mjs --report reports/Stage4.2_验证/_raw/pwa_update.json
+ * 用法：node scripts/test-pwa-update.mjs [--dist-a artifacts/dist/v1] [--report reports/Stage4.2_验证/_raw/pwa_update.json]
  */
 import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -22,7 +22,7 @@ const argValue = (name, fallback) => {
 };
 const REPORT = path.resolve(ROOT, argValue("--report", "reports/Stage4.2_验证/_raw/pwa_update.json"));
 const PORT = Number(argValue("--port", "48171"));
-const DIST_A = path.join(ROOT, "v1/dist-prod");
+const DIST_A = path.resolve(ROOT, argValue("--dist-a", "v1/dist-prod"));
 const DIST_B = path.join(ROOT, "v1/dist-prodB");
 const GOLDEN_MASTER = "test-only-master-🔒";
 const GOLDEN_PASSWORD = "YFyzkdYua9m$Z6_p";
@@ -35,7 +35,7 @@ const check = (name, ok, detail = "") => {
 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-if (!existsSync(path.join(DIST_A, "index.html"))) throw new Error("缺少构建 A：v1/dist-prod");
+if (!existsSync(path.join(DIST_A, "index.html"))) throw new Error(`缺少构建 A：${DIST_A}`);
 const npmArgs = ["--prefix", "v1", "run", "build", "--", "--outDir", "dist-prodB"];
 execFileSync(process.platform === "win32" ? (process.env.ComSpec ?? "cmd.exe") : "npm", process.platform === "win32" ? ["/c", "npm", ...npmArgs] : npmArgs, {
   cwd: ROOT,

@@ -24,6 +24,9 @@ const DIST = path.resolve(ROOT, argValue("--dist", "v1/dist-prod"));
 const REPORT = path.resolve(ROOT, argValue("--report", "reports/Stage4.2_验证/_raw/static_prod.json"));
 const PORT = Number(argValue("--port", "48161"));
 const SUBPATH = "/onepass/";
+/** 是否为完整站点产物（根入口 + v1 + v0）；否则按 v1-only 产物处理。 */
+const HAS_ROOT_ENTRY = existsSync(path.join(DIST, "build-meta.json")) && existsSync(path.join(DIST, "v1", "index.html"));
+const APP_SUBPATH = HAS_ROOT_ENTRY ? `${SUBPATH}v1/` : SUBPATH;
 
 const GOLDEN_MASTER = "test-only-master-🔒";
 const GOLDEN_PASSWORD = "YFyzkdYua9m$Z6_p";
@@ -78,7 +81,13 @@ const store = {
 };
 
 const server = await startServer({ root: siteRoot, port: PORT, host: "127.0.0.1", isolation: false });
-const base = `${server.url}${SUBPATH}`;
+const base = `${server.url}${APP_SUBPATH}`;
+if (HAS_ROOT_ENTRY) {
+  const rootResponse = await fetch(`${server.url}${SUBPATH}`);
+  check("T13 完整产物根入口可访问", rootResponse.status === 200, String(rootResponse.status));
+  const v0Response = await fetch(`${server.url}${SUBPATH}v0/`);
+  check("T13 完整产物 /v0/ 可访问", v0Response.status === 200, String(v0Response.status));
+}
 // S5-09 负向验证需要第二个源：用于证明 script-src/connect-src/frame-src 只允许同源。
 const evilRoot = mkdtempSync(path.join(os.tmpdir(), "onepass-evil-"));
 writeFileSync(path.join(evilRoot, "evil.js"), "window.__cspExternal = 1;\n");
@@ -127,7 +136,7 @@ try {
       };
     });
   }
-  check("T13 SW 已注册且作用域限定在子路径", Boolean(swInfo.scope) && new URL(swInfo.scope).pathname === SUBPATH, JSON.stringify({ ...swInfo, consoleLines }));
+  check("T13 SW 已注册且作用域限定在子路径", Boolean(swInfo.scope) && new URL(swInfo.scope).pathname === APP_SUBPATH, JSON.stringify({ ...swInfo, consoleLines }));
   const caches = await page.evaluate(() => window.caches.keys());
   check("T13 v1 预缓存建立", caches.some((name) => name.startsWith("onepass-v1-")), caches.join(","));
 
@@ -221,7 +230,7 @@ try {
   );
   check("T13 无第三方请求", thirdParty.length === 0, thirdParty.join(","));
 
-  const report = { dist: DIST, subpath: SUBPATH, checks, thirdParty, headers, cspMeta: "absent" };
+  const report = { dist: DIST, subpath: APP_SUBPATH, rootEntry: HAS_ROOT_ENTRY, checks, thirdParty, headers, cspMeta: "absent" };
   mkdirSync(path.dirname(REPORT), { recursive: true });
   await writeFile(REPORT, `${JSON.stringify(report, null, 2)}\n`);
   console.log(`T13 全部通过（${checks.length} 项）；报告 ${REPORT}`);

@@ -97,6 +97,24 @@ if (existsSync(metaPath)) {
   check("build-meta 字段", Boolean(meta.buildId && meta.v1BuildId && meta.v0Version && meta.builtAt && meta.sizes),
     JSON.stringify({ buildId: meta.buildId, v1BuildId: meta.v1BuildId, v0Version: meta.v0Version }));
   check("build-meta schemaVersion ≥ 2", meta.schemaVersion >= 2, String(meta.schemaVersion));
+  const releaseVersion = JSON.parse(readFileSync(path.join(ROOT, "v1", "package.json"), "utf8")).version;
+  check("build-meta 正式版本与 v1/package.json 一致", meta.version === releaseVersion, `${meta.version}/${releaseVersion}`);
+  if (process.env.GITHUB_ACTIONS === "true") {
+    const source = meta.source;
+    check("build-meta 包含 CI 来源", Boolean(source && typeof source === "object"), JSON.stringify(source));
+    if (source && typeof source === "object") {
+      check(
+        "build-meta CI 来源字段与运行环境一致",
+        source.commit === process.env.GITHUB_SHA &&
+          source.ref === process.env.GITHUB_REF &&
+          source.event === process.env.GITHUB_EVENT_NAME &&
+          source.repository === process.env.GITHUB_REPOSITORY &&
+          source.runId === process.env.GITHUB_RUN_ID &&
+          source.runAttempt === Number(process.env.GITHUB_RUN_ATTEMPT),
+        JSON.stringify(source),
+      );
+    }
+  }
   check("build-meta 构建号格式", /^[a-z0-9]{4,}$/.test(String(meta.buildId)) && /^[a-z0-9]{4,}$/.test(String(meta.v1BuildId)), `${meta.buildId}/${meta.v1BuildId}`);
   check("build-meta v0 版本", meta.v0Version === "0.5.1", String(meta.v0Version));
   check("build-meta 声明根入口无 SW", meta.serviceWorker?.root === "none", JSON.stringify(meta.serviceWorker));

@@ -24,7 +24,11 @@ import { copyTree, readText, writeText } from "./lib/fsx.mjs";
 import { startServer } from "./serve-dist.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DIST = path.join(ROOT, "dist");
+const argValue = (name, fallback) => {
+  const index = process.argv.indexOf(name);
+  return index >= 0 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
+};
+const DIST = path.resolve(ROOT, argValue("--dist", "dist"));
 const RAW_DIR = path.join(ROOT, "reports", "Stage3_验证", "_raw", "root");
 const RESULT_FILE = path.join(RAW_DIR, "e2e_root.json");
 const LEGACY_SW_SOURCE = `// 测试用假旧根 SW：只用于验证根入口的退役逻辑，不缓存任何东西。
@@ -100,7 +104,7 @@ async function main() {
   check("build-meta.schemaVersion ≥ 2", meta.schemaVersion >= 2, `实际=${meta.schemaVersion}`);
   check(
     "build-meta 保留 buildId/v1BuildId/v0Version/builtAt/sizes",
-    ["buildId", "v1BuildId", "v0Version", "builtAt", "sizes"].every((key) => key in meta),
+    ["version", "buildId", "v1BuildId", "v0Version", "builtAt", "sizes"].every((key) => key in meta),
     Object.keys(meta).join(", "),
   );
   check("build-meta.serviceWorker.root === none", meta.serviceWorker?.root === "none", JSON.stringify(meta.serviceWorker));
@@ -206,8 +210,8 @@ async function main() {
   check("根入口标题为 OnePass", dom.title === "OnePass" && dom.h1 === "OnePass", `title=${dom.title} h1=${dom.h1}`);
   checkEqual("版本入口卡片链接", dom.links, ["./v1/", "./v0/", "./v0/pwa.html"]);
   check(
-    "卡片标注 Legacy v0 / v1 v1.0.0（正式冻结）",
-    dom.pills.some((item) => item.includes("Legacy")) && dom.pills.some((item) => item.includes("v1.0.0")),
+    `卡片标注 Legacy v0 / v1 v${meta.version}（正式冻结）`,
+    dom.pills.some((item) => item.includes("Legacy")) && dom.pills.some((item) => item.includes(`v${meta.version}`)),
     dom.pills.join(" | "),
   );
   check("渲染 v0 版本（卡片 + 元数据）", dom.v0Version === meta.v0Version && dom.v0VersionMeta === meta.v0Version, `${dom.v0Version} / ${dom.v0VersionMeta}`);

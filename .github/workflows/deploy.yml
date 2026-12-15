@@ -1,0 +1,119 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Formal release tag, e.g. 1.0.0"
+        required: true
+        type: string
+      run_id:
+        description: "Successful CI workflow run ID"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  prepare:
+    name: prepare（发布资格与 Pages 产物封装）
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      should-deploy: ${{ steps.prepare.outputs.should-deploy }}
+      tag: ${{ steps.prepare.outputs.tag }}
+      commit: ${{ steps.prepare.outputs.commit }}
+      run-id: ${{ steps.prepare.outputs.run-id }}
+      run-attempt: ${{ steps.prepare.outputs.run-attempt }}
+      artifact-id: ${{ steps.prepare.outputs.artifact-id }}
+      mode: ${{ steps.prepare.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: 发布资格判断与来源核验（只读）
+        id: prepare
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_RUN_ID: ${{ inputs.run_id }}
+        run: node scripts/deploy/verify-release.mjs prepare
+      - name: 下载精确 artifact（digest 不匹配强制失败）
+        if: steps.prepare.outputs.should-deploy == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.prepare.outputs.artifact-id }}
+          path: deploy/artifact
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.prepare.outputs.run-id }}
+          digest-mismatch: error
+      - name: 校验发布目录与构建来源元数据
+        if: steps.prepare.outputs.should-deploy == 'true'
+        env:
+          TARGET_REPOSITORY: ${{ github.repository }}
+          TARGET_TAG: ${{ steps.prepare.outputs.tag }}
+          TARGET_COMMIT: ${{ steps.prepare.outputs.commit }}
+          TARGET_RUN_ID: ${{ steps.prepare.outputs.run-id }}
+          TARGET_RUN_ATTEMPT: ${{ steps.prepare.outputs.run-attempt }}
+        run: node scripts/deploy/verify-release.mjs verify-artifact deploy/artifact
+      - name: 封装 GitHub Pages artifact
+        if: steps.prepare.outputs.should-deploy == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: deploy/artifact
+
+  deploy:
+    name: deploy（GitHub Pages 正式部署）
+    needs: prepare
+    if: needs.prepare.outputs.should-deploy == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: 取得部署锁后复核标签与最高正式版本
+        id: final
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TARGET_REPOSITORY: ${{ github.repository }}
+          TARGET_TAG: ${{ needs.prepare.outputs.tag }}
+          TARGET_COMMIT: ${{ needs.prepare.outputs.commit }}
+          TARGET_MODE: ${{ needs.prepare.outputs.mode }}
+        run: node scripts/deploy/verify-release.mjs final-check
+      - name: 部署到 GitHub Pages
+        id: deployment
+        if: steps.final.outputs.proceed == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          token: ${{ github.token }}
+          artifact_name: github-pages
+      - name: 部署后轻量上线探测（带有限重试）
+        if: steps.final.outputs.proceed == 'true'
+        env:
+          DEPLOY_URL: ${{ steps.deployment.outputs.page_url }}
+          TARGET_REPOSITORY: ${{ github.repository }}
+          TARGET_TAG: ${{ needs.prepare.outputs.tag }}
+          TARGET_COMMIT: ${{ needs.prepare.outputs.commit }}
+          TARGET_RUN_ID: ${{ needs.prepare.outputs.run-id }}
+          TARGET_RUN_ATTEMPT: ${{ needs.prepare.outputs.run-attempt }}
+        run: node scripts/deploy/verify-release.mjs post-deploy
