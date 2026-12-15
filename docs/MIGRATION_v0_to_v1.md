@@ -6,7 +6,7 @@
 
 ## 1. 两套协议对比
 
-| 维度 | v0（0.5.1，冻结基线） | v1（Modern 1.0.0） |
+| 维度 | v0（0.5.2，冻结基线） | v1（Modern 1.0.0） |
 | --- | --- | --- |
 | 派生输入 | `domain`、`username`、`salt`（全局） | `siteId`、`accountId`、`revision`、`profileSalt`（每个 Profile 16 字节）、`length`、`charset`、`requiredMask`、KDF 参数 |
 | KDF | SHA3-512 迭代 `itCount` 次，再对 `hex(hash)` 文本做 SHA3-512 HMAC | Argon2id v=19，m=65536 KiB、t=3、p=1、tag=32；password 为主密码 UTF-8（NFC），secret/AD 为空；`context` 只进入 HMAC-SHA256 计数器流的 Label/Context |
@@ -26,7 +26,7 @@
 
 > 注意：v0 的 `username` 参与派生，空字符串是合法值；v1 的 `accountId=""` 表示默认账号，语义与 v0 的空 username 接近但**派生算法不同**，不能互换密码。
 
-## 3. v0 基线修复清单（0.5.1，相对 master@31d6c43）
+## 3. v0 基线修复清单（0.5.1 / 0.5.2，相对 master@31d6c43）
 
 | 文件 | 修复 | 原因 |
 | --- | --- | --- |
@@ -36,6 +36,9 @@
 | `v0/gulpfile.babel.js` | `mobile:pwa:index` 增加模板替换（`$VERSION$`/`$PASS_OUT_RANGE$`/`$IT_COUNT$`/`$SALT$`） | 构建出的 `pwa.html` 原本把这些占位符原样写进表单，PWA 页初始值非法 |
 | `v0/src/install/install.js` | 书签面板模板同样替换上述占位符并转义 salt | 安装页书签面板此前显示 `$VERSION$` 等字面量，长度选项缺失 |
 | `v0/package.json` | 版本 `0.5.0` → `0.5.1` | 与页面显示、缓存前缀一致，便于识别部署版本 |
+| `v0/src/mvo/view.js` | `initMobile` 在 `preRender` 后显式按 `state` 回填 `passOutLen` 与 `itCount`（`0.5.2` 修复） | 0.5.1 构建已预渲染这两个字段，新 `/v0/` 原先忽略 localStorage 中的历史配置，会生成不同密码 |
+
+`0.5.2` 只包含上述 `view.js` 修复、版本号/锁文件对齐与校验脚本同步，不改变协议、密码算法、存储键或 v1；对应 Legacy 版本标签为 `v0.5.2`（带 `v` 前缀，不是正式 Pages 部署标签）。
 
 未修复（有意）：v0 自带 mocha 测试 66 pass / 8 fail，失败集中在 `BaseN.spec.js` 的长字符串用例；
 `v0/src/lib/BaseN.js` 与 master@31d6c43 的 blob 一致（`e4893fb…`），属于既有缺陷，v0 算法保持原样；
@@ -55,7 +58,7 @@
 $env:VITE_E2E = "1"
 npm --prefix v1 run build -- --outDir dist-e2e
 node scripts/test-pwa.mjs --dist v1/dist-e2e    # V1 E2E 104 项（含迁移/隔离相关断言）
-npm run test:root                               # 根 E2E 68 项
+npm run test:root                               # 根 E2E 70 项
 Remove-Item Env:VITE_E2E
 ```
 
@@ -68,5 +71,5 @@ Remove-Item Env:VITE_E2E
 ## 6. 未覆盖（PARTIAL）
 
 - v0 真机（Android/iOS）安装与生成未验证；桌面浏览器加载、SW 注册与版本隔离已验证。
-- v0 生成密码的浏览器端比对未做（v0 页面需要交互输入；算法基线由 v0 单元测试与本仓库归档保证）。
+- v0 生成密码的浏览器端比对已用合成配置覆盖历史 `gh-pages` 到新 `/v0/` 的配置恢复与密码一致性（`scripts/test-root.mjs` 与定向检查）；未覆盖真实用户配置、真机 Android/iOS。
 - gh-pages 实际发布未执行（可生成 `dist/`，但本轮未推送远端）；线上验收待推送后回填，见 [`docs/RELEASE.md`](RELEASE.md)。

@@ -60,7 +60,7 @@ OnePass 是一个**纯本地、确定性**的密码生成器：给定主密码�
 - 域名 → Site ID 的确定性归一化（注册域提取、IP/IDN/端口/路径/fail-closed 行为），规则标识 `modern-domain-v1`。
 - 由专用 Web Worker + WASM Argon2id 派生密码；结果可显示（默认遮蔽）、复制、写入剪贴板，并在 120 秒后强制失效。
 - 本地状态管理：单一存储键、版本化 schema、写前备份、Expected Revision Token 冲突检测、损坏不覆盖。
-- 多版本静态站点：根入口版本选择页、`/v1/` Modern、`/v0/` Legacy 0.5.1（仅维护）。
+- 多版本静态站点：根入口版本选择页、`/v1/` Modern、`/v0/` Legacy 0.5.2（仅维护）。
 - 可离线恢复的发行包与构建/发布门禁。
 
 ### 2.3 非目标（明确不做）
@@ -89,12 +89,12 @@ OnePass 是一个**纯本地、确定性**的密码生成器：给定主密码�
 
 ### 3.1 部署形态：一个站点，三个入口
 
-静态托管在 `https://e-cloud.github.io/1pass/`（gh-pages 根），目录名即路径契约：
+静态托管在 `https://e-cloud.github.io/1pass/`（历史上由 `gh-pages` 根发布；新流程改为 GitHub Pages 原生 Actions，部署结构见 §12.2），目录名即路径契约：
 
 ```
 /            → 版本选择页（site/ 构建产物，6 个文件）       无 Service Worker
 /v1/         → OnePass Modern（Vue 3 SPA，15 个文件）        SW scope=/v1/，cache=onepass-v1-<buildId>
-/v0/         → OnePass Legacy 0.5.1（gulp 构建，32 个文件）   SW scope=/v0/，cache=onepass-v0-precache-<origin>/v0/
+/v0/         → OnePass Legacy 0.5.2（gulp 构建，32 个文件）   SW scope=/v0/，cache=onepass-v0-precache-<origin>/v0/
 ```
 
 三者共用同一个源（same-origin），因此**共享** localStorage、IndexedDB、CacheStorage 与 Service Worker 注册表。隔离依靠**命名空间约定**而非浏览器强隔离：
@@ -161,14 +161,14 @@ WASM 双构建的选择只影响性能：`simd.wasm` 与 `no-simd.wasm` 输出�
 │  ├─ public/                    sw.js、manifest、图标、logo.svg
 │  ├─ src/                       App.vue、views/、components/、lib/、crypto/、worker.ts
 │  └─ scripts/                   verify-vectors.mjs、check-fingerprints.mjs、单测脚本
-├─ v0/                           Legacy 0.5.1（仅维护）：gulp 构建、PWA 资源
+├─ v0/                           Legacy 0.5.2（仅维护）：gulp 构建、PWA 资源
 ├─ scripts/                      build.mjs、build-v0.mjs、serve-dist.mjs、test-*.mjs、
 │                                verify-production.mjs、ci/、release/
 ├─ docs/                         协议、安全、部署、迁移、CI、发行与本文
 ├─ validation/stage1/
 │  ├─ reference/                 独立 Python 参考实现 + 黄金向量/错误向量/KDF 交叉/域名用例
 │  └─ wasm-poc/                  WASM 双实现批处理与向量复跑
-├─ release/                      发行包（onepass-0.5.1-mxnfby3e/ 等）
+├─ release/                      发行包（历史 onepass-0.5.1-mxnfby3e/ 等；0.5.2 需重新构建打包）
 └─ dist/                         构建产物（site/ + v1/ + v0/），发布到 gh-pages 根
 ```
 
@@ -178,11 +178,11 @@ WASM 双构建的选择只影响性能：`simd.wasm` 与 `no-simd.wasm` 输出�
 
 一次完整构建：`npm ci`（根）→ `npm ci --prefix v1` → `npm ci --prefix v0` → `npm run build`。`scripts/build.mjs` 依次：
 
-1. 生成构建号（base36 时间戳，可用 `ONEPASS_BUILD_ID` / `ONEPASS_V1_BUILD_ID` 覆盖），从 `v0/package.json` 读取 Legacy 版本；
+1. 生成构建号（base36 时间戳，可用 `ONEPASS_BUILD_ID` / `ONEPASS_V1_BUILD_ID` 覆盖），从 `v1/package.json` 读取正式版本并校验 `APP_VERSION`、界面版本与根入口标识一致，从 `v0/package.json` 读取 Legacy 版本；在 GitHub Actions 中从可信 CI 环境记录构建来源（commit/ref/event/repository/runId/runAttempt）；
 2. 调用 v1 的 Vite 构建（注入 `ONEPASS_V1_BUILD_ID` 作为 v1 构建号与 SW 缓存名）；
 3. 调用 v0 的 gulp 构建（node@10，`NODE_ENV=Production`，替换版本/参数占位符）；
 4. 复制根入口静态文件、注入 `__BUILD_ID__`、断言无 `dist/sw.js`；
-5. 写 `dist/build-meta.json`（`schemaVersion: 2`，含 `buildId`、`v1BuildId`、`v0Version`、`serviceWorker.v1` 缓存名）。
+5. 写 `dist/build-meta.json`（`schemaVersion: 2`，含 `version`、`buildId`、`v1BuildId`、`v0Version`、`builtAt`、`serviceWorker`、`entry` 与 `sizes`；GitHub Actions 构建额外含 `source`，本地构建不伪造来源字段）。
 
 产物规模（`mxnfby3e`，共 53 个文件 / 1089.6 KiB）：根 6 文件、v1 15 文件（含 `assets/index-*.js` 448042 B、`index-*.css` 27757 B、`worker-*.js` 16416 B、`simd.wasm` 4416 B、`no-simd.wasm` 3667 B，v1 资产合计 500298 B）、v0 32 文件（353955 B）。`dist/index.html` 与 `dist/build-meta.json` 的 SHA-256 记录在 `docs/RELEASE.md`，发行构建 `mxnfby3e` 的验证记录归档于提交 `db4f61f`（`dist/` 本身不入库），供发布前比对。
 
@@ -193,7 +193,7 @@ WASM 双构建的选择只影响性能：`simd.wasm` 与 `no-simd.wasm` 输出�
 - `/v0/`：Legacy 自有 Workbox 2.x 预缓存 `onepass-v0-precache-<origin>/v0/` 与图片缓存 `onepass-v0-image`。
 - 三套 SW 的 `activate` 都只管理自己的命名空间，不自动删除他人缓存。
 
-离线包与站点包同源生成：`release/onepass-0.5.1-mxnfby3e/` 内含 `site/`（53 文件，可直接托管）、`offline-v1/`（15 文件，v1 静态快照）、`offline-v0/`（32 文件）、`prebuilt-v0/`（33 文件，含 `V0_PREBUILT.json`）、`RECOVERY.md`、`version.json` 与 `SHA256SUMS.txt`（134 条校验和，覆盖 `RECOVERY.md` + `site/` 53 + `offline-v1/` 15 + `offline-v0/` 32 + `prebuilt-v0/` 33；不含 `version.json` 与清单自身，目录合计 136 个文件）。`offline-v1/` 以相对路径引用资源，其 Service Worker 的 scope 由自身路径决定，需经 HTTP(S) 静态服务器在任意子路径下打开（不要 `file://` 双击），用于在站点不可达时恢复配置并重新生成密码。
+历史离线包与站点包同源生成：`release/onepass-0.5.1-mxnfby3e/` 内含 `site/`（53 文件，可直接托管）、`offline-v1/`（15 文件，v1 静态快照）、`offline-v0/`（32 文件）、`prebuilt-v0/`（33 文件，含 `V0_PREBUILT.json`）、`RECOVERY.md`、`version.json` 与 `SHA256SUMS.txt`（134 条校验和，覆盖 `RECOVERY.md` + `site/` 53 + `offline-v1/` 15 + `offline-v0/` 32 + `prebuilt-v0/` 33；不含 `version.json` 与清单自身，目录合计 136 个文件）。V0 `0.5.2` 源码包含历史配置恢复修复，正式上线前需重新构建与打包。`offline-v1/` 以相对路径引用资源，其 Service Worker 的 scope 由自身路径决定，需经 HTTP(S) 静态服务器在任意子路径下打开（不要 `file://` 双击），用于在站点不可达时恢复配置并重新生成密码。
 
 ## 4. 数据模型
 
@@ -783,7 +783,7 @@ manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'
 
 边界（已在 `docs/DEPLOY_STRUCTURE.md` 与安全模型中记录）：Meta CSP 只能约束本文件加载之后的资源；不能设置 `frame-ancestors` 与 `report-uri`；Worker 与 WebAssembly 的加载策略由各脚本自身的响应决定，不能仅凭该标签推断。`scripts/serve-dist.mjs` 默认**不注入** CSP/COOP/COEP/CORP 等响应头，`--isolation` 仅用于实验。
 
-部署形态：`dist/` 的内容直接发布到 `gh-pages` 分支根目录（`index.html` 在根，`v0/`、`v1/` 为其子目录）。目录名即路径契约，不可改名；`v0/gh-pages-deploy.sh` 已废弃（它会覆盖根目录历史文件）。根资源带 `?v=<buildId>` 作为缓存破坏参数。
+部署形态：CI 生成完整 `dist/`（`index.html` 在根，`v0/`、`v1/` 为其子目录）并上传为带 run/attempt 的唯一 artifact；正式标签触发的独立 `Deploy` 工作流按 artifact ID 下载同一份产物，校验后用 GitHub Pages 原生 Actions 部署（`github-pages` environment）。目录名即路径契约，不可改名；历史 `gh-pages` 分支仅作保留，`v0/gh-pages-deploy.sh` 已废弃（它会覆盖根目录历史文件），不得再用于正式发布。根资源带 `?v=<buildId>` 作为缓存破坏参数。详细操作见 `docs/RELEASE.md` §9。
 
 ### 12.3 版本口径
 
@@ -791,16 +791,16 @@ manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'
 | --- | --- | --- |
 | 协议 | `onepass-modern-v1` | 与实现版本解耦；协议变更需新标识 |
 | V1 实现（`v1/package.json`、界面） | `1.0.0` | `APP_VERSION`，界面徽章与页脚一致 |
-| Legacy V0（`v0/package.json`） | `0.5.1` | 仅维护；发行目录名中的 `0.5.1` 指它 |
+| Legacy V0（`v0/package.json`） | `0.5.2` | 仅维护；历史发行目录名中的 `0.5.1` 指打包时的 V0 版本 |
 | 根站点编排包（`onepass-site`） | `2.0.0` | 只是仓库编排包，不参与发行版本号 |
-| 构建号（Build ID） | `mxnfby3e` | 发行构建；v1 缓存名 `onepass-v1-mxnfby3e` 由 v1 构建号决定（`build-meta.json` 同时记录 `buildId` 与 `v1BuildId`） |
-| Git Tag | `v1.0.0`、`v0.5.1` | `v1.0.0` → 发行快照 `5ef85f3`；`v0.5.1` → Legacy 源码冻结提交 `5122607`（`v0/` 树与 `5ef85f3` 一致）；均本地创建，尚未推送 |
+| 构建号（Build ID） | `mxnfby3e`（历史发行包）；当前以 `dist/build-meta.json` 为准 | v1 缓存名 `onepass-v1-<v1BuildId>` 由 v1 构建号决定（`build-meta.json` 同时记录 `buildId` 与 `v1BuildId`） |
+| Git Tag | 历史 `v1.0.0`、`v0.5.1`、`v0.5.2`；正式发布 `MAJOR.MINOR.PATCH` | `v1.0.0` → 发行快照 `5ef85f3`；`v0.5.1` → Legacy 源码冻结提交 `5122607`（`v0/` 树与 `5ef85f3` 一致）；`v0.5.2` → V0 历史配置恢复修复发布；它们带 `v` 前缀，不符合正式标签规则且不得移动。新的正式标签（如 `1.0.0`、`1.0.1`）由维护者在包含新 CI/Deploy 契约的提交上创建 |
 | 域名规则 | `modern-domain-v1` | 见第 8 章 |
 | 指纹协议 | `onepass-modern-v1` | 与派生协议标识统一（正式采用） |
 
 ### 12.4 发行包与离线恢复
 
-`release/onepass-0.5.1-mxnfby3e/` 是最终发行目录：
+`release/onepass-0.5.1-mxnfby3e/` 是历史发行目录（V0 `0.5.1`；当前 V0 `0.5.2` 需重新打包）：
 
 ```
 release/onepass-0.5.1-mxnfby3e/
@@ -826,8 +826,8 @@ release/onepass-0.5.1-mxnfby3e/
 
 ### 12.5 发布状态与回滚
 
-- **已确认**：本地提交已完成，发行包与校验和已生成，`final-gate` 13/13 绑定构建 `mxnfby3e`；标签 `v1.0.0` 指向发行快照 `5ef85f3`，`v0.5.1` 指向 Legacy 源码冻结提交 `5122607`（本地，未推送）。
-- **未确认**：`gh-pages` 的线上部署与线上验收**尚未执行**；在看到 `https://e-cloud.github.io/1pass/`、`/v1/`、`/v0/` 实际可达并完成线上冒烟之前，不得宣称已上线。线上验收结果待用户推送后回填到 `docs/RELEASE.md`。
+- **已确认**：本地提交已完成，历史发行包与校验和已生成，`final-gate` 13/13 绑定构建 `mxnfby3e`；标签 `v1.0.0` 指向发行快照 `5ef85f3`，`v0.5.1` 指向 Legacy 源码冻结提交 `5122607`；本次 V0 修复发布使用 `v0.5.2` 标签；它们带 `v` 前缀且不符合新的正式标签规则，不得移动或删除。V0 `0.5.2` 源码包含历史配置恢复修复，既有 `mxnfby3e` 发行包不含该修复。
+- **未确认 / 待维护者**：线上当前仍由历史 `gh-pages` 站点提供（2026-12-15 只读核实根入口为旧 V0 站点，`/v1/` 与 `/build-meta.json` 为 404）；新的 GitHub Actions 部署与线上验收**尚未执行**。在看到新版本根入口、`/v1/`、`/v0/` 实际可达并完成线上冒烟之前，不得宣称新版本已上线；线上验收结果待维护者首次发布后回填到 `docs/RELEASE.md`。
 - 回滚点：当前发行快照 `5ef85f3`（标签 `v1.0.0`）；V1 1.0.0 是首个正式发行版，没有更早的 V1 生产版本可回退；`gh-pages` 旧提交为 `174382cc125d6df6f8dce316ee99f763dac5bb89`。`e86e213` 只作为研发证据归档，不是生产回滚点。
 - 回滚注意：若回滚到冻结前代码（`e86e213`），界面会显示旧的“草案”指纹（派生密码不变），且缺少冻结后的文档；正式指纹生效后再回滚到旧代码同样会造成指纹显示变化。不得静默回滚，应以 `git revert` 或新提交方式留痕，并同步文档。
 
@@ -860,6 +860,8 @@ release/onepass-0.5.1-mxnfby3e/
 | 发行包校验 | 3/3（`verify-package`）+ 包内离线恢复 5/5 + 包内冒烟 11/11 + 包内静态 15/15 | `npm run release:verify` 等 |
 | 最终门禁 | 13/13 | `final-gate`，绑定构建 `mxnfby3e` |
 
+> V0 历史配置恢复修复后（当前源码，2026-12-15）：根入口 E2E 70/70（新增 V0 历史 localStorage 配置恢复与密码一致性断言）；历史 `gh-pages` 与新 `/v0/` 的定向对比 5/5。该修复未包含在 `mxnfby3e` 发行包中，正式发布前需重新构建发行包。
+
 ### 13.2 未验证 / 仅部分验证（不得推定）
 
 - **Android / iOS 真机**：未验证（含移动端后台休眠、往返缓存行为、真实触摸交互）。
@@ -867,7 +869,7 @@ release/onepass-0.5.1-mxnfby3e/
 - **非 SIMD 运行环境**：`no-simd` WASM 路径未在真实旧设备/浏览器上实测；仅有构建产物与向量覆盖，缺真机运行证据。
 - **真实屏幕阅读器**：未验证；只做了语义属性层面的实现，没有用 NVDA/JAWS/VoiceOver 实测。
 - **真实跨应用剪贴板**：仅 PARTIAL —— 自动化测试验证了页面侧复制路径，没有验证"粘贴到外部应用（如 KeePass）并读取"的完整链路。
-- **线上 `gh-pages` 部署**：未执行、未验证；`https://e-cloud.github.io/1pass/` 等入口目前只是计划中的地址。
+- **线上新部署体系**：GitHub Pages 当前仍提供历史 `gh-pages` V0 站点；新的 CI/Deploy 工作流未在远程执行，Actions 原生部署与线上验收未验证，`https://e-cloud.github.io/1pass/` 目前不是新 V1 站点。
 - **静态托管的安全响应头**：无法通过仓库验证（取决于托管平台）；项目只提供 Meta CSP。
 - **完整 PWA / 安装 / 应用商店分发**：不在范围内，未验证。
 - **第三方密码学审计**：未进行；当前证据是双实现对照（JS/WASM 与 Python 参考实现）与冻结向量。

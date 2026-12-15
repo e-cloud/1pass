@@ -5,7 +5,7 @@ OnePass 是一个纯静态、无服务器的确定性密码生成器：在本地
 当前仓库是「三代同源」部署：
 
 - **V1（Modern，`1.0.0`）**：`v1/`，Vue 3 + TypeScript + Vite，Argon2id（Worker + WASM）派生，协议已 **正式冻结**。
-- **V0（Legacy，`0.5.1`）**：`v0/`，冻结基线，仅缺陷修复，不再演进。
+- **V0（Legacy，`0.5.2`）**：`v0/`，冻结基线，仅缺陷修复，不再演进。
 - **根入口**：`site/`，版本选择页；无 Service Worker，不加载任何 v0/v1 业务脚本。
 
 > 本仓库源自 [1pass4all](https://github.com/hzheng/1pass4all) 的早期 OnePass 实现，新的 V1 已重写算法与交互。
@@ -13,9 +13,9 @@ OnePass 是一个纯静态、无服务器的确定性密码生成器：在本地
 ## 状态
 
 - 协议：`onepass-modern-v1`，**FROZEN**（正式冻结），规范见 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)。
-- 当前产物：**发行候选**，Build ID `mxnfby3e`；发行包 `release/onepass-0.5.1-mxnfby3e/`（134 条校验和）。
-- 版本：V1 `1.0.0`，V0 `0.5.1`（发行包目录名沿用 V0 版本口径）。
-- Tag `v1.0.0`（发行快照 `5ef85f3`）与 `v0.5.1`（V0 源码冻结提交 `5122607`）已**本地创建**；本轮**尚未推送**远端，gh-pages 线上发布与验收待推送后回填（推送命令与线上验收清单见 [`docs/RELEASE.md`](docs/RELEASE.md) §6）。
+- 既有发行候选：Build ID `mxnfby3e`，发行包 `release/onepass-0.5.1-mxnfby3e/`（134 条校验和，基于 V0 `0.5.1`）；V0 `0.5.2` 的历史配置恢复修复**未包含**在该历史发行包中，正式上线前需基于当前源码重新构建并打包。
+- 版本：V1 `1.0.0`（尚未正式上线），V0 `0.5.2`（Legacy 缺陷修复版本；协议、算法与存储键与 `0.5.1` 兼容）。既有发行包目录名沿用其打包时的 V0 版本 `0.5.1`。
+- 标签：历史标签 `v1.0.0`（发行快照 `5ef85f3`）与 `v0.5.1`（V0 源码冻结提交 `5122607`）本地与远端均已存在；本次 V0 修复发布使用 `v0.5.2` 标签。它们均带 `v` 前缀，不符合新的正式标签规则（`MAJOR.MINOR.PATCH`，不带 `v`），不得移动或删除。旧的 gh-pages 发布方式已废弃，正式站点由独立 `Deploy` 工作流通过 GitHub Pages 原生 Actions 部署；自动部署只处理正式标签首次成功的 CI 且要求目标为当前最高合法正式标签，补发与回滚通过手动部署完成。上线、补发、回滚与归档操作见 [`docs/RELEASE.md`](docs/RELEASE.md) §9。
 - 详细发行事实、哈希与未验证项见 [`docs/RELEASE.md`](docs/RELEASE.md)。
 
 ## 快速开始
@@ -39,9 +39,10 @@ npm run test:vectors            # 25 条密码向量 + 5 条指纹
 $env:VITE_E2E = "1"; npm --prefix v1 run build -- --outDir dist-e2e
 node scripts/test-pwa.mjs --dist v1/dist-e2e   # V1 E2E 104 项
 Remove-Item Env:VITE_E2E
-npm run test:root               # 根入口 E2E 68 项
+npm run test:root               # 根入口 E2E 70 项
 npm run ci:dist                 # 产物结构与 build-meta 校验
 npm run ci:integrity            # 文档/依赖锁定/WASM/向量哈希/敏感串
+npm run test:deploy             # 发布/部署验证脚本单元测试
 npm run release:package         # 生成发行包（需先有门禁结果）
 npm run release:verify          # 解包复验（134 条校验和）
 ```
@@ -53,12 +54,12 @@ npm run release:verify          # 解包复验（134 条校验和）
 ```text
 1pass/
 ├─ v1/                  # Modern 1.0.0：Vue 3 + TS + Vite，Argon2id Worker/WASM
-├─ v0/                  # Legacy 0.5.1 冻结基线（仅缺陷修复）
+├─ v0/                  # Legacy 0.5.2 冻结基线（仅缺陷修复）
 ├─ site/                # 根入口版本选择页（无 SW、无业务脚本）
 ├─ scripts/             # 构建、测试、发布与 CI 脚本
 ├─ docs/                # 最终文档集（见下）
 ├─ validation/          # stage1 参考实现与向量、v0 基线、legacy 向量
-├─ .github/workflows/   # CI 定义（static / vectors / build / e2e / prod）
+├─ .github/workflows/   # CI（static / vectors / build / e2e / prod）与独立 Deploy 工作流
 ├─ dist/                # 构建产物（gitignored）
 ├─ reports/             # 本地测试输出（gitignored，不进入仓库）
 └─ release/             # 本地发行包与归档（gitignored）
@@ -73,10 +74,10 @@ npm run release:verify          # 解包复验（134 条校验和）
 | [`docs/Technical_Design.md`](docs/Technical_Design.md) | 技术设计基线（架构、存储、派生、迁移） |
 | [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | **算法规范（FROZEN）**：KDF、HMAC 流、字符构造、域名规则、向量与哈希 |
 | [`docs/SECURITY_MODEL_V1.md`](docs/SECURITY_MODEL_V1.md) | V1 安全模型与真实边界 |
-| [`docs/DEPLOY_STRUCTURE.md`](docs/DEPLOY_STRUCTURE.md) | 部署结构、缓存命名空间、构建与回滚 |
+| [`docs/DEPLOY_STRUCTURE.md`](docs/DEPLOY_STRUCTURE.md) | 部署结构、缓存命名空间、构建与 GitHub Pages Actions 发布 |
 | [`docs/MIGRATION_v0_to_v1.md`](docs/MIGRATION_v0_to_v1.md) | V0 → V1 数据迁移规则与兼容结论 |
 | [`docs/CI.md`](docs/CI.md) | CI 门禁、本地等价命令与固定哈希 |
-| [`docs/RELEASE.md`](docs/RELEASE.md) | 发行事实、产物、哈希、验证矩阵与回滚 |
+| [`docs/RELEASE.md`](docs/RELEASE.md) | 发行事实、产物、哈希、验证矩阵、回滚与 GitHub Actions 正式部署操作（§9） |
 | [`validation/stage1/README.md`](validation/stage1/README.md) | Stage 1 独立复核入口（向量 / Python 参考实现 / wasm-poc） |
 
 ## 验证摘要
@@ -84,9 +85,10 @@ npm run release:verify          # 解包复验（134 条校验和）
 冻结时的验证结果（同一 Build ID `mxnfby3e`）：
 
 - 本地质量门禁 13/13 套；V1 E2E 104/104；根入口 E2E 68/68；V1 单元 63/63。
+- V0 历史配置恢复修复后（当前源码）另行复验：根入口 E2E 70/70；历史 `gh-pages` 与新 `/v0/` 的 V0 配置/密码对比 5/5。
 - 密码算法向量 25 条 + 指纹 5 条；完整性门禁 24/24；静态生产检查 15/15；生产冒烟 11/11；PWA 更新 13/13；结果过期 10/10（2026-12-15 在最终构建上复跑）；离线恢复 5/5。
 - 产物静态校验 30/30；生产静态校验 27/27；发行包一致性 3/3（136 个文件中的 134 条校验和）。
-- GitHub Actions 工作流已定义（static / vectors / build / e2e / prod），本轮不运行远程 CI/CD。
+- GitHub Actions 工作流已定义（CI：static / vectors / build / e2e / prod；Deploy：独立验证 + 原生 Pages 部署）；本轮未在远程触发 CI/CD，正式上线由维护者决定。
 
 ## 安全边界
 
