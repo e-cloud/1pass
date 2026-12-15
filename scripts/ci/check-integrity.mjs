@@ -117,7 +117,7 @@ check("v1 密码学依赖精确锁定", v1Pkg.dependencies?.argon2id === "1.0.1"
   `argon2id=${v1Pkg.dependencies?.argon2id}, tldts=${v1Pkg.dependencies?.tldts}`);
 check("根 puppeteer-core 精确锁定", rootPkg.devDependencies?.["puppeteer-core"] === "26.1.0",
   String(rootPkg.devDependencies?.["puppeteer-core"]));
-check("v0 版本固定为 0.5.1", v0Pkg.version === "0.5.1", String(v0Pkg.version));
+check("v0 版本固定为 0.5.2", v0Pkg.version === "0.5.2", String(v0Pkg.version));
 
 const lockVersion = (lock, name) => lock?.packages?.[`node_modules/${name}`]?.version ?? null;
 check("v1 锁文件 argon2id=1.0.1", lockVersion(v1Lock, "argon2id") === "1.0.1", String(lockVersion(v1Lock, "argon2id")));

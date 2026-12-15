@@ -27,6 +27,7 @@
  *   node scripts/legacy/v0-upgrade-simulation.mjs [--dist dist] [--out <json>]
  */
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { promises as fsp } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,6 +46,7 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
+const V0_VERSION = JSON.parse(readFileSync(path.join(ROOT, "v0", "package.json"), "utf8")).version;
 const BASELINE_DIR = path.join(ROOT, "validation/baseline-v0-0.5.0");
 const ARTIFACT_DIR = path.join(ROOT, "reports/Stage3_验证/_raw/legacy");
 const DEFAULT_OUT = path.join(ARTIFACT_DIR, "v0_upgrade_simulation.json");
@@ -471,7 +473,12 @@ async function main() {
     await recordPhase(result, page, "B5_redirect_to_v0", { redirected, v0SwReady, probesCleared });
     const b5 = result.phases.B5_redirect_to_v0;
     check(result, "B5：/pwa.html 重定向到 /v0/pwa.html", redirected, b5.url);
-    check(result, "B5：0.5.1 页面版本标签为 v0.5.1", b5.pageState.versionLabel === "v0.5.1", b5.pageState.versionLabel);
+    check(
+      result,
+      `B5：${V0_VERSION} 页面版本标签为 v${V0_VERSION}`,
+      b5.pageState.versionLabel === `v${V0_VERSION}`,
+      b5.pageState.versionLabel,
+    );
     check(result, "B5：/v0/ 新 SW 注册（scope=/v0/）", hasRegistration(b5.snapshot, "/v0/", "/v0/sw.js"), b5.snapshot.registrations);
     check(
       result,

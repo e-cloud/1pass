@@ -116,7 +116,7 @@ if (existsSync(metaPath)) {
     }
   }
   check("build-meta 构建号格式", /^[a-z0-9]{4,}$/.test(String(meta.buildId)) && /^[a-z0-9]{4,}$/.test(String(meta.v1BuildId)), `${meta.buildId}/${meta.v1BuildId}`);
-  check("build-meta v0 版本", meta.v0Version === "0.5.1", String(meta.v0Version));
+  check("build-meta v0 版本", meta.v0Version === "0.5.2", String(meta.v0Version));
   check("build-meta 声明根入口无 SW", meta.serviceWorker?.root === "none", JSON.stringify(meta.serviceWorker));
   check("build-meta v1 缓存命名空间", meta.serviceWorker?.v1 === `onepass-v1-${meta.v1BuildId}`, String(meta.serviceWorker?.v1));
   check("build-meta v0 缓存命名空间", meta.serviceWorker?.v0 === "onepass-v0-*", String(meta.serviceWorker?.v0));

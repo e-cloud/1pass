@@ -4,9 +4,9 @@
  * 场景：没有任何全局配置（例如换机/清站点数据），只有离线恢复包与例外元数据。
  * 验证：离线包可加载；不依赖在线资源即可用自包含例外元数据生成正确密码。
  *
- * 用法：node scripts/test-offline-recovery.mjs [--pkg release/onepass-0.5.1-<build>]
+ * 用法：node scripts/test-offline-recovery.mjs [--pkg release/onepass-<v0Version>-<build>]
  */
-import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { writeFile, mkdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -19,17 +19,24 @@ const argValue = (name, fallback) => {
   const index = process.argv.indexOf(name);
   return index >= 0 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
 };
-const PKG = path.resolve(ROOT, argValue("--pkg", findLatestPackage()));
+const resolvePackage = () => {
+  const provided = argValue("--pkg", "");
+  return provided || findLatestPackage();
+};
+const PKG = path.resolve(ROOT, resolvePackage());
 const OUT = path.resolve(ROOT, argValue("--json", "reports/Stage5_验证/_raw/offline_recovery.json"));
 const PORT = Number(argValue("--port", "48135"));
 
 function findLatestPackage() {
   const release = path.join(ROOT, "release");
   if (!existsSync(release)) throw new Error("缺少 release/ 目录，请先运行 release:package");
+  const metaPath = path.join(ROOT, "dist", "build-meta.json");
+  if (!existsSync(metaPath)) throw new Error("缺少 dist/build-meta.json，请先构建");
+  const version = JSON.parse(readFileSync(metaPath, "utf8")).v0Version;
   const candidates = readdirSync(release).filter(
-    (name) => name.startsWith("onepass-0.5.1-") && existsSync(path.join(release, name, "offline-v1")),
+    (name) => name.startsWith(`onepass-${version}-`) && existsSync(path.join(release, name, "offline-v1")),
   );
-  if (candidates.length === 0) throw new Error("找不到含 offline-v1 的发行包");
+  if (candidates.length === 0) throw new Error(`找不到 v0 ${version} 含 offline-v1 的发行包`);
   return path.join("release", candidates.sort().at(-1));
 }
 
