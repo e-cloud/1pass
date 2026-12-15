@@ -70,9 +70,9 @@ npm run release:verify
 | --- | --- |
 | `v1/node_modules/argon2id/dist/simd.wasm` | `50647e10fc8e0adba4f60726f3f0d77db0e3c73516b05a83ad10390b3a8b4b0e` |
 | `v1/node_modules/argon2id/dist/no-simd.wasm` | `1f16d8de5a6d8a3a4fad5885c4784f57713d3626fd7d55f852fd79ecadbc4f8e` |
-| `validation/stage1/reference/vectors/golden_vectors.json` | `28ae4d688254fed82a879dc9c81d65fb0dbe39d582049185dcc90b3c6b071bb9` |
-| `validation/stage1/reference/vectors/error_vectors.json` | `b963f238e43588a69dca7feeef2b752bed5a6881518a379278c45042ec651db8` |
-| `validation/stage1/reference/vectors/kdf_cross.json` | `d89b006e70a3d9b5171b30e20eede91cd814a2aae40876f89c92b067235895eb` |
+| `validation/stage1/reference/vectors/golden_vectors.json` | `f299af8dfb450ab49c0b4b3f5a576e1c5feadc4d8bc612d39f40704c22911a78` |
+| `validation/stage1/reference/vectors/error_vectors.json` | `16051e5261ae5d3ca94c2c89c7c2fe80703de3ef84c16eca6740247a29ce51f1` |
+| `validation/stage1/reference/vectors/kdf_cross.json` | `a67414dbb9112ab2a659ba8ecfb1d40ee37f38ec5e2d239b2657a7c93e105a52` |
 | `validation/stage1/reference/vectors/v05_domain.json` | `d4463732d1cf8d150e05b51014dab54491d6478e87fffad48ed14ce1275bece3` |
 | `validation/stage1/reference/vectors/v05_domain_inputs.json` | `14400fec6d179dc091bf269f4b903ba27040d8a5957ce1067bc057a66d949f40` |
 
@@ -84,6 +84,8 @@ npm run release:verify
 - 敏感串扫描（token/私钥等）。
 
 更新规则：**只有**协议冻结、重新生成向量或升级依赖时才能改哈希；同一次提交必须同时更新本文件、`check-integrity.mjs` 与相关验证记录，并在提交信息里写明原因。
+
+**行尾约定**：上表 JSON 向量哈希按 **LF 规范化内容**计算（即 Git blob 与 Linux CI 实际检出的字节）。`check-integrity.mjs` 与 `v1/scripts/verify-vectors.mjs` 会先做 CRLF→LF 归一化再校验，因此在 Windows 工作区也能得到与 CI 相同的哈希；禁止在 CRLF 原始字节上重新计算哈希并回填固定值（历史上正是因此导致 CI 失败）。
 
 ## 4. 门禁边界（不做的事）
 

@@ -391,9 +391,9 @@ LP(UTF8(NFC(siteId))) || LP(UTF8(NFC(accountId))) || U32BE(revision)
 
 | 资产 | 数量 | 文件 SHA-256 |
 | --- | --- | --- |
-| 黄金向量（25 密码 + 5 指纹） | 30 | `28ae4d68…b071bb9` |
-| 错误向量 | 28 | `b963f238…ec651db8` |
-| KDF 交叉验证 | 8 | `d89b006e…235895eb` |
+| 黄金向量（25 密码 + 5 指纹） | 30 | `f299af8d…2911a78` |
+| 错误向量 | 28 | `16051e52…29ce51f1` |
+| KDF 交叉验证 | 8 | `a67414db…93e105a52` |
 | 域名用例 | 55 | `d4463732…5bece3` |
 
 `v1/scripts/verify-vectors.mjs` 在运行前先校验向量文件哈希（防止静默替换），再逐条比对密码、`masterPasswordUtf8Hex`、`streamConsumedSha256` 与产品路径结果；`v1/scripts/check-fingerprints.mjs` 校验 5 条指纹向量。黄金向量文件的 `status` 必须为 `FROZEN`，`check-integrity` 门禁会把这一点作为断言。

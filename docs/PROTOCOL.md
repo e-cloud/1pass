@@ -291,9 +291,9 @@ Exception JSON 上限 8 KiB；导出为 9 键（含 `appVersion`，不含 `kdf`�
 
 | 资产 | 内容 | 数量 | 状态 / SHA-256 |
 |---|---|---|---|
-| `validation/stage1/reference/vectors/golden_vectors.json` | 密码/context/首块/记录用 K/流哈希 + Profile 指纹 | 25 + 5 | `FROZEN`；文件 SHA-256 `28ae4d688254fed82a879dc9c81d65fb0dbe39d582049185dcc90b3c6b071bb9`；聚合 `2ff9d13ed25674cd0a2331c36db1212df94cc9a0646c8f72a0892590cc346f53` |
-| `validation/stage1/reference/vectors/error_vectors.json` | 错误映射 | 28 | SHA-256 `b963f238e43588a69dca7feeef2b752bed5a6881518a379278c45042ec651db8` |
-| `validation/stage1/reference/vectors/kdf_cross.json` | 跨实现 KDF 输入/输出 | 8 | SHA-256 `d89b006e70a3d9b5171b30e20eede91cd814a2aae40876f89c92b067235895eb` |
+| `validation/stage1/reference/vectors/golden_vectors.json` | 密码/context/首块/记录用 K/流哈希 + Profile 指纹 | 25 + 5 | `FROZEN`；文件 SHA-256（LF 规范化字节）`f299af8dfb450ab49c0b4b3f5a576e1c5feadc4d8bc612d39f40704c22911a78`；聚合 `2ff9d13ed25674cd0a2331c36db1212df94cc9a0646c8f72a0892590cc346f53` |
+| `validation/stage1/reference/vectors/error_vectors.json` | 错误映射 | 28 | SHA-256（LF 规范化字节）`16051e5261ae5d3ca94c2c89c7c2fe80703de3ef84c16eca6740247a29ce51f1` |
+| `validation/stage1/reference/vectors/kdf_cross.json` | 跨实现 KDF 输入/输出 | 8 | SHA-256（LF 规范化字节）`a67414dbb9112ab2a659ba8ecfb1d40ee37f38ec5e2d239b2657a7c93e105a52` |
 | `validation/stage1/reference/vectors/v05_domain.json` | 域名建议（含差异标记） | 55 | SHA-256 `d4463732d1cf8d150e05b51014dab54491d6478e87fffad48ed14ce1275bece3` |
 
 **密码输出黄金向量保持不变**：本次冻结只更新 Profile 指纹协议常量与指纹期望，25 条 GV 的期望密码/中间量逐字节不变（GV-001 仍为 `YFyzkdYua9m$Z6_p`）。聚合哈希对密码向量保持 `2ff9d1…` 可视为独立证据。

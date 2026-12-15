@@ -20,8 +20,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const V1 = path.resolve(HERE, "..");
 const ROOT = path.resolve(V1, "..");
 const VECTOR_FILE = path.join(ROOT, "validation/stage1/reference/vectors/golden_vectors.json");
-/** 冻结证据：向量文件的 SHA-256 必须与 PROTOCOL.md §13.2 登记一致（防止向量被静默替换）。 */
-const EXPECTED_VECTOR_SHA256 = "28ae4d688254fed82a879dc9c81d65fb0dbe39d582049185dcc90b3c6b071bb9";
+/** 冻结证据：向量文件的 SHA-256（按 LF 规范化内容）必须与 PROTOCOL.md §13.2 登记一致（防止向量被静默替换）。 */
+const EXPECTED_VECTOR_SHA256 = "f299af8dfb450ab49c0b4b3f5a576e1c5feadc4d8bc612d39f40704c22911a78";
 
 function argValue(name, fallback) {
   const index = process.argv.indexOf(name);
@@ -117,7 +117,8 @@ function isCandidateB(params) {
 }
 
 const vectorBytes = await readFile(VECTOR_FILE);
-const vectorSha256 = createHash("sha256").update(vectorBytes).digest("hex");
+// 按 LF 规范化后计算哈希：仓库 blob/CI 为 LF，Windows 工作区可能出现 CRLF。
+const vectorSha256 = createHash("sha256").update(vectorBytes.toString("utf8").replace(/\r\n/g, "\n")).digest("hex");
 if (vectorSha256 !== EXPECTED_VECTOR_SHA256) {
   throw new Error(
     `向量文件 SHA-256 不一致：期望 ${EXPECTED_VECTOR_SHA256}，实际 ${vectorSha256}。` +

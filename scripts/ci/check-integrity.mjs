@@ -37,8 +37,18 @@ function abs(p) {
   return path.join(ROOT, p);
 }
 
-function sha256(file) {
-  return createHash("sha256").update(readFileSync(file)).digest("hex");
+/**
+ * 计算文件 SHA-256。
+ * JSON 向量按 LF 规范化后计算：Git 仓库与 CI（Linux）检出的内容使用 LF，
+ * Windows 工作区中的同名文件可能被工具写成 CRLF；二者在 Git 中语义相同，
+ * 固定哈希必须与仓库 blob/CI 实际字节一致，不能依赖本地行尾。
+ */
+function sha256(file, normalizeLf = false) {
+  let data = readFileSync(file);
+  if (normalizeLf) {
+    data = Buffer.from(data.toString("utf8").replace(/\r\n/g, "\n"), "utf8");
+  }
+  return createHash("sha256").update(data).digest("hex");
 }
 
 function readJson(file) {
@@ -132,9 +142,9 @@ check("无 latest/* 浮动依赖", floatingAll.length === 0, floatingAll.join(",
 const PINNED = {
   "v1/node_modules/argon2id/dist/simd.wasm": "50647e10fc8e0adba4f60726f3f0d77db0e3c73516b05a83ad10390b3a8b4b0e",
   "v1/node_modules/argon2id/dist/no-simd.wasm": "1f16d8de5a6d8a3a4fad5885c4784f57713d3626fd7d55f852fd79ecadbc4f8e",
-  "validation/stage1/reference/vectors/golden_vectors.json": "28ae4d688254fed82a879dc9c81d65fb0dbe39d582049185dcc90b3c6b071bb9",
-  "validation/stage1/reference/vectors/error_vectors.json": "b963f238e43588a69dca7feeef2b752bed5a6881518a379278c45042ec651db8",
-  "validation/stage1/reference/vectors/kdf_cross.json": "d89b006e70a3d9b5171b30e20eede91cd814a2aae40876f89c92b067235895eb",
+  "validation/stage1/reference/vectors/golden_vectors.json": "f299af8dfb450ab49c0b4b3f5a576e1c5feadc4d8bc612d39f40704c22911a78",
+  "validation/stage1/reference/vectors/error_vectors.json": "16051e5261ae5d3ca94c2c89c7c2fe80703de3ef84c16eca6740247a29ce51f1",
+  "validation/stage1/reference/vectors/kdf_cross.json": "a67414dbb9112ab2a659ba8ecfb1d40ee37f38ec5e2d239b2657a7c93e105a52",
   "validation/stage1/reference/vectors/v05_domain.json": "d4463732d1cf8d150e05b51014dab54491d6478e87fffad48ed14ce1275bece3",
   "validation/stage1/reference/vectors/v05_domain_inputs.json": "14400fec6d179dc091bf269f4b903ba27040d8a5957ce1067bc057a66d949f40",
 };
@@ -143,7 +153,7 @@ for (const [file, expected] of Object.entries(PINNED)) {
     check(`哈希固定 ${file}`, false, "文件不存在");
     continue;
   }
-  const actual = sha256(abs(file));
+  const actual = sha256(abs(file), file.endsWith(".json"));
   check(`哈希固定 ${file}`, actual === expected, actual === expected ? actual.slice(0, 12) : `期望 ${expected}，实际 ${actual}`);
 }
 
