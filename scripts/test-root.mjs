@@ -9,7 +9,8 @@
  *   5. 历史根 SW 退役：在隔离的 fixture 站点注册假旧根 SW 与 1pass-/image-cache/onepass-root-* 缓存，
  *      刷新后验证被注销/删除，而 onepass-v0-*、onepass-v1-*、other-cache 保留，/v0/ 子 scope 注册不受影响；
  *      二次刷新验证幂等（不重复注销/删除、不报错），并检查控制台可见退役日志；
- *   6. 根入口不产生跨 origin 请求。
+ *   6. 根入口不产生跨 origin 请求；
+ *   7. V0 历史配置恢复：从同源 localStorage 恢复密码长度与迭代次数，并生成一致密码。
  *
  * 结果写入 reports/Stage3_验证/_raw/root/e2e_root.json（不覆盖 Stage 2 的既有证据）。
  */
@@ -318,7 +319,78 @@ async function main() {
   );
 
   // -------------------------------------------------------------------------
-  // 6. 历史根 SW 退役（隔离 fixture 站点，避免污染主站断言）
+  // 6. V0 历史配置恢复（同源 localStorage；使用合成配置，不接触真实用户数据）
+  // -------------------------------------------------------------------------
+  const v0Config = {
+    salt: "test-only-v0-salt-2026",
+    itCount: "50",
+    charset: "94",
+    passOutLen: "16",
+    domain: "migration-test.example",
+    username: "synthetic-user",
+    master: "test-only-v0-master",
+  };
+  const v0Errors = [];
+  v0Page.on("pageerror", (error) => v0Errors.push(String(error)));
+  v0Page.on("dialog", (dialog) => dialog.accept());
+  await v0Page.goto(`${mainServer.url}/v0/pwa.html`, { waitUntil: "domcontentloaded" });
+  await v0Page.waitForSelector("#onePass");
+  await v0Page.bringToFront();
+  await v0Page.evaluate(() => {
+    for (const key of ["onepass.salt", "onepass.itCount", "onepass.charset", "onepass.passOutLen", "onepass.user-confirm"]) {
+      localStorage.removeItem(key);
+    }
+  });
+  await v0Page.evaluate((config) => {
+    localStorage.setItem("onepass.salt", config.salt);
+    localStorage.setItem("onepass.itCount", config.itCount);
+    localStorage.setItem("onepass.charset", config.charset);
+    localStorage.setItem("onepass.passOutLen", config.passOutLen);
+    localStorage.setItem("onepass.user-confirm", "true");
+  }, v0Config);
+  await v0Page.reload({ waitUntil: "domcontentloaded" });
+  await v0Page.waitForSelector("#onePass");
+  const v0Restored = await v0Page.evaluate(() => ({
+    salt: document.querySelector("#salt")?.value ?? null,
+    itCount: document.querySelector("#itCount")?.value ?? null,
+    passOutLen: document.querySelector("#passOutLen")?.value ?? null,
+  }));
+  check(
+    "V0 从 localStorage 恢复历史 salt、密码长度与迭代次数",
+    v0Restored.salt === v0Config.salt &&
+      v0Restored.itCount === v0Config.itCount &&
+      v0Restored.passOutLen === v0Config.passOutLen,
+    JSON.stringify(v0Restored),
+  );
+  await v0Page.evaluate((config) => {
+    const set = (selector, value) => {
+      document.querySelector(selector).value = value;
+    };
+    set("#domain", config.domain);
+    set("#name", config.username);
+    set("#pass", config.master);
+    document.querySelector("#op_keygen").textContent = "";
+  }, v0Config);
+  await v0Page.click('#onePass button[type="submit"]');
+  await v0Page.waitForFunction(
+    () => document.querySelector("#op_keygen")?.textContent?.trim().length > 0,
+    { timeout: 15000 },
+  );
+  const v0Password = await v0Page.$eval("#op_keygen", (element) => element.textContent.trim());
+  check(
+    "V0 使用恢复配置生成与历史页面一致的密码",
+    v0Password === "OBoN'h)2oC=CzPh$" && v0Errors.length === 0,
+    `${v0Password} / ${v0Errors.join(" | ") || "无页面错误"}`,
+  );
+  await v0Page.evaluate(() => {
+    for (const key of ["onepass.salt", "onepass.itCount", "onepass.charset", "onepass.passOutLen", "onepass.user-confirm"]) {
+      localStorage.removeItem(key);
+    }
+  });
+  await v0Page.close();
+
+  // -------------------------------------------------------------------------
+  // 7. 历史根 SW 退役（隔离 fixture 站点，避免污染主站断言）
   // -------------------------------------------------------------------------
   const legacyPage = await browser.newPage();
   const legacyConsole = [];
@@ -458,7 +530,7 @@ async function main() {
   );
 
   // -------------------------------------------------------------------------
-  // 7. 升级路径回归：旧根 SW 遮蔽 /app.js 时，内联退役必须仍然生效
+  // 8. 升级路径回归：旧根 SW 遮蔽 /app.js 时，内联退役必须仍然生效
   //    （0.5.x 升级到本版时旧 SW 用 cacheFirst 返回旧 app.js；若退役依赖 app.js，
   //    旧注册与旧缓存将永远清不掉，且旧 SW 的 sw.js 更新请求 404 造成死锁。）
   // -------------------------------------------------------------------------

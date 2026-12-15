@@ -27,6 +27,10 @@ export function initMobile(state) {
   div.id = 'onepass-wrapper'
   div.innerHTML = preRender(div.innerHTML, state)
   $('#salt', div).value = state.salt
+  // 构建时已把密码长度与迭代次数预渲染进模板，preRender 的占位符只剩书签面板有效；
+  // 这里显式按已保存的 state 回填，避免历史配置被模板默认值覆盖。
+  $('#passOutLen', div).value = state.passOutLen
+  $('#itCount', div).value = state.itCount
   bindEventHandlers(div)
 
   return div
