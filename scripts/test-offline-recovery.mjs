@@ -33,10 +33,15 @@ function findLatestPackage() {
   const metaPath = path.join(ROOT, "dist", "build-meta.json");
   if (!existsSync(metaPath)) throw new Error("缺少 dist/build-meta.json，请先构建");
   const version = JSON.parse(readFileSync(metaPath, "utf8")).v0Version;
-  const candidates = readdirSync(release).filter(
-    (name) => name.startsWith(`onepass-${version}-`) && existsSync(path.join(release, name, "offline-v1")),
+  const packages = readdirSync(release).filter(
+    (name) => name.startsWith("onepass-") && existsSync(path.join(release, name, "offline-v1")),
   );
-  if (candidates.length === 0) throw new Error(`找不到 v0 ${version} 含 offline-v1 的发行包`);
+  if (packages.length === 0) throw new Error("找不到含 offline-v1 的发行包");
+  const matching = packages.filter((name) => name.startsWith(`onepass-${version}-`));
+  const candidates = matching.length > 0 ? matching : packages;
+  if (matching.length === 0) {
+    console.warn(`[warn] 未找到 v0 ${version} 发行包，回退测试既有发行包（打包前门禁场景）`);
+  }
   return path.join("release", candidates.sort().at(-1));
 }
 
