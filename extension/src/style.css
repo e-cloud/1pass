@@ -1,0 +1,30 @@
+@import "../../v1/src/style.css";
+/* 复用 V1 组件（PolicyEditor/Icon）用到的 Tailwind 类必须一并扫描。 */
+@source "../../v1/src";
+@source "./";
+
+/* Popup 固定宽度：浏览器 Popup 没有视口宽度可依赖。 */
+body.ext-popup {
+  width: 400px;
+  min-height: 0;
+  overflow-x: hidden;
+}
+
+body.ext-popup #app {
+  width: 400px;
+}
+
+.progress {
+  height: 4px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+
+.progress > span {
+  display: block;
+  height: 100%;
+  background: var(--color-brand);
+  transition: width 0.15s linear;
+}
