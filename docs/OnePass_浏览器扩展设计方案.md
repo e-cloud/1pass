@@ -1,7 +1,9 @@
 # OnePass 浏览器扩展设计方案
 
-> 状态：设计候选，待仓库核查与实现验收。2026-12-15。
+> 状态：原始设计候选（2026-12-15）；已按实施任务书完成本地实现与自动化验收（2026-12-16），人工待验收项见实施验收总结。
 > 本文替代此前误解需求所产生的《OnePass Tools 扩展工具集设计方案》。本次仅设计浏览器扩展，作为旧 Bookmarklet 的替代。不是辅助工具集，不是另一个密码管理器。
+
+> **实施核对（2026-12-16）**：本文中的早期候选决策已按实施任务书落地并核对。协议仍为正式冻结的 `onepass-modern-v1`，V1 当前发行版本为 `1.0.1`。实际实现位于同仓库 [`extension/`](../extension/)，安装、使用与恢复说明见 [`docs/BROWSER_EXTENSION.md`](BROWSER_EXTENSION.md)，逐项验收与遗留人工项见 [`docs/OnePass_浏览器扩展实施与验收总结.md`](OnePass_浏览器扩展实施与验收总结.md)，最终 PWA/扩展交叉验证见 [`docs/OnePass_PWA与浏览器扩展交叉验证及最终验收报告.md`](OnePass_PWA与浏览器扩展交叉验证及最终验收报告.md)。与早期文本冲突之处以第 17 节和实际代码为准；历史决策文本保留不删。
 
 ## 1. 背景与目标
 
@@ -107,14 +109,15 @@ OnePass/
   "manifest_version": 3,
   "name": "OnePass",
   "version": "1.0.0",
-  "description": "Generate deterministic passwords locally for the current website.",
+  "description": "OnePass 浏览器扩展：离线生成与 OnePass V1 完全一致的快捷密码。",
+  "minimum_chrome_version": "102",
   "permissions": ["activeTab", "storage"],
   "action": {
     "default_title": "OnePass",
     "default_popup": "popup.html",
-    "default_icon": {"16": "icons/16.png", "32": "icons/32.png"}
+    "default_icon": {"16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png"}
   },
-  "icons": {"16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png"},
+  "icons": {"16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png"},
   "options_ui": {"page": "options.html", "open_in_tab": true},
   "commands": {
     "_execute_action": {
@@ -127,7 +130,7 @@ OnePass/
 }
 ```
 
-说明：CSP 是拟定严格配置，必须实际安装验证 Chrome/Edge 是否接受、Worker/WASM 是否正常、哪些资源加载受限；不能照搬 PWA 的 meta CSP。`connect-src 'self'` 只用于加载扩展内部 WASM/资源，不代表可访问互联网；禁止网络请求的代码审计与实测仍必要。若浏览器不接受某条声明，须记录具体限制与等效保护，不允许放宽到远程脚本或 unsafe-eval。Manifest 的版本字段、快捷键冲突、最低浏览器版本均以实际测试定稿。
+说明：上述 CSP 已在 Chrome/Edge 实际加载验证，Worker/WASM 与黄金向量运行正常；不能照搬 PWA 的 meta CSP。`connect-src 'self'` 只用于加载扩展内部 WASM/资源，不代表可访问互联网；禁止网络请求的代码审计与实测仍必要。`minimum_chrome_version` 的 `102` 只是依据 `chrome.storage.local.setAccessLevel` 等 API 确定的声明下限，本次实际验证通过的桌面版本为 Chrome `159.0.8154.58` 与 Edge `159.0.4402.55`（2026-12-16），不得据此宣称 102 已完成完整兼容验证。`permissions` 仅含 `activeTab`、`storage`；`action`、`icons`、`options_ui`、`commands`、`content_security_policy`、`minimum_chrome_version` 都是 manifest 结构字段，不是权限。首版未申请 `tabs`、`host_permissions` 等，并已在实际构建产物中核对。
 
 | 权限 | 决策 |
 |---|---|
@@ -158,7 +161,9 @@ OnePass/
 | https://www.example.co.uk/... | example.co.uk |
 | https://alice.github.io/... | 采用固定 PSL 的 private domain 规则，不能擅自降为 github.io |
 | IDN 域名 | 显示实际规范化后的 ASCII/Punycode 标识，避免相似字符误认 |
-| IP / localhost / 未知后缀 | 完全遵循 V1 规则，并明确提示确认 |
+| IPv4 / IPv6 | 按 V1 规则生成 Site ID，`needsConfirmation=true`，用户确认后才允许生成 |
+| localhost | 按 V1 规则 Site ID 为 `localhost`，无需额外确认 |
+| 公共后缀本身、未知后缀、内网域名等回退 | 按 V1 规则回退为规范 Hostname，`needsConfirmation=true` 并提示确认；已知 ICANN/私有后缀（如 github.io 租户）按 eTLD+1 规则处理 |
 | chrome://、edge://、about:、file:、扩展页等 | 不从不可读/不支持的 URL 推导；提供手动输入 |
 | HTTP 页面 | 明确提示站点连接不安全，不自动发送任何密码 |
 
@@ -166,11 +171,11 @@ OnePass/
 
 ### 6.2 手动标识与第三方登录
 
-用户可切换手动 Site ID（如 keepass-personal-vault、同域不同服务等），沿用 V1 原样 NFC 规则，不做自动小写、trim 或域名转换。自动与手动两种模式明确标识，切换立即使旧结果失效。手动标识与当前站点不同时给出明显提示；这是用户主动覆盖，不是自动映射。SSO、iframe 和跨域登录只采用顶层页面作为自动来源，不自动猜测内部登录框归属。
+用户可切换手动 Site ID（如 keepass-personal-vault、同域不同服务等）。实施时已核实：当前 PWA `GenerateView.vue` 的普通手动输入会对首尾空白执行 `.trim()`（不做自动小写或域名转换）；首版扩展的普通手动输入与 PWA 保持一致，同样执行 `.trim()`。**完整生成参数文件不同**：其中的 Site ID 已是确定的派生参数，V1 与扩展均原样保留（不 trim、不 NFC、不转域名、不解析域名），仅拒绝纯空白。手动输入在空/首尾空白等边界上的最终派生输入以实际跨端对照测试为准。自动与手动两种模式明确标识，切换立即使旧结果失效。手动标识与当前站点不同时给出明显提示；这是用户主动覆盖，不是自动映射。SSO、iframe 和跨域登录只采用顶层页面作为自动来源，不自动猜测内部登录框归属。
 
 ### 6.3 标签页与导航变化
 
-自动模式下，生成前与复制前重新检查当前 tab 与原快照。若授权已失效、tabId/origin 变化或自动 Site ID 不一致，取消正在进行的计算并清空主密码和结果，要求重新打开或刷新标识后输入。可在弹窗存活时监听 `tabs.onUpdated` / `tabs.onActivated`（仅现有授权能提供的数据，不扩权）提前失效；事件缺失不能当作授权有效，提交时重查仍必须执行。同 origin 下仅路径变化且协议 Site ID 不变，不必重置。手动模式无 URL 绑定时要标明“手动标识，未验证粘贴目标”。手动模式仍不应跨标签页静默继续复制原结果。
+自动模式下，生成前与复制前重新检查当前 tab 与原快照。若授权已失效、tabId/origin 变化或自动 Site ID 不一致，取消正在进行的计算并清空主密码和结果，要求重新打开或刷新标识后输入。首版实现采用“弹窗打开时的 tab 快照 + 生成前/复制前重查 + 请求失效”的简单机制，不引入后台或复杂导航监听；事件缺失不能当作授权有效，提交时重查仍必须执行。同 origin 下仅路径变化且协议 Site ID 不变，不必重置。手动模式无 URL 绑定时要标明“手动标识，未验证粘贴目标”。手动模式仍不应跨标签页静默继续复制原结果。
 
 复制到剪贴板与用户实际粘贴之间存在时间差；扩展不可能保证最终粘贴目标，尤其无法防范恶意网页读取用户主动粘贴的密码。不宣称能阻止钓鱼或系统级剪贴板攻击。
 
@@ -220,6 +225,8 @@ PWA 与扩展处于不同 origin，浏览器不会自然共享 localStorage；�
 扩展优先采用 `chrome.storage.local` 仅保存非秘密配置、必要的历史配置和极少量 UI 偏好。其本地数据并非自动加密，也可能被拥有设备访问权限的人取得；禁止持久化主密码、派生主密钥、最终密码、主密码校验值、完整 URL、站点历史、临时生成参数。禁用 storage.sync；不使用 storage.session 保存秘密。Chromium 支持时将 storage.local 限制为 TRUSTED_CONTEXTS，首版本身亦无 content scripts。
 
 并发：popup、设置页、完整生成页可能同时存在。所有配置写入统一入口，使用同一 Web Lock（先验证扩展页面支持）并在锁内重读最新状态，比较操作开始时固定的预期版本，再备份、写入、读回校验。旧配置保留遵守 V1 现有备份政策，不自动删历史；扩展仅操作自己的命名空间。禁止先读取新版本并偷偷更新旧编辑快照。发生外部配置改变时取消或丢弃计算结果、提示重新读取；复制前重查配置版本。Web Locks 不可用时，允许基于已有有效配置生成和一次性导入参数生成，但禁用不能安全协调的持久写操作；不要自造不可靠锁。若异步 storage 改造过大，阶段 0 可评估在扩展 origin 使用现有本地存储适配器的低风险方案，但不得同时维护两份权威状态，需明确选择与测试。
+
+首版实现核对：扩展使用 `chrome.storage.local` 的独立存储（`onepass.extension.store`）与备份键（`onepass.extension.backup.*`），不读写 PWA 的 `localStorage` 或 Vue 状态层，PWA 既有存储保持原状。扩展仅持久化一份活动全局配置与必要备份（当前不持久化 UI 偏好），禁用 `storage.sync`；所有持久写操作集中在设置页，经同一 Web Lock 和“操作开始时固定的版本 token”比较，写入后回读校验；无 Web Locks 时禁用持久写操作，只保留读取与临时生成。损坏/未知数据明确报错且不自动覆盖，显式重置前先备份原始值。实际交换文件格式、校验、指纹与错误语义复用 V1 纯函数，扩展内部存储不改变该格式。
 
 清空/替换活动配置需要用户明确确认，备份失败阻止变更。扩展卸载、浏览器重装或扩展 ID 改变可能丢失存储；外部 JSON 是恢复材料，不能把浏览器持久存储当成唯一备份。
 
@@ -280,13 +287,17 @@ Clipboard 是系统共享资源。手工粘贴是首版正常操作；不读取�
 
 本地验证：解压 ZIP，通过 chrome://extensions 或 edge://extensions 的开发者模式加载解压后的扩展，不能把 ZIP 当成普通网页。该方式适用于开发与自用验证，受浏览器版本和企业策略限制。Chrome Web Store 与 Microsoft Edge Add-ons 正式发布由用户授权并按商店实际要求提交；ZIP 不等于商店签名包。商店发布后验证实际安装的版本、权限、黄金向量及离线行为。未经用户授权，不进行推送、发 Tag、商店上传或修改生产 Pages。
 
+首版实际实现：源码位于 `extension/`，入口为 `popup.html`、`options.html`、`generator.html`；测试脚本位于 `scripts/test-extension.mjs` 与 `scripts/test-extension-proto.mjs`（Puppeteer 体系），打包与包校验脚本位于 `scripts/extension/`，根命令为 `build:extension`、`test:extension`、`package:extension`、`verify:extension`。直接复用 V1 的密码学与派生模块（`v1/src/crypto/protocol.mjs`、`kdf.mjs`、`domain.mjs`、`v1/src/lib/domain.ts`、`policy.mjs`、`exception.mjs`、`argon2.ts`、`profile.ts` 的纯函数与 `v1/src/worker.ts`）；为完整参数组装抽取了共享纯函数 `buildExceptionDocument`，V1 的 `GenerateView.vue` 也调用同一函数，不再各维护一套格式。扩展不引用 PWA 的状态层、App 或 Service Worker。`extension/package.json` 与 `extension/package-lock.json` 固定扩展依赖与锁文件。
+
 扩展 ID 变更、卸载重装可能导致本地配置无法访问，更新前保留外部配置。升级时不要静默修改配置或协议，保留历史备份，升级失败明确提示而非新建 Salt。自动商店更新机制与 PWA SW 更新不同，不能保证每次更新前用户确认；高安全需求可保留经过验证的自用离线包。回滚不假定商店支持任意降级，优先可验证的修复版本；保存旧产物、外部配置和兼容性记录。SHA-256 校验值须来自可信独立渠道才有来源认证价值；不声称哈希等于数字签名。
 
 Firefox 后续适配尽量共享源码，使用小型宿主 API 适配和目标 manifest 差异。首版无需 background，避免 Chrome/Firefox 后台机制差异；不要为未实现平台提前引入复杂框架。Firefox/Android/Safari 未实测不列为首版 Chromium 的隐性失败，但文档必须明确支持范围。
 
 ## 13. 测试与验收矩阵
 
-自动化优先沿用既有测试框架。Playwright 扩展测试采用 bundled Chromium + persistent context，加载实际最终扩展目录。直接打开 popup.html 可以验证部分 UI 与计算，但不能替代真实工具栏点击产生 activeTab 授权的测试；需增加真实浏览器人工验收或受支持的自动化路径。Chrome/Edge 实际安装及剪贴板与快捷键测试分别记录。所有测试使用虚构数据，禁止真实密码。
+自动化优先沿用既有 Puppeteer 测试体系（`puppeteer-core` + 本机 Chrome/Edge），不新增 Playwright 或其他浏览器自动化框架。本机 Chrome 159 已忽略旧式 `--load-extension` 参数，测试改用 CDP `Extensions.loadUnpacked` 加载实际最终扩展目录、通过 `Extensions.triggerAction` 自动化工具栏触发与 activeTab 授权；直接打开 popup.html 可验证部分 UI 与计算，但不能替代真实工具栏触发测试。物理鼠标点击工具栏、物理快捷键、系统原生文件选择对话框、下载 UI 与外部应用真实粘贴等仍列明确人工验收步骤。Chrome/Edge 实际安装及剪贴板与快捷键测试分别记录。所有测试使用虚构数据，禁止真实密码。
+
+说明：本文早期矩阵使用 E01–E28 编号；最终实施任务书新增 A01–A26 验收表，覆盖同一风险集合但检查项更贴近交付物。最终以 [`docs/OnePass_浏览器扩展实施与验收总结.md`](OnePass_浏览器扩展实施与验收总结.md) 中的 A01–A26 实际状态为准，E 编号保留用于历史追溯。
 
 | ID | 验收内容 | 通过条件 |
 |---|---|---|
@@ -349,7 +360,7 @@ E28 的 KeePass 测试可使用独立测试工具或真实客户端，扩展不�
 
 首版应交付：同仓库 extension 源码、必要最小共享模块、独立构建命令、Chromium 扩展 ZIP、安装说明、PWA 配置迁移指南、方案 B 恢复说明、正式黄金向量测试及完整门禁报告。现有 V0/V1 发行物、路径与密码结果不变。
 
-本设计的默认决策：Chrome/Edge 优先；本地完整计算而非网页跳转；Popup + 设置/完整生成页；只读当前标签页；显式复制，不自动填充；文件互通而非自动同步；单活动配置；B 临时使用；不缓存主密码或主密钥；无后台 Service Worker；无需新协议。上述是为降低权限和维护成本所作的设计选择，尚未实施。若用户明确要求不同交互（例如一键填入），应单独修订对应需求，而非隐式增加权限。
+本设计的默认决策：Chrome/Edge 优先；本地完整计算而非网页跳转；Popup + 设置/完整生成页；只读当前标签页；显式复制，不自动填充；文件互通而非自动同步；单活动配置；B 临时使用；不缓存主密码或主密钥；无后台 Service Worker；无需新协议。上述是为降低权限和维护成本所作的设计选择，首版已完成本地实现；实际结果与人工待验收项见第 17 节及实施验收总结。若用户明确要求不同交互（例如一键填入），应单独修订对应需求，而非隐式增加权限。
 
 判断标准：只要用户在 PWA 中已能恢复原密码，导入相同配置后，扩展应在当前网站用更少步骤生成相同密码；即使扩展停止维护或卸载，仍可用 PWA 与外部恢复材料复现所有密码。扩展是快捷入口，不成为新的恢复单点。
 
@@ -368,3 +379,11 @@ E28 的 KeePass 测试可使用独立测试工具或真实客户端，扩展不�
 - MDN 跨浏览器后台机制：https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/background
 - Playwright 扩展测试：https://playwright.dev/docs/chrome-extensions
 - 内部依据：OnePass V1 现有冻结候选、正式发行报告及《个人密码管理与灾难恢复方案 B》（真实仓库内容待核查）。
+
+## 17. 实施核对记录（2026-12-16）
+
+首版已完成本地实现与自动化验收，源码位于 `extension/`，独立构建产物位于 `extension/dist/`，正式发行候选为 `release/onepass-extension-chromium-1.0.0.zip`。入口为 `popup.html`、`options.html`、`generator.html`；Manifest V3，权限仅为 `activeTab` 与 `storage`，无背景 Service Worker、Content Script、`host_permissions`、`tabs`、剪贴板读写权限或远程资源；`minimum_chrome_version` 为 `102`（依据所用 API 的声明下限，不代表完整兼容验证），实际测试版本为 Chrome `159.0.8154.58` 与 Edge `159.0.4402.55`。CSP 采用扩展 Manifest 的 `extension_pages`，Worker 与 WASM 均随包交付并在实际扩展页面运行。
+
+协议仍为正式冻结的 `onepass-modern-v1`，V1 当前发行版本为 `1.0.1`，V0 为 `0.5.2`。扩展直接复用 V1 的 `protocol.mjs`、`kdf.mjs`、`domain.mjs`、`domain.ts`、`policy.mjs`、`argon2.ts`、`worker.ts`、`profile.ts` 纯函数、主样式与 `PolicyEditor.vue`/`Icon.vue`；为完整生成参数组装在 `v1/src/lib/exception.mjs` 抽取了 `buildExceptionDocument`，V1 `GenerateView.vue` 与扩展共用同一函数，其余 V1 修改仅为该函数的类型声明与 4 条单元测试，未修改冻结算法、黄金向量或历史密码输出。扩展内部使用 `chrome.storage.local` 保存一份活动全局配置与必要备份，写入使用 Web Locks、操作开始版本校验与回读验证；临时完整参数（含方案 B 的 Salt B）不写入存储、不污染活动配置，关闭完整生成页即丢弃。
+
+普通手动 Site ID 与当前 PWA 一致在界面边界执行 `.trim()`；完整生成参数文件的 Site ID 原样保留（不 trim、不转换大小写或域名），两侧行为由 A04/A05 跨端对照测试验证。`localhost`、IP、未知后缀等确认规则直接取用 V1 域名解析器返回值，不另设规则。真实工具栏/快捷键的物理点击与物理按键、系统原生剪贴板的真实写入与外部应用粘贴、手工解压安装/卸载重装及视觉与读屏检查为明确列出的人工验收项；自动化只验证其可测部分，未完成前不把本地发行候选标记为最终正式发行通过。逐项 A01–A26 状态、最终门禁结果与人工步骤见 [`docs/OnePass_浏览器扩展实施与验收总结.md`](OnePass_浏览器扩展实施与验收总结.md)。

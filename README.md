@@ -7,6 +7,7 @@ OnePass 是一个纯静态、无服务器的确定性密码生成器：在本地
 - **V1（Modern，`1.0.1`）**：`v1/`，Vue 3 + TypeScript + Vite，Argon2id（Worker + WASM）派生，协议已 **正式冻结**。
 - **V0（Legacy，`0.5.2`）**：`v0/`，冻结基线，仅缺陷修复，不再演进。
 - **根入口**：`site/`，版本选择页；无 Service Worker，不加载任何 v0/v1 业务脚本。
+- **浏览器扩展（可选，`1.0.0`）**：`extension/`，Chromium Manifest V3 快捷生成入口，使用 V1 冻结协议与共享模块，最小权限、离线运行；独立构建，不改变 PWA 与 Pages 发行物。
 
 > 本仓库源自 [1pass4all](https://github.com/hzheng/1pass4all) 的早期 OnePass 实现，新的 V1 已重写算法与交互。
 
@@ -26,8 +27,10 @@ OnePass 是一个纯静态、无服务器的确定性密码生成器：在本地
 npm ci
 npm ci --prefix v1
 npm ci --prefix v0 --ignore-scripts
+npm ci --prefix extension
 
 npm run build        # 依次构建 v1 → v0 → 根入口，产物在 dist/
+npm run build:extension  # 可选：构建 Chromium 扩展，产物在 extension/dist/
 npm run serve        # http://127.0.0.1:48100
 ```
 
@@ -45,6 +48,9 @@ npm run ci:integrity            # 文档/依赖锁定/WASM/向量哈希/敏感�
 npm run test:deploy             # 发布/部署验证脚本单元测试
 npm run release:package         # 生成发行包（需先有门禁结果）
 npm run release:verify          # 解包复验（134 条校验和）
+npm run test:extension          # 扩展 Puppeteer 测试（需先构建扩展；Chrome/Edge）
+npm run package:extension       # 生成扩展发行候选 ZIP
+npm run verify:extension        # 校验扩展 ZIP 结构/权限/CSP/元数据
 ```
 
 完整命令、门禁与固定哈希见 [`docs/CI.md`](docs/CI.md)；构建/打包/验证的发行流程见 [`docs/RELEASE.md`](docs/RELEASE.md)。
@@ -55,6 +61,7 @@ npm run release:verify          # 解包复验（134 条校验和）
 1pass/
 ├─ v1/                  # Modern 1.0.0：Vue 3 + TS + Vite，Argon2id Worker/WASM
 ├─ v0/                  # Legacy 0.5.2 冻结基线（仅缺陷修复）
+├─ extension/           # Chromium 浏览器扩展（独立构建，V1 共享密码学/域名/配置纯函数）
 ├─ site/                # 根入口版本选择页（无 SW、无业务脚本）
 ├─ scripts/             # 构建、测试、发布与 CI 脚本
 ├─ docs/                # 最终文档集（见下）
@@ -78,6 +85,9 @@ npm run release:verify          # 解包复验（134 条校验和）
 | [`docs/MIGRATION_v0_to_v1.md`](docs/MIGRATION_v0_to_v1.md) | V0 → V1 数据迁移规则与兼容结论 |
 | [`docs/CI.md`](docs/CI.md) | CI 门禁、本地等价命令与固定哈希 |
 | [`docs/RELEASE.md`](docs/RELEASE.md) | 发行事实、产物、哈希、验证矩阵、回滚与 GitHub Actions 正式部署操作（§9） |
+| [`docs/OnePass_浏览器扩展设计方案.md`](docs/OnePass_浏览器扩展设计方案.md) | 浏览器扩展设计与实施核对（权限、协议共享、存储、验收矩阵） |
+| [`docs/BROWSER_EXTENSION.md`](docs/BROWSER_EXTENSION.md) | 扩展安装、使用、恢复与双 Salt 方案 B 操作说明 |
+| [`docs/OnePass_浏览器扩展实施与验收总结.md`](docs/OnePass_浏览器扩展实施与验收总结.md) | 扩展实际实施结果、平台验证、A01–A26 状态与发行候选信息 |
 | [`validation/stage1/README.md`](validation/stage1/README.md) | Stage 1 独立复核入口（向量 / Python 参考实现 / wasm-poc） |
 
 ## 验证摘要

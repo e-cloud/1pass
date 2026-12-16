@@ -1,9 +1,9 @@
 # CI 门禁说明
 
-> 状态：**已定义**（`.github/workflows/ci.yml` 与独立的 `.github/workflows/deploy.yml`；CI 触发 push / PR / 手动触发，Deploy 由正式标签 CI 完成事件或手动补发触发。本轮未在远程触发 CI/部署，正式上线由维护者决定）
+> 状态：**已定义**（`.github/workflows/ci.yml`、独立的 `.github/workflows/extension-ci.yml` 与独立的 `.github/workflows/deploy.yml`；CI 触发 push / PR / 手动触发，Extension CI 按扩展相关路径独立触发，Deploy 由正式标签 CI 完成事件或手动补发触发。本轮未在远程触发 CI、Extension CI 或部署，正式上线由维护者决定）
 > 原则：CI 只验证“已声明的契约”；协议已正式冻结，向量/哈希/WASM 的变更需要新协议标识与授权提交。产物与证据必须可追溯。
 
-## 1. 五个 Job
+## 1. 五个 Job 与独立扩展工作流
 
 | Job | 依赖 | 做什么 | 失败意味着 |
 | --- | --- | --- | --- |
@@ -14,6 +14,8 @@
 | `prod` | `build` | 通过 artifact ID 下载同一份正式 dist；生产冒烟（11 项）针对 `artifacts/dist` 与 `/v1/`；静态托管等价（17 项）验证完整根入口/子路径/SW scope；跨版本更新（13 项）以 `artifacts/dist/v1` 作为构建 A，构建 B 为独立生产构建 | 正式产物被 E2E 钩子污染、静态托管/离线行为回归、SW 更新接管失败 |
 
 **产物链路**：`build` 是唯一正式站点构建；`e2e` 的根入口测试与 `prod` 全部针对下载的同一份 artifact。V1 E2E 的诊断钩子不允许进入生产包，因此单独构建；`test-pwa-update.mjs` 的构建 B 也独立构建，用于验证更新协议，但构建 A 始终是正式 artifact。CI 只读仓库权限，不承担部署职责。
+
+`.github/workflows/extension-ci.yml` 是独立于上述五个 Job 与 Deploy 的工作流：安装根与扩展依赖，运行扩展类型检查/构建、`test:extension:package`、`package:extension` 与 `verify:extension`，并上传扩展 ZIP/元数据 artifact。它不参与 `deploy.yml` 的 `workflow_run` 判定，因此扩展尚未正式发行或人工验收未完成不会阻塞现有 Pages 发布；真实 Chrome/Edge 的物理工具栏、系统剪贴板和安装验收仍按扩展验收总结中的 Windows 人工步骤执行，不在 CI 中执行。
 
 ## 2. 本地等价命令
 
@@ -62,6 +64,14 @@ node scripts/release/final-gate.mjs
 npm run release:package
 npm run release:archive
 npm run release:verify
+
+# 扩展（独立构建与打包；Windows 本机还可运行 Puppeteer E2E 与人工验收）
+npm ci --prefix extension
+npm run build:extension
+npm run test:extension:package
+npm run test:extension -- --dist extension/dist --browser=both
+npm run package:extension
+npm run verify:extension
 ```
 
 测试与门禁的原始输出（JSON/日志/截图）默认写入本地 `reports/`，该目录被 `.gitignore` 忽略，不进入仓库。历史归档分为两类：Stage 1–5 研发阶段与基线证据在 `e86e213`；发行构建 `mxnfby3e` 的最终门禁与包内验证记录在 `db4f61f`（如 `git show db4f61f:reports/Stage5_FinalClosure/gate-results.json`）。
@@ -80,9 +90,9 @@ npm run release:verify
 
 `check-integrity.mjs` 同时校验：
 
-- 最终文档集齐备：`README.md`、`docs/Technical_Design.md`、`docs/PROTOCOL.md`、`docs/SECURITY_MODEL_V1.md`、`docs/DEPLOY_STRUCTURE.md`、`docs/MIGRATION_v0_to_v1.md`、`docs/CI.md`、`docs/RELEASE.md`。
+- 最终文档集齐备：`README.md`、`docs/Technical_Design.md`、`docs/PROTOCOL.md`、`docs/SECURITY_MODEL_V1.md`、`docs/DEPLOY_STRUCTURE.md`、`docs/MIGRATION_v0_to_v1.md`、`docs/CI.md`、`docs/RELEASE.md`、`docs/BROWSER_EXTENSION.md`。
 - `docs/PROTOCOL.md` 含 `FROZEN` 与 `onepass-modern-v1`；`golden_vectors.json` 的 `status=FROZEN`、协议标识正确；PF-001 为 `F5C5-70C8-9E20`。
-- 三处 `package-lock.json` 与依赖锁定一致；WASM 与向量文件哈希未变；未提交 `dist/`、`node_modules/`、`reports/`；`.gitignore` 覆盖上述目录。
+- 四处 `package-lock.json`（根、v0、v1、extension）与依赖锁定一致（扩展的 `argon2id=1.0.1`、`tldts=7.6.7` 精确校验）；WASM 与向量文件哈希未变；未提交 `dist/`、`node_modules/`、`reports/`；`.gitignore` 覆盖上述目录。
 - 敏感串扫描（token/私钥等）。
 
 更新规则：**只有**协议冻结、重新生成向量或升级依赖时才能改哈希；同一次提交必须同时更新本文件、`check-integrity.mjs` 与相关验证记录，并在提交信息里写明原因。
