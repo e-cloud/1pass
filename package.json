@@ -20,6 +20,8 @@
     "release:package": "node scripts/release/package.mjs",
     "release:archive": "node scripts/release/archive.mjs",
     "release:verify": "node scripts/release/verify-package.mjs",
+    "bump:version": "node scripts/release/bump-version.mjs",
+    "test:version": "node --test scripts/release/bump-version.test.mjs",
     "package:extension": "node scripts/extension/package-extension.mjs",
     "verify:extension": "node scripts/extension/verify-extension-package.mjs",
     "test:extension:package": "node --test scripts/extension/extension-package.test.mjs",

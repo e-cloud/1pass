@@ -1,6 +1,6 @@
 # OnePass 浏览器扩展安装、使用与恢复说明
 
-本文对应 OnePass Chromium 扩展（Manifest V3，扩展版本 `1.1.0`，协议 `onepass-modern-v1`）。扩展只是 OnePass V1 的浏览器快捷入口，不是新的密码管理器或密码学协议；它不保存主密码、不自动填充、不注入网页，也不改变已冻结的 V1 行为。V1 当前发行版本为 `1.1.0`，Android 继续使用现有 V1 PWA。
+本文对应 OnePass Chromium 扩展（Manifest V3，扩展版本 `1.1.1`，协议 `onepass-modern-v1`）。扩展只是 OnePass V1 的浏览器快捷入口，不是新的密码管理器或密码学协议；它不保存主密码、不自动填充、不注入网页，也不改变已冻结的 V1 行为。V1 当前发行版本为 `1.1.1`，Android 继续使用现有 V1 PWA。
 
 > 最终 PWA/扩展双向交叉验证、运行时专项、最终产物 SHA-256 与 A01–A26 更新状态见 [`docs/OnePass_PWA与浏览器扩展交叉验证及最终验收报告.md`](OnePass_PWA与浏览器扩展交叉验证及最终验收报告.md)；实施阶段的安装、恢复与人工验收说明仍见 [`docs/OnePass_浏览器扩展实施与验收总结.md`](OnePass_浏览器扩展实施与验收总结.md)。
 
@@ -8,7 +8,7 @@
 
 - 支持并实际验证：Windows 10 上 Chrome `159.0.8154.58`、Microsoft Edge `159.0.4402.55`（2026-12-16）。manifest 的 `minimum_chrome_version` 为 `102`，这是依据所用的扩展 API 确定的声明下限，不代表已在 102 完成完整兼容验证。
 - 首版不提供 Firefox、Safari、Android 浏览器扩展。
-- 本地发行候选为 `onepass-extension-chromium-1.1.0.zip`，ZIP 根目录直接包含 `manifest.json`，只包含运行时文件（HTML、JS、CSS、Worker、WASM、图标、必要许可证）。对应 SHA-256、扩展版本、协议版本与源码状态见实施验收总结及打包元数据。
+- 本地发行候选为 `onepass-extension-chromium-1.1.1.zip`，ZIP 根目录直接包含 `manifest.json`，只包含运行时文件（HTML、JS、CSS、Worker、WASM、图标、必要许可证）。对应 SHA-256、扩展版本、协议版本与源码状态见实施验收总结及打包元数据。
 - ZIP 不是商店签名包，不能当网页直接打开；需解压后以“已解压的扩展程序”加载。正式上架商店前不得把它称作商店安装包。
 
 安装步骤：

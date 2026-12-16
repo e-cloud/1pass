@@ -132,7 +132,7 @@ function dismissNotice(): void {
       </div>
 
       <div class="flex shrink-0 items-center gap-2">
-        <span v-if="state.view !== 'settings'" class="badge badge-accent" title="正式版本，协议已冻结">v1.1.0</span>
+        <span v-if="state.view !== 'settings'" class="badge badge-accent" title="正式版本，协议已冻结">v1.1.1</span>
         <button
           v-if="state.view !== 'settings'"
           type="button"
@@ -187,7 +187,7 @@ function dismissNotice(): void {
     <SettingsView v-else />
 
     <footer class="mt-5 flex items-center justify-between gap-3 text-[12px] text-muted">
-      <span>OnePass V1 · v1.1.0 · 协议已冻结</span>
+      <span>OnePass V1 · v1.1.1 · 协议已冻结</span>
       <a class="link inline-flex items-center gap-1" href="../"><Icon name="arrow-left" :size="12" /> 返回入口</a>
     </footer>
   </div>

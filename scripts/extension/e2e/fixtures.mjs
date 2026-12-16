@@ -17,7 +17,7 @@ export const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
 export const PROTOCOL_ID = "onepass-modern-v1";
 export const DOMAIN_RULE_ID = "modern-domain-v1";
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.1.1";
 
 export const GOLDEN_SALT_B64 = "AAECAwQFBgcICQoLDA0ODw"; // 字节 0..15
 /**

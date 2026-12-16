@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OnePass",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "OnePass 浏览器扩展：离线生成与 OnePass V1 完全一致的快捷密码。",
   "minimum_chrome_version": "102",
   "permissions": ["activeTab", "storage"],

@@ -38,7 +38,7 @@ export const PROTOCOL_ID = "onepass-modern-v1";
  */
 export const FINGERPRINT_PROTOCOL = PROTOCOL_ID;
 export const DOMAIN_RULE_ID = "modern-domain-v1";
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.1.1";
 /** 旧存储备份键前缀：迁移前把整份原始文本留档。 */
 export const BACKUP_KEY_PREFIX = "onepass.v1.store.backup.";
 
