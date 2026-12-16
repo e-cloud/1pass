@@ -7,6 +7,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:v0": "node scripts/build-v0.mjs",
+    "build:extension": "npm --prefix extension run build",
+    "test:extension": "node scripts/test-extension.mjs",
     "serve": "node scripts/serve-dist.mjs",
     "test:pwa": "node scripts/test-pwa.mjs",
     "test:root": "node scripts/test-root.mjs",
@@ -18,6 +20,9 @@
     "release:package": "node scripts/release/package.mjs",
     "release:archive": "node scripts/release/archive.mjs",
     "release:verify": "node scripts/release/verify-package.mjs",
+    "package:extension": "node scripts/extension/package-extension.mjs",
+    "verify:extension": "node scripts/extension/verify-extension-package.mjs",
+    "test:extension:package": "node --test scripts/extension/extension-package.test.mjs",
     "ci:integrity": "node scripts/ci/check-integrity.mjs",
     "ci:dist": "node scripts/ci/verify-dist.mjs",
     "test:deploy": "node --test scripts/deploy/verify-release.test.mjs scripts/deploy/github.test.mjs scripts/deploy/workflow.test.mjs",

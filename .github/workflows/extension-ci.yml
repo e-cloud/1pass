@@ -1,0 +1,88 @@
+name: Extension CI
+
+# 独立于 CI/Deploy 工作流：本工作流只构建与校验浏览器扩展发行候选，
+# 不参与 Deploy 的 workflow_run 判定，也不阻塞现有 Pages 发布。
+on:
+  push:
+    paths:
+      - "extension/**"
+      - "v1/src/crypto/**"
+      - "v1/src/lib/**"
+      - "v1/src/env.d.ts"
+      - "v1/src/components/GenerateView.vue"
+      - "v1/src/components/PolicyEditor.vue"
+      - "v1/src/components/Icon.vue"
+      - "v1/src/worker.ts"
+      - "v1/package.json"
+      - "v1/package-lock.json"
+      - "scripts/extension/**"
+      - "scripts/test-extension.mjs"
+      - "scripts/lib/extension-browser.mjs"
+      - "scripts/lib/browser.mjs"
+      - "scripts/ci/check-integrity.mjs"
+      - ".github/workflows/extension-ci.yml"
+      - "package.json"
+      - "package-lock.json"
+  pull_request:
+    paths:
+      - "extension/**"
+      - "v1/src/crypto/**"
+      - "v1/src/lib/**"
+      - "v1/src/env.d.ts"
+      - "v1/src/components/GenerateView.vue"
+      - "v1/src/components/PolicyEditor.vue"
+      - "v1/src/components/Icon.vue"
+      - "v1/src/worker.ts"
+      - "v1/package.json"
+      - "v1/package-lock.json"
+      - "scripts/extension/**"
+      - "scripts/test-extension.mjs"
+      - "scripts/lib/extension-browser.mjs"
+      - "scripts/lib/browser.mjs"
+      - "scripts/ci/check-integrity.mjs"
+      - ".github/workflows/extension-ci.yml"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extension-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  extension-build:
+    name: extension（类型检查 / 构建 / 打包校验）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            extension/package-lock.json
+      - name: 安装根与扩展依赖
+        run: |
+          npm ci
+          npm ci --prefix extension
+      - name: 扩展类型检查与生产构建
+        run: npm run build:extension
+      - name: 扩展打包脚本单元测试
+        run: npm run test:extension:package
+      - name: 生成扩展发行候选 ZIP 并校验
+        run: |
+          npm run package:extension
+          npm run verify:extension
+      - name: 上传扩展发行候选
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extension-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            release/onepass-extension-*.zip
+            release/onepass-extension-*.json
+          if-no-files-found: error
+          retention-days: 90

@@ -66,5 +66,7 @@ release/
 v1/dist-prod/
 v1/dist-prodB/
 v1/dist-e2e/
+# 浏览器扩展原型构建产物（仅本地验证，不入库）
+extension/dist-proto/
 # TypeScript 增量构建缓存（生成物，不入库）
 *.tsbuildinfo

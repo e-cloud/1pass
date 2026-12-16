@@ -4,7 +4,7 @@
  *
  * 覆盖：
  * 1. 最终关键文档与协议向量存在，且协议状态仍为正式冻结标识；
- * 2. 依赖与锁文件固定（argon2id / tldts / puppeteer-core / v0 版本）；
+ * 2. 依赖与锁文件固定（v1/扩展 argon2id / tldts、根 puppeteer-core / v0 版本）；
  * 3. WASM 与 Stage 1 向量文件的 SHA-256 与记录一致（供应链可追溯）；
  * 4. 仓库卫生：不提交 dist/node_modules/reports/证书，.gitignore 覆盖产物；
  * 5. 敏感串扫描（私钥、GitHub/AWS/Slack/Google API token）。
@@ -79,6 +79,7 @@ const REQUIRED_FILES = [
   "docs/MIGRATION_v0_to_v1.md",
   "docs/CI.md",
   "docs/RELEASE.md",
+  "docs/BROWSER_EXTENSION.md",
   "validation/stage1/reference/vectors/golden_vectors.json",
   "validation/stage1/reference/vectors/error_vectors.json",
   "validation/stage1/reference/vectors/kdf_cross.json",
@@ -108,13 +109,17 @@ check("正式指纹 PF-001 为 F5C5-70C8-9E20", pf001?.fingerprint === "F5C5-70C
 // 2. 依赖与锁文件固定
 // ---------------------------------------------------------------------------
 const v1Pkg = readJson(abs("v1/package.json"));
+const extensionPkg = readJson(abs("extension/package.json"));
 const rootPkg = readJson(abs("package.json"));
 const v0Pkg = readJson(abs("v0/package.json"));
 const v1Lock = readJson(abs("v1/package-lock.json"));
+const extensionLock = readJson(abs("extension/package-lock.json"));
 const rootLock = readJson(abs("package-lock.json"));
 
 check("v1 密码学依赖精确锁定", v1Pkg.dependencies?.argon2id === "1.0.1" && v1Pkg.dependencies?.tldts === "7.6.7",
   `argon2id=${v1Pkg.dependencies?.argon2id}, tldts=${v1Pkg.dependencies?.tldts}`);
+check("扩展密码学依赖精确锁定", extensionPkg.dependencies?.argon2id === "1.0.1" && extensionPkg.dependencies?.tldts === "7.6.7",
+  `argon2id=${extensionPkg.dependencies?.argon2id}, tldts=${extensionPkg.dependencies?.tldts}`);
 check("根 puppeteer-core 精确锁定", rootPkg.devDependencies?.["puppeteer-core"] === "26.1.0",
   String(rootPkg.devDependencies?.["puppeteer-core"]));
 check("v0 版本固定为 0.5.2", v0Pkg.version === "0.5.2", String(v0Pkg.version));
@@ -122,6 +127,8 @@ check("v0 版本固定为 0.5.2", v0Pkg.version === "0.5.2", String(v0Pkg.versio
 const lockVersion = (lock, name) => lock?.packages?.[`node_modules/${name}`]?.version ?? null;
 check("v1 锁文件 argon2id=1.0.1", lockVersion(v1Lock, "argon2id") === "1.0.1", String(lockVersion(v1Lock, "argon2id")));
 check("v1 锁文件 tldts=7.6.7", lockVersion(v1Lock, "tldts") === "7.6.7", String(lockVersion(v1Lock, "tldts")));
+check("扩展锁文件 argon2id=1.0.1", lockVersion(extensionLock, "argon2id") === "1.0.1", String(lockVersion(extensionLock, "argon2id")));
+check("扩展锁文件 tldts=7.6.7", lockVersion(extensionLock, "tldts") === "7.6.7", String(lockVersion(extensionLock, "tldts")));
 check("根锁文件 puppeteer-core=26.1.0", lockVersion(rootLock, "puppeteer-core") === "26.1.0",
   String(lockVersion(rootLock, "puppeteer-core")));
 
@@ -132,6 +139,7 @@ const floating = (pkg) =>
 const floatingAll = [
   ...floating(rootPkg).map((n) => `root:${n}`),
   ...floating(v1Pkg).map((n) => `v1:${n}`),
+  ...floating(extensionPkg).map((n) => `extension:${n}`),
   ...floating(v0Pkg).map((n) => `v0:${n}`),
 ];
 check("无 latest/* 浮动依赖", floatingAll.length === 0, floatingAll.join(", "));
@@ -180,6 +188,7 @@ if (tracked) {
   const SKIP_PREFIXES = [
     "validation/stage1/reference/vectors/",
     "package-lock.json",
+    "extension/package-lock.json",
     "v0/package-lock.json",
     "v1/package-lock.json",
   ];
