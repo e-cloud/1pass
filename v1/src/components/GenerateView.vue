@@ -24,7 +24,7 @@ import {
 } from "../lib/state";
 import { buildGlobalProfile, APP_VERSION, DOMAIN_RULE_ID, PROTOCOL_ID } from "../lib/profile";
 import { derivePassword, cancelDerivations, terminateWorker } from "../lib/argon2";
-import { parseExceptionMetadata } from "../lib/exception.mjs";
+import { buildExceptionDocument, parseExceptionMetadata } from "../lib/exception.mjs";
 import { b64urlDecodeStrict, PRESETS, OnePassError } from "../crypto/protocol.mjs";
 import { policySummary as describePolicy } from "../lib/policy.mjs";
 import { suggest, describeSuggestion, CONFIRM_REASON_TEXT } from "../lib/domain";
@@ -546,17 +546,7 @@ async function parseAndGenerate(): Promise<void> {
 function currentParamsDocument(): Record<string, unknown> | null {
   const params = effective.value;
   if (!params.saltB64 || !params.siteId) return null;
-  return {
-    protocol: "onepass-modern-v1",
-    profileSalt: params.saltB64,
-    siteId: params.siteId,
-    accountId: params.accountId,
-    revision: params.revision,
-    length: params.length,
-    charset: params.charset,
-    requiredMask: params.requiredMask,
-    appVersion: APP_VERSION,
-  };
+  return buildExceptionDocument(params, APP_VERSION);
 }
 
 /**

@@ -57,6 +57,29 @@ function utf8Length(text) {
 }
 
 /**
+ * 把当前有效派生参数组装成“完整参数/例外元数据”JSON 对象（9 键，键顺序固定）。
+ *
+ * 只做直接字段映射：不 trim、不做 Unicode 规范化、不从其他字段推断，也不修改入参。
+ * PWA 与浏览器扩展必须共用本函数，禁止各自维护同一格式。
+ * @param {Record<string, any>} params 当前有效派生参数（读取 saltB64 / siteId / accountId / revision / length / charset / requiredMask）
+ * @param {string} [appVersion] 应用版本，缺省为空字符串
+ * @returns {{protocol: string, profileSalt: string, siteId: string, accountId: string, revision: number, length: number, charset: string, requiredMask: number, appVersion: string}}
+ */
+export function buildExceptionDocument(params, appVersion = "") {
+  return {
+    protocol: EXCEPTION_PROTOCOL,
+    profileSalt: params.saltB64,
+    siteId: params.siteId,
+    accountId: params.accountId,
+    revision: params.revision,
+    length: params.length,
+    charset: params.charset,
+    requiredMask: params.requiredMask,
+    appVersion,
+  };
+}
+
+/**
  * 解析并校验例外元数据。
  * @param {string} text 用户粘贴的 JSON
  * @returns {ParsedException}

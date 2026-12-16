@@ -9,6 +9,7 @@ import test from "node:test";
 import {
   EXCEPTION_MAX_BYTES,
   EXCEPTION_PROTOCOL,
+  buildExceptionDocument,
   parseExceptionMetadata,
 } from "../src/lib/exception.mjs";
 import { KDF_FIXED } from "../src/crypto/kdf.mjs";
@@ -131,4 +132,86 @@ test("字段取值：salt / revision / length / mask / charset 边界", () => {
 test("解析是纯函数：同一输入多次解析结果一致，且不读取任何外部状态", () => {
   const text = JSON.stringify(baseDoc());
   assert.deepEqual(parseExceptionMetadata(text), parseExceptionMetadata(text));
+});
+
+function buildParams(overrides = {}) {
+  return {
+    saltB64: "AAECAwQFBgcICQoLDA0ODw",
+    siteId: "example.com",
+    accountId: "alice",
+    revision: 3,
+    length: 16,
+    charset: CHARSET,
+    requiredMask: 15,
+    ...overrides,
+  };
+}
+
+test("buildExceptionDocument：组装出恰好 9 个键，JSON 键顺序固定且不泄露入参多余字段", () => {
+  const params = {
+    ...buildParams(),
+    protocol: "not-a-protocol",
+    source: "default",
+    domainRule: "unused",
+  };
+  const doc = buildExceptionDocument(params, "1.0.0");
+  const expected = {
+    protocol: EXCEPTION_PROTOCOL,
+    profileSalt: "AAECAwQFBgcICQoLDA0ODw",
+    siteId: "example.com",
+    accountId: "alice",
+    revision: 3,
+    length: 16,
+    charset: CHARSET,
+    requiredMask: 15,
+    appVersion: "1.0.0",
+  };
+  assert.deepEqual(doc, expected);
+  assert.equal(JSON.stringify(doc), JSON.stringify(expected));
+  assert.deepEqual(Object.keys(doc), [
+    "protocol",
+    "profileSalt",
+    "siteId",
+    "accountId",
+    "revision",
+    "length",
+    "charset",
+    "requiredMask",
+    "appVersion",
+  ]);
+});
+
+test("buildExceptionDocument：siteId 首尾空格、内部空格与组合字符原样保留（不 trim、不规范化）", () => {
+  const raw = "   exa\u0301mple.com  内部 空格 \t";
+  const doc = buildExceptionDocument(buildParams({ siteId: raw, accountId: "  bob " }), "1.0.0");
+  assert.equal(doc.siteId, raw);
+  assert.notEqual(doc.siteId, raw.trim());
+  assert.notEqual(doc.siteId, raw.normalize("NFC"));
+  assert.equal(doc.accountId, "  bob ");
+});
+
+test("buildExceptionDocument：appVersion 缺省或为空串时为 \"\"，边界值原样保留", () => {
+  const params = buildParams({ accountId: "", revision: 0, requiredMask: 0 });
+  const noVersion = buildExceptionDocument(params);
+  assert.equal(noVersion.appVersion, "");
+  assert.equal(noVersion.accountId, "");
+  assert.equal(noVersion.revision, 0);
+  assert.equal(noVersion.requiredMask, 0);
+  assert.equal(buildExceptionDocument(params, "").appVersion, "");
+  assert.equal(buildExceptionDocument(params, undefined).appVersion, "");
+  assert.equal(
+    JSON.stringify(buildExceptionDocument(params, "")),
+    JSON.stringify(buildExceptionDocument(params)),
+  );
+});
+
+test("buildExceptionDocument：不修改入参对象，每次返回独立新对象", () => {
+  const params = buildParams({ siteId: "  example.com  " });
+  const snapshot = structuredClone(params);
+  const first = buildExceptionDocument(params, "1.0.0");
+  const second = buildExceptionDocument(params, "1.0.0");
+  assert.deepEqual(params, snapshot);
+  assert.notEqual(first, params);
+  assert.notEqual(first, second);
+  assert.deepEqual(first, second);
 });

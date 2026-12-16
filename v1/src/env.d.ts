@@ -77,6 +77,10 @@ declare module "*.mjs" {
   export const EXCEPTION_PROTOCOL: string;
   export const EXCEPTION_MAX_BYTES: number;
   export const EXCEPTION_KEYS: readonly string[];
+  export function buildExceptionDocument(
+    params: Record<string, unknown>,
+    appVersion?: string,
+  ): Record<string, unknown>;
   export interface ExceptionMetadata {
     protocol: string;
     profileSalt: string;
