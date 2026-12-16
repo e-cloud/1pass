@@ -3,7 +3,7 @@
 > 状态：原始设计候选（2026-12-15）；已按实施任务书完成本地实现与自动化验收（2026-12-16），人工待验收项见实施验收总结。
 > 本文替代此前误解需求所产生的《OnePass Tools 扩展工具集设计方案》。本次仅设计浏览器扩展，作为旧 Bookmarklet 的替代。不是辅助工具集，不是另一个密码管理器。
 
-> **实施核对（2026-12-16）**：本文中的早期候选决策已按实施任务书落地并核对。协议仍为正式冻结的 `onepass-modern-v1`，V1 当前发行版本为 `1.0.1`。实际实现位于同仓库 [`extension/`](../extension/)，安装、使用与恢复说明见 [`docs/BROWSER_EXTENSION.md`](BROWSER_EXTENSION.md)，逐项验收与遗留人工项见 [`docs/OnePass_浏览器扩展实施与验收总结.md`](OnePass_浏览器扩展实施与验收总结.md)，最终 PWA/扩展交叉验证见 [`docs/OnePass_PWA与浏览器扩展交叉验证及最终验收报告.md`](OnePass_PWA与浏览器扩展交叉验证及最终验收报告.md)。与早期文本冲突之处以第 17 节和实际代码为准；历史决策文本保留不删。
+> **实施核对（2026-12-16）**：本文中的早期候选决策已按实施任务书落地并核对。协议仍为正式冻结的 `onepass-modern-v1`，V1 当前发行版本为 `1.1.0`。实际实现位于同仓库 [`extension/`](../extension/)，安装、使用与恢复说明见 [`docs/BROWSER_EXTENSION.md`](BROWSER_EXTENSION.md)，逐项验收与遗留人工项见 [`docs/OnePass_浏览器扩展实施与验收总结.md`](OnePass_浏览器扩展实施与验收总结.md)，最终 PWA/扩展交叉验证见 [`docs/OnePass_PWA与浏览器扩展交叉验证及最终验收报告.md`](OnePass_PWA与浏览器扩展交叉验证及最终验收报告.md)。与早期文本冲突之处以第 17 节和实际代码为准；历史决策文本保留不删。
 
 ## 1. 背景与目标
 
@@ -382,8 +382,8 @@ E28 的 KeePass 测试可使用独立测试工具或真实客户端，扩展不�
 
 ## 17. 实施核对记录（2026-12-16）
 
-首版已完成本地实现与自动化验收，源码位于 `extension/`，独立构建产物位于 `extension/dist/`，正式发行候选为 `release/onepass-extension-chromium-1.0.0.zip`。入口为 `popup.html`、`options.html`、`generator.html`；Manifest V3，权限仅为 `activeTab` 与 `storage`，无背景 Service Worker、Content Script、`host_permissions`、`tabs`、剪贴板读写权限或远程资源；`minimum_chrome_version` 为 `102`（依据所用 API 的声明下限，不代表完整兼容验证），实际测试版本为 Chrome `159.0.8154.58` 与 Edge `159.0.4402.55`。CSP 采用扩展 Manifest 的 `extension_pages`，Worker 与 WASM 均随包交付并在实际扩展页面运行。
+首版已完成本地实现与自动化验收，源码位于 `extension/`，独立构建产物位于 `extension/dist/`，当前发行候选为 `release/onepass-extension-chromium-1.1.0.zip`。入口为 `popup.html`、`options.html`、`generator.html`；Manifest V3，权限仅为 `activeTab` 与 `storage`，无背景 Service Worker、Content Script、`host_permissions`、`tabs`、剪贴板读写权限或远程资源；`minimum_chrome_version` 为 `102`（依据所用 API 的声明下限，不代表完整兼容验证），实际测试版本为 Chrome `159.0.8154.58` 与 Edge `159.0.4402.55`。CSP 采用扩展 Manifest 的 `extension_pages`，Worker 与 WASM 均随包交付并在实际扩展页面运行。
 
-协议仍为正式冻结的 `onepass-modern-v1`，V1 当前发行版本为 `1.0.1`，V0 为 `0.5.2`。扩展直接复用 V1 的 `protocol.mjs`、`kdf.mjs`、`domain.mjs`、`domain.ts`、`policy.mjs`、`argon2.ts`、`worker.ts`、`profile.ts` 纯函数、主样式与 `PolicyEditor.vue`/`Icon.vue`；为完整生成参数组装在 `v1/src/lib/exception.mjs` 抽取了 `buildExceptionDocument`，V1 `GenerateView.vue` 与扩展共用同一函数，其余 V1 修改仅为该函数的类型声明与 4 条单元测试，未修改冻结算法、黄金向量或历史密码输出。扩展内部使用 `chrome.storage.local` 保存一份活动全局配置与必要备份，写入使用 Web Locks、操作开始版本校验与回读验证；临时完整参数（含方案 B 的 Salt B）不写入存储、不污染活动配置，关闭完整生成页即丢弃。
+协议仍为正式冻结的 `onepass-modern-v1`，V1 当前发行版本为 `1.1.0`，V0 为 `0.5.2`。扩展直接复用 V1 的 `protocol.mjs`、`kdf.mjs`、`domain.mjs`、`domain.ts`、`policy.mjs`、`argon2.ts`、`worker.ts`、`profile.ts` 纯函数、主样式与 `PolicyEditor.vue`/`Icon.vue`；为完整生成参数组装在 `v1/src/lib/exception.mjs` 抽取了 `buildExceptionDocument`，V1 `GenerateView.vue` 与扩展共用同一函数，其余 V1 修改仅为该函数的类型声明与 4 条单元测试，未修改冻结算法、黄金向量或历史密码输出。扩展内部使用 `chrome.storage.local` 保存一份活动全局配置与必要备份，写入使用 Web Locks、操作开始版本校验与回读验证；临时完整参数（含方案 B 的 Salt B）不写入存储、不污染活动配置，关闭完整生成页即丢弃。
 
 普通手动 Site ID 与当前 PWA 一致在界面边界执行 `.trim()`；完整生成参数文件的 Site ID 原样保留（不 trim、不转换大小写或域名），两侧行为由 A04/A05 跨端对照测试验证。`localhost`、IP、未知后缀等确认规则直接取用 V1 域名解析器返回值，不另设规则。真实工具栏/快捷键的物理点击与物理按键、系统原生剪贴板的真实写入与外部应用粘贴、手工解压安装/卸载重装及视觉与读屏检查为明确列出的人工验收项；自动化只验证其可测部分，未完成前不把本地发行候选标记为最终正式发行通过。逐项 A01–A26 状态、最终门禁结果与人工步骤见 [`docs/OnePass_浏览器扩展实施与验收总结.md`](OnePass_浏览器扩展实施与验收总结.md)。

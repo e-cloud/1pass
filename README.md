@@ -4,10 +4,10 @@ OnePass 是一个纯静态、无服务器的确定性密码生成器：在本地
 
 当前仓库是「三代同源」部署：
 
-- **V1（Modern，`1.0.1`）**：`v1/`，Vue 3 + TypeScript + Vite，Argon2id（Worker + WASM）派生，协议已 **正式冻结**。
+- **V1（Modern，`1.1.0`）**：`v1/`，Vue 3 + TypeScript + Vite，Argon2id（Worker + WASM）派生，协议已 **正式冻结**。
 - **V0（Legacy，`0.5.2`）**：`v0/`，冻结基线，仅缺陷修复，不再演进。
 - **根入口**：`site/`，版本选择页；无 Service Worker，不加载任何 v0/v1 业务脚本。
-- **浏览器扩展（可选，`1.0.0`）**：`extension/`，Chromium Manifest V3 快捷生成入口，使用 V1 冻结协议与共享模块，最小权限、离线运行；独立构建，不改变 PWA 与 Pages 发行物。
+- **浏览器扩展（可选，`1.1.0`）**：`extension/`，Chromium Manifest V3 快捷生成入口，使用 V1 冻结协议与共享模块，最小权限、离线运行；独立构建，不改变 PWA 与 Pages 发行物。
 
 > 本仓库源自 [1pass4all](https://github.com/hzheng/1pass4all) 的早期 OnePass 实现，新的 V1 已重写算法与交互。
 
@@ -15,8 +15,8 @@ OnePass 是一个纯静态、无服务器的确定性密码生成器：在本地
 
 - 协议：`onepass-modern-v1`，**FROZEN**（正式冻结），规范见 [`docs/PROTOCOL.md`](docs/PROTOCOL.md)。
 - 既有发行候选：Build ID `mxnfby3e`，发行包 `release/onepass-0.5.1-mxnfby3e/`（134 条校验和，基于 V0 `0.5.1`）；V0 `0.5.2` 的历史配置恢复修复**未包含**在该历史发行包中，正式上线前需基于当前源码重新构建并打包。
-- 版本：V1 `1.0.1`（尚未正式上线），V0 `0.5.2`（Legacy 缺陷修复版本；协议、算法与存储键与 `0.5.1` 兼容）。既有发行包目录名沿用其打包时的 V0 版本 `0.5.1`。
-- 标签：历史标签 `v1.0.0`（发行快照 `5ef85f3`）与 `v0.5.1`（V0 源码冻结提交 `5122607`）本地与远端均已存在；本次 V1 版本提升为 `1.0.1`，V0 修复发布使用 `v0.5.2` 标签。Deploy 接受 `vMAJOR.MINOR.PATCH` 或无 `v` 的实际发布标签，但输入标签必须与 Git tag、CI `head_branch` 完全一致，版本比较和 `build-meta.version` 使用去掉 `v` 的版本号；同一规范版本不得同时存在两个标签。`v1.0.0` 的 CI run `49465061085` 失败且无 artifact，`v0.5.2` 是 V0 标签而站点当前为 `1.0.1`，二者均不能部署当前站点；既有标签不得移动或删除。旧的 gh-pages 发布方式已废弃，正式站点由独立 `Deploy` 工作流通过 GitHub Pages 原生 Actions 部署；自动部署只处理首次成功 CI 且要求目标为当前最高合法正式标签，补发与回滚通过手动部署完成。上线、补发、回滚与归档操作见 [`docs/RELEASE.md`](docs/RELEASE.md) §9。
+- 版本：V1 `1.1.0`（尚未正式上线），V0 `0.5.2`（Legacy 缺陷修复版本；协议、算法与存储键与 `0.5.1` 兼容）。既有发行包目录名沿用其打包时的 V0 版本 `0.5.1`。
+- 标签：历史标签 `v1.0.0`（发行快照 `5ef85f3`）与 `v0.5.1`（V0 源码冻结提交 `5122607`）本地与远端均已存在；V1 当前版本为 `1.1.0`，V0 修复发布使用 `v0.5.2` 标签。Deploy 接受 `vMAJOR.MINOR.PATCH` 或无 `v` 的实际发布标签，但输入标签必须与 Git tag、CI `head_branch` 完全一致，版本比较和 `build-meta.version` 使用去掉 `v` 的版本号；同一规范版本不得同时存在两个标签。`v1.0.0` 的 CI run `49465061085` 失败且无 artifact，`v0.5.2` 是 V0 标签而站点当前为 `1.1.0`，二者均不能部署当前站点；既有标签不得移动或删除。旧的 gh-pages 发布方式已废弃，正式站点由独立 `Deploy` 工作流通过 GitHub Pages 原生 Actions 部署；自动部署只处理首次成功 CI 且要求目标为当前最高合法正式标签，补发与回滚通过手动部署完成。上线、补发、回滚与归档操作见 [`docs/RELEASE.md`](docs/RELEASE.md) §9。
 - 详细发行事实、哈希与未验证项见 [`docs/RELEASE.md`](docs/RELEASE.md)。
 
 ## 快速开始
@@ -59,7 +59,7 @@ npm run verify:extension        # 校验扩展 ZIP 结构/权限/CSP/元数据
 
 ```text
 1pass/
-├─ v1/                  # Modern 1.0.0：Vue 3 + TS + Vite，Argon2id Worker/WASM
+├─ v1/                  # Modern 1.1.0：Vue 3 + TS + Vite，Argon2id Worker/WASM
 ├─ v0/                  # Legacy 0.5.2 冻结基线（仅缺陷修复）
 ├─ extension/           # Chromium 浏览器扩展（独立构建，V1 共享密码学/域名/配置纯函数）
 ├─ site/                # 根入口版本选择页（无 SW、无业务脚本）

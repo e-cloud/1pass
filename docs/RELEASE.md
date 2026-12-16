@@ -8,14 +8,14 @@
 | 项 | 值 |
 | --- | --- |
 | 协议状态 | **FROZEN**（`onepass-modern-v1`，正式冻结；审计与边界见 `docs/SECURITY_MODEL_V1.md`） |
-| V1（Modern） | `1.0.0`，正式冻结协议实现，当前发布候选 |
+| V1（Modern） | `1.1.0`，正式冻结协议实现，当前发布候选 |
 | V0（Legacy） | `0.5.2`，冻结基线，仅缺陷修复，不演进 |
 | 根入口 | 版本选择页（**无 Service Worker**，不加载 v0/v1 业务脚本） |
 | Build ID（历史发行包） | `mxnfby3e` |
 | 历史发行包身份 | `release/onepass-0.5.1-mxnfby3e/`（基于 V0 `0.5.1`；包目录名沿用打包时的 V0 版本，`0.5.1` 不是 V1 的版本号） |
 | Tag | 历史标签 `v1.0.0` 指向发行快照 `5ef85f3`，`v0.5.1` 指向 Legacy V0 0.5.1 源码冻结提交 `5122607`（其 `v0/` 树与 `5ef85f3` 完全一致），本次 V0 修复发布创建 `v0.5.2` 标签。`v1.0.0` 指向新 CI/Deploy 契约之前的提交，其 CI run `49465061085` 在 `static` 失败且无 artifact，不能用于新 Deploy；所有历史标签均不得移动或删除。新的发布标签由维护者按 §9 创建，必须指向包含新 CI/Deploy 契约的提交 |
 
-说明：V1 本次发布版本号是 `1.0.1`（历史 `v1.0.0` 对应 `5ef85f3`）；发行包目录名 `onepass-0.5.1-<buildId>` 中的 `0.5.1` 来自打包脚本使用的 `v0Version`，用于同时承载离线 v0 与 v1 两套产物，不代表 V1 版本。当前源码的 Legacy V0 版本为 `0.5.2`（修复 `initMobile` 忽略 localStorage 历史 `passOutLen`/`itCount` 的问题）；既有 `mxnfby3e` 发行包（V0 `0.5.1`）不含该修复，正式上线前需基于当前源码重新构建并重新打包。`v0.5.2` 是 V0 的发布标签，不是站点 `1.0.1` 的发布版本，不能用于部署当前站点。
+说明：V1 当前发布版本号是 `1.1.0`（历史 `v1.0.0` 对应 `5ef85f3`，`v1.0.1` 标签保留）；发行包目录名 `onepass-0.5.1-<buildId>` 中的 `0.5.1` 来自打包脚本使用的 `v0Version`，用于同时承载离线 v0 与 v1 两套产物，不代表 V1 版本。当前源码的 Legacy V0 版本为 `0.5.2`（修复 `initMobile` 忽略 localStorage 历史 `passOutLen`/`itCount` 的问题）；既有 `mxnfby3e` 发行包（V0 `0.5.1`）不含该修复，正式上线前需基于当前源码重新构建并重新打包。`v0.5.2` 是 V0 的发布标签，不是站点 `1.1.0` 的发布版本，不能用于部署当前站点。
 
 构建来源说明：`release/onepass-0.5.1-mxnfby3e/version.json` 记录 `gitCommit=f6ba2f69bae4b371ae776c04248d445970ec90c4`（冻结提交 `2f17564` 的改写前哈希）与 `gitDirty=true`。构建与打包发生在品牌 logo/favicon 改动已进入工作树但尚未提交时（这些改动随后提交为 `db4f61f`）；`version.json` 的 `gitCommit` 不是包含全部构建内容的提交，复现时以 `db4f61f`（或其后直至 `5ef85f3` 的源码）为准。`buildId` 默认由构建时间生成（`ONEPASS_BUILD_ID` 可显式覆盖），因此发行构建号本身不能仅从源码重复得到；在同一 Node 版本与相同源码下，资源内容哈希应可重复，`build-meta.json` 与 `version.json` 的构建时间戳会不同。
 
