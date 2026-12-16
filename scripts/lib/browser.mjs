@@ -26,12 +26,13 @@ export function findBrowser() {
   throw new Error("未找到 Chrome/Edge；请设置 CHROME_PATH 指向浏览器可执行文件");
 }
 
-export async function launchBrowser() {
-  const executablePath = findBrowser();
+export async function launchBrowser(options = {}) {
+  const executablePath = options.executablePath ?? findBrowser();
+  const headless = options.headless ?? true;
   const browser = await puppeteer.launch({
     executablePath,
-    headless: true,
-    args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--lang=zh-CN"],
+    headless,
+    args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--lang=zh-CN", ...(options.args ?? [])],
   });
   const version = await browser.version();
   return { browser, executablePath, version };
