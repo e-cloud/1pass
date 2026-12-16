@@ -64,10 +64,12 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
+            v1/package-lock.json
             extension/package-lock.json
-      - name: 安装根与扩展依赖
+      - name: 安装根、V1 与扩展依赖
         run: |
           npm ci
+          npm ci --prefix v1
           npm ci --prefix extension
       - name: 扩展类型检查与生产构建
         run: npm run build:extension

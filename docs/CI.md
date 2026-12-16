@@ -15,7 +15,7 @@
 
 **产物链路**：`build` 是唯一正式站点构建；`e2e` 的根入口测试与 `prod` 全部针对下载的同一份 artifact。V1 E2E 的诊断钩子不允许进入生产包，因此单独构建；`test-pwa-update.mjs` 的构建 B 也独立构建，用于验证更新协议，但构建 A 始终是正式 artifact。CI 只读仓库权限，不承担部署职责。
 
-`.github/workflows/extension-ci.yml` 是独立于上述五个 Job 与 Deploy 的工作流：安装根与扩展依赖，运行扩展类型检查/构建、`test:extension:package`、`package:extension` 与 `verify:extension`，并上传扩展 ZIP/元数据 artifact。它不参与 `deploy.yml` 的 `workflow_run` 判定，因此扩展尚未正式发行或人工验收未完成不会阻塞现有 Pages 发布；真实 Chrome/Edge 的物理工具栏、系统剪贴板和安装验收仍按扩展验收总结中的 Windows 人工步骤执行，不在 CI 中执行。
+`.github/workflows/extension-ci.yml` 是独立于上述五个 Job 与 Deploy 的工作流：安装根、V1 与扩展依赖，运行扩展类型检查/构建、`test:extension:package`、`package:extension` 与 `verify:extension`，并上传扩展 ZIP/元数据 artifact。扩展直接引用 `v1/src/` 下共享源码，因此必须安装 V1 依赖，保证类型检查与构建能从 V1 源码所在地解析 `vue`、`tldts` 等模块；该工作流不参与 `deploy.yml` 的 `workflow_run` 判定，因此扩展尚未正式发行或人工验收未完成不会阻塞现有 Pages 发布；真实 Chrome/Edge 的物理工具栏、系统剪贴板和安装验收仍按扩展验收总结中的 Windows 人工步骤执行，不在 CI 中执行。
 
 ## 2. 本地等价命令
 
@@ -66,6 +66,7 @@ npm run release:archive
 npm run release:verify
 
 # 扩展（独立构建与打包；Windows 本机还可运行 Puppeteer E2E 与人工验收）
+npm ci --prefix v1
 npm ci --prefix extension
 npm run build:extension
 npm run test:extension:package
