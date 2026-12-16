@@ -79,6 +79,13 @@ const v1IndexHtml = readFileSync(path.join(DIST, "v1/index.html"), "utf8");
 check("v1 index 引用新图标与 site.webmanifest", v1IndexHtml.includes('href="./site.webmanifest"') && v1IndexHtml.includes("./favicon-32x32.png") && v1IndexHtml.includes("./apple-touch-icon.png"));
 const v1Manifest = JSON.parse(readFileSync(path.join(DIST, "v1/site.webmanifest"), "utf8"));
 check("v1 manifest 相对路径与图标齐全", v1Manifest.start_url === "./" && v1Manifest.icons.every((icon) => icon.src.startsWith("./") && rels.includes("v1/" + icon.src.slice(2))), JSON.stringify(v1Manifest.icons.map((icon) => icon.src)));
+check("v1 manifest 安装身份为 /1pass/v1/", v1Manifest.id === "/1pass/v1/" && v1Manifest.scope === "./", JSON.stringify({ id: v1Manifest.id, scope: v1Manifest.scope }));
+const v0Manifest = JSON.parse(readFileSync(path.join(DIST, "v0/manifest.json"), "utf8"));
+check(
+  "v0 manifest 显式安装身份为 /1pass/v0/pwa.html",
+  v0Manifest.id === "/1pass/v0/pwa.html" && v0Manifest.start_url === "./pwa.html" && v0Manifest.scope === "./",
+  JSON.stringify({ id: v0Manifest.id, start_url: v0Manifest.start_url, scope: v0Manifest.scope }),
+);
 check("v1 资产完整（worker / wasm / 主包 / 样式）",
   v1Files.some((p) => p.startsWith("v1/assets/worker-") && p.endsWith(".js")) &&
     v1Files.some((p) => p.startsWith("v1/assets/simd-") && p.endsWith(".wasm")) &&

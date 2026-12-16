@@ -10,7 +10,7 @@
 | `static` | — | 安装根/v1 依赖；`vue-tsc` 类型检查；v1 单元测试（63 项）；`scripts/ci/check-integrity.mjs`；发布/部署验证脚本单元测试（`npm run test:deploy`）；三处生产依赖 `npm audit --omit=dev` | 类型回归、单元回归、依赖漂移、WASM/向量被改、最终文档缺失、提交了敏感文件、部署验证逻辑回归 |
 | `vectors` | `static` | `wasm-poc` 双实现复跑 660 项黄金向量；域名规则 55 例；Python `kat.py` 与 `boundary_v11.py` | 协议实现与已记录向量不一致（必须解释并更新证据，而不是改断言） |
 | `build` | `static` | 三处 `npm ci` → `node scripts/build.mjs` → `scripts/ci/verify-dist.mjs`；上传唯一正式产物 `dist-${{ github.run_id }}-${{ github.run_attempt }}`（保留 90 天），并输出 artifact ID | 构建失败，或产物结构/`build-meta` 尺寸/token 替换/缓存命名/重定向页/构建来源不符合约定 |
-| `e2e` | `build` | 通过 `needs.build.outputs.dist-artifact-id` 下载正式 artifact；根入口 E2E（70 项，含 V0 历史配置恢复）直接验证该 dist；V1 PWA E2E（104 项）因需要 `VITE_E2E=1` 诊断钩子，使用独立 v1 测试构建 `v1/dist-e2e` | 浏览器侧行为回归（SW、离线、隔离、黄金向量 GV-001、例外直出、CSP、根入口、V0 配置恢复） |
+| `e2e` | `build` | 通过 `needs.build.outputs.dist-artifact-id` 下载正式 artifact；根入口 E2E（72 项，含 V0 历史配置恢复与缓存清理边界）直接验证该 dist；V1 PWA E2E（104 项）因需要 `VITE_E2E=1` 诊断钩子，使用独立 v1 测试构建 `v1/dist-e2e` | 浏览器侧行为回归（SW、离线、隔离、黄金向量 GV-001、例外直出、CSP、根入口、V0 配置恢复） |
 | `prod` | `build` | 通过 artifact ID 下载同一份正式 dist；生产冒烟（11 项）针对 `artifacts/dist` 与 `/v1/`；静态托管等价（17 项）验证完整根入口/子路径/SW scope；跨版本更新（13 项）以 `artifacts/dist/v1` 作为构建 A，构建 B 为独立生产构建 | 正式产物被 E2E 钩子污染、静态托管/离线行为回归、SW 更新接管失败 |
 
 **产物链路**：`build` 是唯一正式站点构建；`e2e` 的根入口测试与 `prod` 全部针对下载的同一份 artifact。V1 E2E 的诊断钩子不允许进入生产包，因此单独构建；`test-pwa-update.mjs` 的构建 B 也独立构建，用于验证更新协议，但构建 A 始终是正式 artifact。CI 只读仓库权限，不承担部署职责。

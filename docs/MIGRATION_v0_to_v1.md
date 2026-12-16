@@ -58,7 +58,7 @@
 $env:VITE_E2E = "1"
 npm --prefix v1 run build -- --outDir dist-e2e
 node scripts/test-pwa.mjs --dist v1/dist-e2e    # V1 E2E 104 项（含迁移/隔离相关断言）
-npm run test:root                               # 根 E2E 70 项
+npm run test:root                               # 根 E2E 72 项
 Remove-Item Env:VITE_E2E
 ```
 

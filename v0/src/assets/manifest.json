@@ -2,6 +2,7 @@
   "name": "OnePass",
   "short_name": "OnePass",
   "description": "A universal password generator by one master password",
+  "id": "/1pass/v0/pwa.html",
   "start_url": "./pwa.html",
   "scope": "./",
   "display": "standalone",

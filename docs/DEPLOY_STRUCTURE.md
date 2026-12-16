@@ -23,7 +23,7 @@
 │  ├─ build-v0.mjs           # 用 node@10 跑 gulp 构建 v0
 │  ├─ serve-dist.mjs         # 本地静态服务（默认 127.0.0.1:48100）
 │  ├─ test-pwa.mjs           # v1 E2E（Puppeteer；项数以脚本输出为准）
-│  ├─ test-root.mjs          # 根入口 E2E（70 项：版本选择页 / 旧入口兼容 / V0 配置恢复 / 根 SW 退役 / 幂等 / 升级死锁回归）
+│  ├─ test-root.mjs          # 根入口 E2E（72 项：版本选择页 / 旧入口兼容 / V0 配置恢复 / 根 SW 退役 / 幂等 / 升级死锁回归）
 │  ├─ release/               # final-gate / package / archive / verify-package
 │  └─ t01_baseline_archive.py# v0 基线归档与 gh-pages 对比
 ├─ docs/                     # 最终文档集（设计、协议、安全、部署、迁移、CI、发行）
@@ -86,15 +86,19 @@ dist/
 | `/`（统一入口） | 无（不注册） | 无（页面不创建缓存） | 只渲染版本选择页与 `build-meta.json`；负责退役旧根 SW（见下） |
 | `/v1/` | `/v1/` | `onepass-v1-<ts>`（历史发行包：`onepass-v1-mxnfby3e`） | v1 预缓存自身构建产物（清单以 `sw.js` 的 `PRECACHE` 为准） |
 | `/v0/` | `/v0/` | `onepass-v0-precache-<origin>/v0/`（Workbox 2.x 实际名）与 `onepass-v0-image` | v0 原始 Workbox 2.x 前缀已改为 `onepass-v0` |
-| 旧 gh-pages 遗留 | `/` | `1pass-precache-*`、`image-cache`、`onepass-root-*` | 由入口页在加载时**自动退役**：只删这三类，绝不触碰其它前缀 |
+| 旧 gh-pages 遗留 | `/` | `1pass-precache-*`、`onepass-root-*`、`image-cache`（条件清理） | 由入口页在加载时**自动退役**：删 `1pass-*` 与 `onepass-root-*`；`image-cache` 仅在检测到旧根 SW 注册时删除，绝不触碰其它前缀 |
 
 - 根入口退役逻辑**内联在 `site/index.html`**（0.5.x 的根 SW 用 cacheFirst 返回旧 `/app.js`，
   退役若依赖根脚本会在升级路径上死锁）：`getRegistrations()` 中 scope 等于本页目录、且脚本为该
-  目录下 `sw.js` 的注册一律 `unregister()`；随后只删除 `1pass-*`、`image-cache` 与早期根入口的
-  `onepass-root-*` 缓存。异步执行、失败静默，不阻塞页面；完成后控制台打印一行
+  目录下 `sw.js` 的注册一律 `unregister()`；随后删除 `1pass-*` 与早期根入口的
+  `onepass-root-*` 缓存；`image-cache` 是通用名称，仅在检测到旧根 SW 注册时一并删除，避免误删同源其它应用的缓存。异步执行、失败静默，不阻塞页面；完成后控制台打印一行
   `[root] retired legacy service worker: …`，并在 `<html>` 上写 `data-legacy-root-sw=retired`
   与注销/删除计数（仅排障用）。`/v0/`、`/v1/` 子 scope 的注册与缓存不触碰；重复刷新幂等
   （已退役时计数为 0，不重复注销/删除）；`onepass-v0-*`、`onepass-v1-*` 与其它应用缓存均保留（E2E 已断言）。
+- PWA 安装身份：V1 `v1/public/site.webmanifest` 的 `"id": "/1pass/v1/"`；V0
+  `v0/src/assets/manifest.json` 显式 `"id": "/1pass/v0/pwa.html"`。`id` 的相对 URL 按 `start_url`
+  的 origin 解析，不能写 `"./"`；`scope`/`start_url` 保持相对路径（V1 `./`、V0 `./pwa.html`）。
+  构建门禁 `scripts/ci/verify-dist.mjs` 与 `scripts/verify-production.mjs` 会断言这两个 `id`。
 - 根入口资源引用带构建号（`./app.js?v=<buildId>`、`./styles.css?v=<buildId>`，由 `build.mjs` 注入）：
   旧根 SW 按完整 URL 预缓存资源，查询串不同即回源，保证脚本与样式不会被旧缓存遮蔽。
 - v1 `/v1/` SW：`activate` **不删除**任何缓存（避免误删其它标签页仍依赖的旧版本）。
@@ -108,7 +112,7 @@ dist/
 npm run build
 node scripts/serve-dist.mjs --port 48100          # 或 npm run serve
 node scripts/test-pwa.mjs --dist v1/dist-e2e      # 需先 VITE_E2E=1 构建；项数以脚本输出为准
-npm run test:root                                 # 70 项
+npm run test:root                                 # 72 项
 npm run ci:integrity                              # 文档/依赖/向量/WASM 哈希与敏感串
 ```
 
@@ -120,7 +124,8 @@ npm run ci:integrity                              # 文档/依赖/向量/WASM �
 - `test-root` 覆盖版本选择页结构、构建元数据渲染、`/v0/` `/v1/` 资源可加载、V0 历史配置恢复（localStorage 的 `itCount`/`passOutLen` 回填与历史一致密码）、旧 `/pwa.html`
   跳转保留 query/hash、根入口无 SW、历史根 SW 退役（fixture 站点注册假旧 SW 与
   `1pass-*`/`image-cache`/`onepass-root-*` 缓存、并注册 `/v0/` 子 scope 假 SW；断言根注册被注销、
-  三类旧缓存被删、子 scope 与其它前缀保留、控制台日志可见、二次刷新幂等且不报错）、升级死锁回归（假旧 SW 用
+  旧缓存被删、子 scope 与其它前缀保留、控制台日志可见、二次刷新幂等且不报错；并在无旧根 SW 注册的页面
+  断言通用名 `image-cache` 保留）、升级死锁回归（假旧 SW 用
   cacheFirst 遮蔽 `/app.js` 时内联退役仍生效）、无跨 origin 请求；原始输出同样写入本地 `reports/`。
 - 两套 E2E 均为**单实例串行**运行（避免端口/浏览器冲突）；`puppeteer` 安装不下载浏览器。
 - 历史验证证据（V01–V05 报告、原始 JSON/日志）已归档于 git 历史提交 `e86e213`，不再纳入版本库（本地测试可能重新生成 gitignored 的 `reports/`）；

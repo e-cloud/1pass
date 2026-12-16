@@ -256,7 +256,16 @@ try {
   const manifest = await manifestResponse.json().catch(() => null);
   report.observations.manifest = manifest;
   check("manifest 使用相对 start_url", manifest?.start_url === "./" || manifest?.start_url === "./index.html", String(manifest?.start_url));
+  check("manifest 安装身份为 /1pass/v1/", manifest?.id === "/1pass/v1/" && manifest?.scope === "./", JSON.stringify({ id: manifest?.id, scope: manifest?.scope }));
   check("manifest 名称与图标路径相对", manifest?.name === "OnePass V1" && Array.isArray(manifest.icons) && manifest.icons.length > 0 && manifest.icons.every((icon) => typeof icon.src === "string" && icon.src.startsWith("./")), JSON.stringify(manifest?.icons?.map((icon) => icon.src)));
+  const v0ManifestResponse = await fetch(`${base}v0/manifest.json`);
+  const v0Manifest = await v0ManifestResponse.json().catch(() => null);
+  report.observations.v0Manifest = v0Manifest;
+  check(
+    "v0 manifest 显式安装身份为 /1pass/v0/pwa.html",
+    v0ManifestResponse.status === 200 && v0Manifest?.id === "/1pass/v0/pwa.html",
+    JSON.stringify({ status: v0ManifestResponse.status, id: v0Manifest?.id }),
+  );
   for (const rel of ["favicon.ico", "favicon-16x16.png", "favicon-32x32.png", "apple-touch-icon.png", "logo.svg", "android-chrome-192x192.png", "android-chrome-512x512.png"]) {
     const iconResponse = await fetch(`${base}v1/${rel}`);
     check(`图标可访问 ${rel}`, iconResponse.status === 200, String(iconResponse.status));
@@ -296,4 +305,3 @@ try {
   await new Promise((resolve) => server.close(resolve));
 }
 console.log(`生产/离线验收通过（${checks.length} 项）→ ${path.relative(ROOT, OUT)}`);
-

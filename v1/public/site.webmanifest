@@ -2,7 +2,7 @@
   "name": "OnePass V1",
   "short_name": "OnePass",
   "description": "OnePass Modern V1 —— 本地派生密码，不保存主密码（协议 onepass-modern-v1，已冻结）",
-  "id": "./",
+  "id": "/1pass/v1/",
   "scope": "./",
   "start_url": "./",
   "display": "standalone",

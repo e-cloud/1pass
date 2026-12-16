@@ -42,7 +42,7 @@ npm run test:vectors            # 25 条密码向量 + 5 条指纹
 $env:VITE_E2E = "1"; npm --prefix v1 run build -- --outDir dist-e2e
 node scripts/test-pwa.mjs --dist v1/dist-e2e   # V1 E2E 104 项
 Remove-Item Env:VITE_E2E
-npm run test:root               # 根入口 E2E 70 项
+npm run test:root               # 根入口 E2E 72 项
 npm run ci:dist                 # 产物结构与 build-meta 校验
 npm run ci:integrity            # 文档/依赖锁定/WASM/向量哈希/敏感串
 npm run test:deploy             # 发布/部署验证脚本单元测试

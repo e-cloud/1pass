@@ -189,7 +189,8 @@ WASM 双构建的选择只影响性能：`simd.wasm` 与 `no-simd.wasm` 输出�
 
 ### 3.6 缓存命名空间与离线包
 
-- 根入口：不注册 Service Worker；同时负责**退役**旧版遗留 SW —— 读取 `navigator.serviceWorker.getRegistrations()`，对"scope 等于本页目录且脚本为本页目录的 sw.js"的注册执行 `unregister()`，并只删除 `1pass-*`、`image-cache`、`onepass-root-*` 三类旧缓存，写入 `data-legacy-root-sw="retired"` 作为幂等标记；`/v0/`、`/v1/` 子 scope 的注册不触碰。
+- 根入口：不注册 Service Worker；同时负责**退役**旧版遗留 SW —— 读取 `navigator.serviceWorker.getRegistrations()`，对"scope 等于本页目录且脚本为本页目录的 sw.js"的注册执行 `unregister()`，并删除 `1pass-*` 与 `onepass-root-*` 旧缓存；`image-cache` 是通用名称，仅在检测到旧根 SW 注册时才一并删除，避免误删同源其它应用的缓存。完成后写入 `data-legacy-root-sw="retired"` 作为幂等标记；`/v0/`、`/v1/` 子 scope 的注册不触碰。
+- PWA 安装身份：V1 的 `v1/public/site.webmanifest` 固定 `"id": "/1pass/v1/"`，V0 的 `v0/src/assets/manifest.json` 显式固定 `"id": "/1pass/v0/pwa.html"`。按 Web App Manifest 规范，`id` 的相对 URL 以 `start_url` 的 origin（而非 manifest URL 目录）为基准解析，因此不得写 `"./"`（会解析为 origin 根，与同源其它 PWA 冲突）；`scope` 与 `start_url` 保持相对路径（V1 `./`、V0 `./pwa.html`），构建门禁与生产验证脚本会断言这两个 `id`。
 - `/v1/`：`v1/public/sw.js`，缓存名 `onepass-v1-<buildId>`，预缓存清单与构建号在构建时由 `vite.config.ts` 注入（当前 14 个文件：图标 4 个、`logo.svg`、`site.webmanifest`、`index.html` 与 7 个 `assets/` 文件，具体以构建生成的 `sw.js` PRECACHE 为准）。`install` 只写新命名空间；`activate` 只 `clients.claim()`，**不删除任何旧缓存**（升级期间旧标签页仍依赖它们）；旧版本缓存由设置页在用户确认后按命名空间清理。导航请求 network-first，失败回退 `./index.html`；同源 GET 资源 cache-first，未命中再走网络并回填。响应 `v1:skip-waiting` 时 `skipWaiting()`；响应 `v1:ping` 时回 `{type:"v1:pong", buildId, cacheName}`（供更新检测使用）。
 - `/v0/`：Legacy 自有 Workbox 2.x 预缓存 `onepass-v0-precache-<origin>/v0/` 与图片缓存 `onepass-v0-image`。
 - 三套 SW 的 `activate` 都只管理自己的命名空间，不自动删除他人缓存。

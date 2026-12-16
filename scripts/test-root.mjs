@@ -8,7 +8,7 @@
  *   4. 子应用资源：/v0/ 与 /v1/ 可加载、关键资源 200、目录 301 行为与 GitHub Pages 等价；
  *   5. 历史根 SW 退役：在隔离的 fixture 站点注册假旧根 SW 与 1pass-/image-cache/onepass-root-* 缓存，
  *      刷新后验证被注销/删除，而 onepass-v0-*、onepass-v1-*、other-cache 保留，/v0/ 子 scope 注册不受影响；
- *      二次刷新验证幂等（不重复注销/删除、不报错），并检查控制台可见退役日志；
+ *      无旧根 SW 注册时保留通用名 image-cache；二次刷新验证幂等（不重复注销/删除、不报错），并检查控制台可见退役日志；
  *   6. 根入口不产生跨 origin 请求；
  *   7. V0 历史配置恢复：从同源 localStorage 恢复密码长度与迭代次数，并生成一致密码。
  *
@@ -225,7 +225,10 @@ async function main() {
   );
   check(
     "包含旧入口 /pwa.html 迁移说明与缓存边界",
-    dom.notice.includes("/pwa.html") && dom.notice.includes("1pass-") && dom.notice.includes("image-cache"),
+    dom.notice.includes("/pwa.html") &&
+      dom.notice.includes("1pass-") &&
+      dom.notice.includes("image-cache") &&
+      dom.notice.includes("仅在检测到旧根 SW"),
   );
   check("已移除缓存管理/清理 UI", !dom.managementUi);
 
@@ -258,6 +261,36 @@ async function main() {
 
   const swResponse = await fetch(`${mainServer.url}/sw.js`, { redirect: "manual" });
   check("/sw.js 返回 404（根 SW 已移除）", swResponse.status === 404, String(swResponse.status));
+
+  // 没有旧根 SW 注册时，不得删除通用名 image-cache（避免误删同源其它应用的缓存）。
+  const cacheGuardPage = await browser.newPage();
+  await cacheGuardPage.goto(`${mainServer.url}/`, { waitUntil: "load" });
+  await cacheGuardPage.evaluate(async () => {
+    await caches.open("image-cache");
+    await caches.open("other-cache");
+  });
+  await cacheGuardPage
+    .waitForFunction(() => document.documentElement.dataset.legacyRootSw === "retired", { timeout: 15000 })
+    .catch(() => {});
+  await cacheGuardPage.reload({ waitUntil: "load" });
+  await cacheGuardPage
+    .waitForFunction(() => document.documentElement.dataset.legacyRootSw === "retired", { timeout: 15000 })
+    .catch(() => {});
+  const cacheGuard = await cacheGuardPage.evaluate(async () => ({
+    caches: await caches.keys(),
+    dataset: { ...document.documentElement.dataset },
+  }));
+  check(
+    "无旧根 SW 注册时保留 image-cache",
+    cacheGuard.caches.includes("image-cache") && cacheGuard.dataset.legacyRootCacheDeleted === "0",
+    JSON.stringify(cacheGuard),
+  );
+  check(
+    "无旧根 SW 注册时保留其它应用缓存",
+    cacheGuard.caches.includes("other-cache"),
+    cacheGuard.caches.join(", "),
+  );
+  await cacheGuardPage.close();
 
   // -------------------------------------------------------------------------
   // 4. 旧入口 /pwa.html 兼容

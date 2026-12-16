@@ -70,8 +70,9 @@
           <code>#</code> 锚点）会自动跳转到 <code>./v0/pwa.html</code>，原有参数完整保留。
         </p>
         <p>
-          旧版根路径 Service Worker 不再使用：首次打开本页时会自动注销它，并只清理它遗留的缓存
-          （<code>1pass-*</code>、<code>image-cache</code>，以及更早根入口的 <code>onepass-root-*</code>）。
+          旧版根路径 Service Worker 不再使用：首次打开本页时会自动注销它，并清理旧版本使用的
+          <code>1pass-*</code> 与更早根入口的 <code>onepass-root-*</code> 缓存；<code>image-cache</code>
+          是通用名称，仅在检测到旧根 SW 注册时一并清理，避免误删同源其它应用的缓存。
           <strong>不会</strong>删除 <code>onepass-v0-*</code>、<code>onepass-v1-*</code> 或其它应用的缓存。
         </p>
       </section>
@@ -88,7 +89,8 @@
       0.4/0.5 的根 SW（scope "/"、脚本 "/sw.js"）用 cacheFirst 返回旧的 /app.js、
       /styles.css，因此退役逻辑必须内联在 HTML 里：内联脚本不经过旧 SW 的资源路由，
       即使旧 SW 仍在控制页面也能执行。只注销“本页目录下脚本为 sw.js”的注册，
-      只删 1pass-* 与 image-cache，绝不触碰 onepass-v0-* / onepass-v1-* / 其它应用缓存；
+      只删 1pass-* 与 onepass-root-*；image-cache 仅在检测到旧根注册时删除，绝不触碰
+      onepass-v0-* / onepass-v1-* / 其它应用缓存；
       异步执行、任何失败都不影响页面与版本入口。
     -->
     <script>
@@ -106,11 +108,12 @@
         // 旧根 SW 的缓存命名：0.4/0.5 的 1pass-* 与 image-cache；
         // Stage 2 根入口模板（onepass-root-*）也属于历史根 SW，若存在一并清理。
         // 绝不匹配 onepass-v0-* / onepass-v1-* / 其它应用前缀。
-        function isLegacyCache(name) {
+        // image-cache 是通用名称：仅当确认存在旧根 SW 注册时才删除，避免误删同源其它应用缓存。
+        function isLegacyCache(name, legacyDetected) {
           if (typeof name !== "string") return false;
           return (
             name.indexOf("1pass-") === 0 ||
-            name === "image-cache" ||
+            (legacyDetected && name === "image-cache") ||
             name.indexOf("onepass-root-") === 0
           );
         }
@@ -127,7 +130,9 @@
         }
 
         function unregisterLegacy() {
-          if (typeof navigator.serviceWorker?.getRegistrations !== "function") return Promise.resolve(0);
+          if (typeof navigator.serviceWorker?.getRegistrations !== "function") {
+            return Promise.resolve({ unregistered: 0, detected: false });
+          }
           return navigator.serviceWorker
             .getRegistrations()
             .then(function (registrations) {
@@ -139,20 +144,25 @@
                   });
                 }),
               ).then(function (results) {
-                return results.filter(Boolean).length;
+                return {
+                  unregistered: results.filter(Boolean).length,
+                  detected: legacy.length > 0,
+                };
               });
             })
             .catch(function () {
-              return 0;
+              return { unregistered: 0, detected: false };
             });
         }
 
-        function deleteLegacyCaches() {
+        function deleteLegacyCaches(legacyDetected) {
           if (!window.caches) return Promise.resolve(0);
           return caches
             .keys()
             .then(function (names) {
-              var legacy = names.filter(isLegacyCache);
+              var legacy = names.filter(function (name) {
+                return isLegacyCache(name, legacyDetected);
+              });
               return Promise.all(
                 legacy.map(function (name) {
                   return caches.delete(name).catch(function () {
@@ -169,17 +179,23 @@
         }
 
         function retire() {
-          Promise.all([unregisterLegacy(), deleteLegacyCaches()]).then(function (result) {
-            // 仅用于排障与自动化验收，不参与任何业务逻辑。
-            root.setAttribute("data-legacy-root-sw-unregistered", String(result[0]));
-            root.setAttribute("data-legacy-root-cache-deleted", String(result[1]));
-            root.setAttribute("data-legacy-root-sw", "retired");
-            console.info(
-              "[root] retired legacy service worker:",
-              result[0] + " registration(s),",
-              result[1] + " legacy cache(s) removed",
-            );
-          });
+          unregisterLegacy()
+            .then(function (registrationResult) {
+              return deleteLegacyCaches(registrationResult.detected).then(function (deleted) {
+                return { unregistered: registrationResult.unregistered, deleted: deleted };
+              });
+            })
+            .then(function (result) {
+              // 仅用于排障与自动化验收，不参与任何业务逻辑。
+              root.setAttribute("data-legacy-root-sw-unregistered", String(result.unregistered));
+              root.setAttribute("data-legacy-root-cache-deleted", String(result.deleted));
+              root.setAttribute("data-legacy-root-sw", "retired");
+              console.info(
+                "[root] retired legacy service worker:",
+                result.unregistered + " registration(s),",
+                result.deleted + " legacy cache(s) removed",
+              );
+            });
         }
 
         // 不阻塞首屏：放到当前任务之后执行。
